@@ -1,0 +1,2130 @@
+[
+  {
+    "name": "Conjunto de alavancas das chaves",
+    "source": "valves_Material.001_0",
+    "kind": "mechanism",
+    "faces": 6860,
+    "center": [
+      23.53,
+      -45.94,
+      3.51
+    ],
+    "size": [
+      82.27,
+      320.42,
+      38.54
+    ],
+    "sourceName": "valves_Material.001_0",
+    "displayName": "Conjunto de alavancas das chaves",
+    "category": "keywork"
+  },
+  {
+    "name": "Copos e sapatilhas das chaves",
+    "source": "valve lids_Material.001_0",
+    "kind": "mechanism",
+    "faces": 7171,
+    "center": [
+      23.23,
+      -46.0,
+      4.06
+    ],
+    "size": [
+      83.28,
+      320.73,
+      40.64
+    ],
+    "sourceName": "valve lids_Material.001_0",
+    "displayName": "Copos e sapatilhas das chaves",
+    "category": "key-cups-and-pads"
+  },
+  {
+    "name": "Pino ou espaçador de articulação 009",
+    "source": "Cylinder.009_brass.001_0",
+    "kind": "body",
+    "faces": 1437,
+    "center": [
+      14.88,
+      51.24,
+      -7.68
+    ],
+    "size": [
+      10.65,
+      28.98,
+      13.76
+    ],
+    "sourceName": "Cylinder.009_brass.001_0",
+    "displayName": "Pino ou espaçador de articulação 009",
+    "category": "hinge-pin"
+  },
+  {
+    "name": "Pino ou espaçador de articulação 001",
+    "source": "Cylinder.001_brass.001_0",
+    "kind": "body",
+    "faces": 1015,
+    "center": [
+      10.87,
+      -59.02,
+      12.83
+    ],
+    "size": [
+      2.9,
+      22.68,
+      3.0
+    ],
+    "sourceName": "Cylinder.001_brass.001_0",
+    "displayName": "Pino ou espaçador de articulação 001",
+    "category": "hinge-pin"
+  },
+  {
+    "name": "Conjunto de chave grave — sapatilha (grupo 007)",
+    "source": "sax key.007_black plastic_0",
+    "kind": "mechanism",
+    "faces": 771,
+    "center": [
+      8.91,
+      -123.79,
+      16.94
+    ],
+    "size": [
+      8.0,
+      46.61,
+      6.81
+    ],
+    "sourceName": "sax key.007_black plastic_0",
+    "displayName": "Conjunto de chave grave — sapatilha (grupo 007)",
+    "category": "key-assembly"
+  },
+  {
+    "name": "Conjunto de chave grave — alavanca e copo (grupo 007)",
+    "source": "sax key.007_brass_0",
+    "kind": "mechanism",
+    "faces": 4172,
+    "center": [
+      8.9,
+      -123.79,
+      16.92
+    ],
+    "size": [
+      10.07,
+      48.23,
+      8.91
+    ],
+    "sourceName": "sax key.007_brass_0",
+    "displayName": "Conjunto de chave grave — alavanca e copo (grupo 007)",
+    "category": "key-assembly"
+  },
+  {
+    "name": "Sapatilha da tecla Sol sustenido (G♯)",
+    "source": "sax key.006_black plastic_0",
+    "kind": "mechanism",
+    "faces": 1321,
+    "center": [
+      17.25,
+      38.09,
+      2.15
+    ],
+    "size": [
+      12.83,
+      57.61,
+      16.75
+    ],
+    "sourceName": "sax key.006_black plastic_0",
+    "displayName": "Sapatilha da tecla Sol sustenido (G♯)",
+    "category": "key-lever"
+  },
+  {
+    "name": "Tecla Sol sustenido (G♯) — alavanca lateral",
+    "source": "sax key.006_brass_0",
+    "kind": "mechanism",
+    "faces": 6956,
+    "center": [
+      17.21,
+      38.12,
+      2.17
+    ],
+    "size": [
+      15.19,
+      59.43,
+      19.06
+    ],
+    "sourceName": "sax key.006_brass_0",
+    "displayName": "Tecla Sol sustenido (G♯) — alavanca lateral",
+    "category": "key-lever"
+  },
+  {
+    "name": "Conjunto de chave grave/lateral — sapatilha (grupo 002)",
+    "source": "sax key.002_black plastic_0",
+    "kind": "mechanism",
+    "faces": 897,
+    "center": [
+      -2.12,
+      -122.79,
+      21.73
+    ],
+    "size": [
+      12.32,
+      33.23,
+      5.36
+    ],
+    "sourceName": "sax key.002_black plastic_0",
+    "displayName": "Conjunto de chave grave/lateral — sapatilha (grupo 002)",
+    "category": "key-assembly"
+  },
+  {
+    "name": "Conjunto de chave grave/lateral — alavanca e copo (grupo 002)",
+    "source": "sax key.002_brass_0",
+    "kind": "mechanism",
+    "faces": 2538,
+    "center": [
+      -1.83,
+      -123.02,
+      21.51
+    ],
+    "size": [
+      13.53,
+      34.26,
+      7.67
+    ],
+    "sourceName": "sax key.002_brass_0",
+    "displayName": "Conjunto de chave grave/lateral — alavanca e copo (grupo 002)",
+    "category": "key-assembly"
+  },
+  {
+    "name": "Eixo de articulação traseiro das chaves graves",
+    "source": "rod, bottom back_brass.001_0",
+    "kind": "rod",
+    "faces": 1281,
+    "center": [
+      -12.49,
+      -186.95,
+      6.87
+    ],
+    "size": [
+      10.0,
+      1.66,
+      23.06
+    ],
+    "sourceName": "rod, bottom back_brass.001_0",
+    "displayName": "Eixo de articulação traseiro das chaves graves",
+    "category": "hinge-rod"
+  },
+  {
+    "name": "Eixos longitudinais de articulação do mecanismo",
+    "source": "rod system (main)_brass.001_0",
+    "kind": "rod",
+    "faces": 45830,
+    "center": [
+      17.48,
+      -28.58,
+      5.2
+    ],
+    "size": [
+      75.37,
+      338.56,
+      39.95
+    ],
+    "sourceName": "rod system (main)_brass.001_0",
+    "displayName": "Eixos longitudinais de articulação do mecanismo",
+    "category": "hinge-rods"
+  },
+  {
+    "name": "Alavanca de tecla auxiliar — setor central (Plane.073)",
+    "source": "Plane.073_brass_0",
+    "kind": "mechanism",
+    "faces": 438,
+    "center": [
+      -12.3,
+      -28.17,
+      -3.19
+    ],
+    "size": [
+      2.88,
+      10.02,
+      8.57
+    ],
+    "sourceName": "Plane.073_brass_0",
+    "displayName": "Alavanca de tecla auxiliar — setor central (Plane.073)",
+    "category": "key-lever"
+  },
+  {
+    "name": "Alavanca de tecla auxiliar — setor grave/inferior (Plane.068)",
+    "source": "Plane.068_Material.001_0",
+    "kind": "mechanism",
+    "faces": 682,
+    "center": [
+      -22.61,
+      -128.56,
+      -3.52
+    ],
+    "size": [
+      17.17,
+      35.12,
+      10.68
+    ],
+    "sourceName": "Plane.068_Material.001_0",
+    "displayName": "Alavanca de tecla auxiliar — setor grave/inferior (Plane.068)",
+    "category": "key-lever"
+  },
+  {
+    "name": "Alavanca de acionamento do registro de oitava",
+    "source": "Plane.067_brass_0",
+    "kind": "mechanism",
+    "faces": 1983,
+    "center": [
+      -12.15,
+      121.66,
+      1.46
+    ],
+    "size": [
+      6.05,
+      1.31,
+      8.42
+    ],
+    "sourceName": "Plane.067_brass_0",
+    "displayName": "Alavanca de acionamento do registro de oitava",
+    "category": "key-lever"
+  },
+  {
+    "name": "Sapatilha articulada do registro de oitava",
+    "source": "Plane.066_brass_0",
+    "kind": "mechanism",
+    "faces": 1251,
+    "center": [
+      -11.48,
+      125.03,
+      3.05
+    ],
+    "size": [
+      5.48,
+      1.97,
+      4.22
+    ],
+    "sourceName": "Plane.066_brass_0",
+    "displayName": "Sapatilha articulada do registro de oitava",
+    "category": "key-pad"
+  },
+  {
+    "name": "Tecla Si (B) — alavanca do registro superior",
+    "source": "Plane.065_brass_0",
+    "kind": "mechanism",
+    "faces": 1251,
+    "center": [
+      -11.48,
+      94.4,
+      3.05
+    ],
+    "size": [
+      5.48,
+      1.97,
+      4.22
+    ],
+    "sourceName": "Plane.065_brass_0",
+    "displayName": "Tecla Si (B) — alavanca do registro superior",
+    "category": "key-lever"
+  },
+  {
+    "name": "Alavanca de tecla auxiliar — setor superior (Plane.064)",
+    "source": "Plane.064_brass_0",
+    "kind": "mechanism",
+    "faces": 1251,
+    "center": [
+      -11.36,
+      101.17,
+      -3.04
+    ],
+    "size": [
+      5.47,
+      1.9,
+      4.22
+    ],
+    "sourceName": "Plane.064_brass_0",
+    "displayName": "Alavanca de tecla auxiliar — setor superior (Plane.064)",
+    "category": "key-lever"
+  },
+  {
+    "name": "Tecla Lá (A) — alavanca do registro superior",
+    "source": "Plane.063_brass_0",
+    "kind": "mechanism",
+    "faces": 1251,
+    "center": [
+      -12.04,
+      71.27,
+      -3.16
+    ],
+    "size": [
+      4.53,
+      1.95,
+      3.93
+    ],
+    "sourceName": "Plane.063_brass_0",
+    "displayName": "Tecla Lá (A) — alavanca do registro superior",
+    "category": "key-lever"
+  },
+  {
+    "name": "Tecla Mi (E) — alavanca do registro inferior",
+    "source": "Plane.062_brass_0",
+    "kind": "mechanism",
+    "faces": 1103,
+    "center": [
+      -9.48,
+      -23.78,
+      13.95
+    ],
+    "size": [
+      5.51,
+      0.86,
+      4.01
+    ],
+    "sourceName": "Plane.062_brass_0",
+    "displayName": "Tecla Mi (E) — alavanca do registro inferior",
+    "category": "key-lever"
+  },
+  {
+    "name": "Alavanca de tecla auxiliar — setor central (Plane.061)",
+    "source": "Plane.061_brass_0",
+    "kind": "mechanism",
+    "faces": 1103,
+    "center": [
+      -12.33,
+      -24.65,
+      10.88
+    ],
+    "size": [
+      4.34,
+      0.86,
+      6.22
+    ],
+    "sourceName": "Plane.061_brass_0",
+    "displayName": "Alavanca de tecla auxiliar — setor central (Plane.061)",
+    "category": "key-lever"
+  },
+  {
+    "name": "Tecla Fá (F) — alavanca do registro inferior",
+    "source": "Plane.060_brass_0",
+    "kind": "mechanism",
+    "faces": 1103,
+    "center": [
+      -8.85,
+      18.22,
+      12.78
+    ],
+    "size": [
+      5.53,
+      0.86,
+      2.44
+    ],
+    "sourceName": "Plane.060_brass_0",
+    "displayName": "Tecla Fá (F) — alavanca do registro inferior",
+    "category": "key-lever"
+  },
+  {
+    "name": "Alavanca de tecla auxiliar — setor central (Plane.059)",
+    "source": "Plane.059_brass_0",
+    "kind": "mechanism",
+    "faces": 1103,
+    "center": [
+      -11.76,
+      17.35,
+      10.43
+    ],
+    "size": [
+      4.34,
+      0.86,
+      6.22
+    ],
+    "sourceName": "Plane.059_brass_0",
+    "displayName": "Alavanca de tecla auxiliar — setor central (Plane.059)",
+    "category": "key-lever"
+  },
+  {
+    "name": "Alavanca de tecla auxiliar — setor central (Plane.058)",
+    "source": "Plane.058_brass_0",
+    "kind": "mechanism",
+    "faces": 1251,
+    "center": [
+      -9.35,
+      -12.0,
+      10.91
+    ],
+    "size": [
+      2.7,
+      2.75,
+      2.93
+    ],
+    "sourceName": "Plane.058_brass_0",
+    "displayName": "Alavanca de tecla auxiliar — setor central (Plane.058)",
+    "category": "key-lever"
+  },
+  {
+    "name": "Alavanca de tecla auxiliar — setor central (Plane.057)",
+    "source": "Plane.057_brass_0",
+    "kind": "mechanism",
+    "faces": 1251,
+    "center": [
+      -13.99,
+      -11.95,
+      3.25
+    ],
+    "size": [
+      3.04,
+      2.75,
+      2.01
+    ],
+    "sourceName": "Plane.057_brass_0",
+    "displayName": "Alavanca de tecla auxiliar — setor central (Plane.057)",
+    "category": "key-lever"
+  },
+  {
+    "name": "Chave lateral de Si bemol (B♭)",
+    "source": "Plane.056_brass_0",
+    "kind": "mechanism",
+    "faces": 1251,
+    "center": [
+      -8.25,
+      31.31,
+      10.14
+    ],
+    "size": [
+      2.7,
+      2.75,
+      2.93
+    ],
+    "sourceName": "Plane.056_brass_0",
+    "displayName": "Chave lateral de Si bemol (B♭)",
+    "category": "key-lever"
+  },
+  {
+    "name": "Alavanca de tecla auxiliar — setor grave/inferior (Plane.055)",
+    "source": "Plane.055_brass_0",
+    "kind": "mechanism",
+    "faces": 554,
+    "center": [
+      -10.29,
+      -82.78,
+      19.23
+    ],
+    "size": [
+      5.32,
+      48.97,
+      2.57
+    ],
+    "sourceName": "Plane.055_brass_0",
+    "displayName": "Alavanca de tecla auxiliar — setor grave/inferior (Plane.055)",
+    "category": "key-lever"
+  },
+  {
+    "name": "Alavanca de tecla auxiliar — setor central (Plane.054)",
+    "source": "Plane.054_brass_0",
+    "kind": "mechanism",
+    "faces": 1251,
+    "center": [
+      -13.12,
+      31.35,
+      2.53
+    ],
+    "size": [
+      3.04,
+      2.75,
+      2.01
+    ],
+    "sourceName": "Plane.054_brass_0",
+    "displayName": "Alavanca de tecla auxiliar — setor central (Plane.054)",
+    "category": "key-lever"
+  },
+  {
+    "name": "Tecla Ré (D) — alavanca do registro inferior",
+    "source": "Plane.052_brass_0",
+    "kind": "mechanism",
+    "faces": 1409,
+    "center": [
+      -10.29,
+      -54.99,
+      14.78
+    ],
+    "size": [
+      6.46,
+      2.3,
+      6.75
+    ],
+    "sourceName": "Plane.052_brass_0",
+    "displayName": "Tecla Ré (D) — alavanca do registro inferior",
+    "category": "key-lever"
+  },
+  {
+    "name": "Alavanca de tecla auxiliar — setor central (Plane.050)",
+    "source": "Plane.050_brass_0",
+    "kind": "mechanism",
+    "faces": 1251,
+    "center": [
+      -10.92,
+      -52.22,
+      11.57
+    ],
+    "size": [
+      5.31,
+      2.84,
+      5.5
+    ],
+    "sourceName": "Plane.050_brass_0",
+    "displayName": "Alavanca de tecla auxiliar — setor central (Plane.050)",
+    "category": "key-lever"
+  },
+  {
+    "name": "Alavanca de tecla auxiliar — setor grave/inferior (Plane.049)",
+    "source": "Plane.049_brass_0",
+    "kind": "mechanism",
+    "faces": 1251,
+    "center": [
+      -11.22,
+      -122.95,
+      11.94
+    ],
+    "size": [
+      4.69,
+      2.83,
+      4.76
+    ],
+    "sourceName": "Plane.049_brass_0",
+    "displayName": "Alavanca de tecla auxiliar — setor grave/inferior (Plane.049)",
+    "category": "key-lever"
+  },
+  {
+    "name": "Chave lateral Fá sustenido (F♯)",
+    "source": "Plane.048_brass_0",
+    "kind": "mechanism",
+    "faces": 1251,
+    "center": [
+      -9.09,
+      -89.39,
+      14.33
+    ],
+    "size": [
+      5.76,
+      2.85,
+      6.86
+    ],
+    "sourceName": "Plane.048_brass_0",
+    "displayName": "Chave lateral Fá sustenido (F♯)",
+    "category": "key-lever"
+  },
+  {
+    "name": "Alavanca de tecla auxiliar — setor grave/inferior (Plane.047)",
+    "source": "Plane.047_brass_0",
+    "kind": "mechanism",
+    "faces": 1251,
+    "center": [
+      -9.43,
+      -133.34,
+      14.93
+    ],
+    "size": [
+      5.05,
+      2.81,
+      5.62
+    ],
+    "sourceName": "Plane.047_brass_0",
+    "displayName": "Alavanca de tecla auxiliar — setor grave/inferior (Plane.047)",
+    "category": "key-lever"
+  },
+  {
+    "name": "Alavanca de tecla auxiliar — setor grave/inferior (Plane.045)",
+    "source": "Plane.045_brass_0",
+    "kind": "mechanism",
+    "faces": 365,
+    "center": [
+      -9.21,
+      -162.26,
+      16.67
+    ],
+    "size": [
+      3.54,
+      1.03,
+      3.58
+    ],
+    "sourceName": "Plane.045_brass_0",
+    "displayName": "Alavanca de tecla auxiliar — setor grave/inferior (Plane.045)",
+    "category": "key-lever"
+  },
+  {
+    "name": "Alavanca de tecla auxiliar — setor grave/inferior (Plane.044)",
+    "source": "Plane.044_brass_0",
+    "kind": "mechanism",
+    "faces": 1108,
+    "center": [
+      5.37,
+      -91.48,
+      -13.74
+    ],
+    "size": [
+      3.58,
+      2.72,
+      3.31
+    ],
+    "sourceName": "Plane.044_brass_0",
+    "displayName": "Alavanca de tecla auxiliar — setor grave/inferior (Plane.044)",
+    "category": "key-lever"
+  },
+  {
+    "name": "Alavanca de tecla auxiliar — setor grave/inferior (Plane.043)",
+    "source": "Plane.043_brass_0",
+    "kind": "mechanism",
+    "faces": 773,
+    "center": [
+      -10.33,
+      -147.21,
+      15.65
+    ],
+    "size": [
+      5.69,
+      1.09,
+      5.52
+    ],
+    "sourceName": "Plane.043_brass_0",
+    "displayName": "Alavanca de tecla auxiliar — setor grave/inferior (Plane.043)",
+    "category": "key-lever"
+  },
+  {
+    "name": "Alavanca de tecla auxiliar — setor grave/inferior (Plane.042)",
+    "source": "Plane.042_brass_0",
+    "kind": "mechanism",
+    "faces": 1251,
+    "center": [
+      -8.28,
+      -142.39,
+      15.57
+    ],
+    "size": [
+      5.05,
+      2.8,
+      5.59
+    ],
+    "sourceName": "Plane.042_brass_0",
+    "displayName": "Alavanca de tecla auxiliar — setor grave/inferior (Plane.042)",
+    "category": "key-lever"
+  },
+  {
+    "name": "Alavanca de tecla auxiliar — setor grave/inferior (Plane.041)",
+    "source": "Plane.041_brass_0",
+    "kind": "mechanism",
+    "faces": 1217,
+    "center": [
+      -6.56,
+      -188.28,
+      14.62
+    ],
+    "size": [
+      8.0,
+      4.34,
+      7.32
+    ],
+    "sourceName": "Plane.041_brass_0",
+    "displayName": "Alavanca de tecla auxiliar — setor grave/inferior (Plane.041)",
+    "category": "key-lever"
+  },
+  {
+    "name": "Chave frontal Fá (F)",
+    "source": "Plane.040_brass_0",
+    "kind": "mechanism",
+    "faces": 806,
+    "center": [
+      10.14,
+      80.79,
+      6.2
+    ],
+    "size": [
+      6.46,
+      1.51,
+      12.73
+    ],
+    "sourceName": "Plane.040_brass_0",
+    "displayName": "Chave frontal Fá (F)",
+    "category": "key-lever"
+  },
+  {
+    "name": "Chave de palma Ré (D)",
+    "source": "Plane.039_brass_0",
+    "kind": "mechanism",
+    "faces": 1251,
+    "center": [
+      11.73,
+      95.82,
+      0.9
+    ],
+    "size": [
+      3.16,
+      1.45,
+      2.77
+    ],
+    "sourceName": "Plane.039_brass_0",
+    "displayName": "Chave de palma Ré (D)",
+    "category": "key-lever"
+  },
+  {
+    "name": "Chave de palma Mi bemol (E♭)",
+    "source": "Plane.038_brass_0",
+    "kind": "mechanism",
+    "faces": 1251,
+    "center": [
+      11.96,
+      83.69,
+      0.9
+    ],
+    "size": [
+      2.92,
+      1.36,
+      2.74
+    ],
+    "sourceName": "Plane.038_brass_0",
+    "displayName": "Chave de palma Mi bemol (E♭)",
+    "category": "key-lever"
+  },
+  {
+    "name": "Chave de palma Fá (F)",
+    "source": "Plane.037_brass_0",
+    "kind": "mechanism",
+    "faces": 1251,
+    "center": [
+      12.24,
+      71.36,
+      -0.53
+    ],
+    "size": [
+      2.95,
+      2.76,
+      1.58
+    ],
+    "sourceName": "Plane.037_brass_0",
+    "displayName": "Chave de palma Fá (F)",
+    "category": "key-lever"
+  },
+  {
+    "name": "Alavanca de tecla auxiliar — setor central (Plane.036)",
+    "source": "Plane.036_brass_0",
+    "kind": "mechanism",
+    "faces": 1251,
+    "center": [
+      10.58,
+      71.48,
+      -6.47
+    ],
+    "size": [
+      3.04,
+      2.75,
+      2.39
+    ],
+    "sourceName": "Plane.036_brass_0",
+    "displayName": "Alavanca de tecla auxiliar — setor central (Plane.036)",
+    "category": "key-lever"
+  },
+  {
+    "name": "Alavanca de tecla auxiliar — setor superior (Plane.035)",
+    "source": "Plane.035_brass_0",
+    "kind": "mechanism",
+    "faces": 1251,
+    "center": [
+      11.68,
+      75.95,
+      -3.29
+    ],
+    "size": [
+      3.03,
+      2.76,
+      2.11
+    ],
+    "sourceName": "Plane.035_brass_0",
+    "displayName": "Alavanca de tecla auxiliar — setor superior (Plane.035)",
+    "category": "key-lever"
+  },
+  {
+    "name": "Alavanca de tecla auxiliar — setor superior (Plane.034)",
+    "source": "Plane.034_brass_0",
+    "kind": "mechanism",
+    "faces": 1251,
+    "center": [
+      10.69,
+      76.01,
+      -6.11
+    ],
+    "size": [
+      3.01,
+      2.75,
+      2.22
+    ],
+    "sourceName": "Plane.034_brass_0",
+    "displayName": "Alavanca de tecla auxiliar — setor superior (Plane.034)",
+    "category": "key-lever"
+  },
+  {
+    "name": "Alavanca de tecla auxiliar — setor central (Plane.033)",
+    "source": "Plane.033_brass_0",
+    "kind": "mechanism",
+    "faces": 1251,
+    "center": [
+      10.75,
+      69.07,
+      -6.21
+    ],
+    "size": [
+      3.03,
+      2.75,
+      2.4
+    ],
+    "sourceName": "Plane.033_brass_0",
+    "displayName": "Alavanca de tecla auxiliar — setor central (Plane.033)",
+    "category": "key-lever"
+  },
+  {
+    "name": "Alavanca de tecla auxiliar — setor central (Plane.032)",
+    "source": "Plane.032_brass_0",
+    "kind": "mechanism",
+    "faces": 1108,
+    "center": [
+      4.72,
+      -64.85,
+      -13.75
+    ],
+    "size": [
+      3.38,
+      2.67,
+      3.16
+    ],
+    "sourceName": "Plane.032_brass_0",
+    "displayName": "Alavanca de tecla auxiliar — setor central (Plane.032)",
+    "category": "key-lever"
+  },
+  {
+    "name": "Alavanca de tecla auxiliar — setor grave/inferior (Plane.031)",
+    "source": "Plane.031_brass_0",
+    "kind": "mechanism",
+    "faces": 1103,
+    "center": [
+      24.64,
+      -155.92,
+      12.01
+    ],
+    "size": [
+      7.97,
+      2.74,
+      7.58
+    ],
+    "sourceName": "Plane.031_brass_0",
+    "displayName": "Alavanca de tecla auxiliar — setor grave/inferior (Plane.031)",
+    "category": "key-lever"
+  },
+  {
+    "name": "Chave de Dó grave (C) — alavanca",
+    "source": "Plane.030_brass_0",
+    "kind": "mechanism",
+    "faces": 1743,
+    "center": [
+      33.31,
+      -126.82,
+      13.02
+    ],
+    "size": [
+      14.79,
+      2.77,
+      5.45
+    ],
+    "sourceName": "Plane.030_brass_0",
+    "displayName": "Chave de Dó grave (C) — alavanca",
+    "category": "key-lever"
+  },
+  {
+    "name": "Chave de Si grave (B) — alavanca",
+    "source": "Plane.029_brass_0",
+    "kind": "mechanism",
+    "faces": 1743,
+    "center": [
+      33.31,
+      -174.56,
+      13.02
+    ],
+    "size": [
+      14.79,
+      2.77,
+      5.45
+    ],
+    "sourceName": "Plane.029_brass_0",
+    "displayName": "Chave de Si grave (B) — alavanca",
+    "category": "key-lever"
+  },
+  {
+    "name": "Alavanca de tecla auxiliar — setor grave/inferior (Plane.028)",
+    "source": "Plane.028_brass_0",
+    "kind": "mechanism",
+    "faces": 1743,
+    "center": [
+      28.04,
+      -169.97,
+      9.9
+    ],
+    "size": [
+      14.64,
+      2.77,
+      3.83
+    ],
+    "sourceName": "Plane.028_brass_0",
+    "displayName": "Alavanca de tecla auxiliar — setor grave/inferior (Plane.028)",
+    "category": "key-lever"
+  },
+  {
+    "name": "Alavanca de tecla auxiliar — setor central (Plane.027)",
+    "source": "Plane.027_brass_0",
+    "kind": "mechanism",
+    "faces": 1416,
+    "center": [
+      21.96,
+      -7.16,
+      8.98
+    ],
+    "size": [
+      5.93,
+      2.78,
+      9.07
+    ],
+    "sourceName": "Plane.027_brass_0",
+    "displayName": "Alavanca de tecla auxiliar — setor central (Plane.027)",
+    "category": "key-lever"
+  },
+  {
+    "name": "Alavanca de tecla auxiliar — setor grave/inferior (Plane.026)",
+    "source": "Plane.026_brass_0",
+    "kind": "mechanism",
+    "faces": 1743,
+    "center": [
+      17.46,
+      -109.8,
+      9.29
+    ],
+    "size": [
+      9.3,
+      2.93,
+      9.23
+    ],
+    "sourceName": "Plane.026_brass_0",
+    "displayName": "Alavanca de tecla auxiliar — setor grave/inferior (Plane.026)",
+    "category": "key-lever"
+  },
+  {
+    "name": "Chave de Si bemol grave (B♭) — alavanca",
+    "source": "Plane.025_brass_0",
+    "kind": "mechanism",
+    "faces": 1743,
+    "center": [
+      29.42,
+      -170.1,
+      6.19
+    ],
+    "size": [
+      14.64,
+      2.77,
+      3.83
+    ],
+    "sourceName": "Plane.025_brass_0",
+    "displayName": "Chave de Si bemol grave (B♭) — alavanca",
+    "category": "key-lever"
+  },
+  {
+    "name": "Alavanca de tecla auxiliar — setor central (Plane.024)",
+    "source": "Plane.024_brass_0",
+    "kind": "mechanism",
+    "faces": 1251,
+    "center": [
+      6.64,
+      69.06,
+      -10.45
+    ],
+    "size": [
+      2.38,
+      2.75,
+      3.03
+    ],
+    "sourceName": "Plane.024_brass_0",
+    "displayName": "Alavanca de tecla auxiliar — setor central (Plane.024)",
+    "category": "key-lever"
+  },
+  {
+    "name": "Alavanca de tecla auxiliar — setor central (Plane.023)",
+    "source": "Plane.023_brass_0",
+    "kind": "mechanism",
+    "faces": 1103,
+    "center": [
+      3.32,
+      -31.44,
+      17.35
+    ],
+    "size": [
+      8.78,
+      2.73,
+      3.54
+    ],
+    "sourceName": "Plane.023_brass_0",
+    "displayName": "Alavanca de tecla auxiliar — setor central (Plane.023)",
+    "category": "key-lever"
+  },
+  {
+    "name": "Alavanca de tecla auxiliar — setor central (Plane.022)",
+    "source": "Plane.022_brass_0",
+    "kind": "mechanism",
+    "faces": 1103,
+    "center": [
+      12.2,
+      -28.81,
+      15.21
+    ],
+    "size": [
+      14.94,
+      2.74,
+      6.13
+    ],
+    "sourceName": "Plane.022_brass_0",
+    "displayName": "Alavanca de tecla auxiliar — setor central (Plane.022)",
+    "category": "key-lever"
+  },
+  {
+    "name": "Alavanca de tecla auxiliar — setor central (Plane.021)",
+    "source": "Plane.021_brass_0",
+    "kind": "mechanism",
+    "faces": 1674,
+    "center": [
+      8.77,
+      -7.02,
+      6.23
+    ],
+    "size": [
+      21.65,
+      2.79,
+      20.87
+    ],
+    "sourceName": "Plane.021_brass_0",
+    "displayName": "Alavanca de tecla auxiliar — setor central (Plane.021)",
+    "category": "key-lever"
+  },
+  {
+    "name": "Alavanca de tecla auxiliar — setor central (Plane.020)",
+    "source": "Plane.020_brass_0",
+    "kind": "mechanism",
+    "faces": 1743,
+    "center": [
+      14.75,
+      -31.81,
+      10.61
+    ],
+    "size": [
+      9.7,
+      2.93,
+      8.73
+    ],
+    "sourceName": "Plane.020_brass_0",
+    "displayName": "Alavanca de tecla auxiliar — setor central (Plane.020)",
+    "category": "key-lever"
+  },
+  {
+    "name": "Alavanca de tecla auxiliar — setor grave/inferior (Plane.019)",
+    "source": "Plane.019_brass_0",
+    "kind": "mechanism",
+    "faces": 1103,
+    "center": [
+      19.41,
+      -145.89,
+      -1.74
+    ],
+    "size": [
+      5.62,
+      2.73,
+      6.51
+    ],
+    "sourceName": "Plane.019_brass_0",
+    "displayName": "Alavanca de tecla auxiliar — setor grave/inferior (Plane.019)",
+    "category": "key-lever"
+  },
+  {
+    "name": "Alavanca de tecla auxiliar — setor central (Plane.018)",
+    "source": "Plane.018_brass_0",
+    "kind": "mechanism",
+    "faces": 1350,
+    "center": [
+      -2.42,
+      58.77,
+      14.21
+    ],
+    "size": [
+      3.94,
+      2.72,
+      6.65
+    ],
+    "sourceName": "Plane.018_brass_0",
+    "displayName": "Alavanca de tecla auxiliar — setor central (Plane.018)",
+    "category": "key-lever"
+  },
+  {
+    "name": "Alavanca de tecla auxiliar — setor central (Plane.017)",
+    "source": "Plane.017_brass_0",
+    "kind": "mechanism",
+    "faces": 1103,
+    "center": [
+      19.41,
+      -74.57,
+      -1.74
+    ],
+    "size": [
+      5.62,
+      2.73,
+      6.51
+    ],
+    "sourceName": "Plane.017_brass_0",
+    "displayName": "Alavanca de tecla auxiliar — setor central (Plane.017)",
+    "category": "key-lever"
+  },
+  {
+    "name": "Alavanca de tecla auxiliar — setor superior (Plane.016)",
+    "source": "Plane.016_brass_0",
+    "kind": "mechanism",
+    "faces": 1427,
+    "center": [
+      0.64,
+      104.5,
+      14.34
+    ],
+    "size": [
+      4.0,
+      2.89,
+      9.43
+    ],
+    "sourceName": "Plane.016_brass_0",
+    "displayName": "Alavanca de tecla auxiliar — setor superior (Plane.016)",
+    "category": "key-lever"
+  },
+  {
+    "name": "Tecla Sol (G) — alavanca do registro superior",
+    "source": "Plane.015_brass_0",
+    "kind": "mechanism",
+    "faces": 1350,
+    "center": [
+      -2.37,
+      39.29,
+      14.23
+    ],
+    "size": [
+      4.45,
+      2.8,
+      6.77
+    ],
+    "sourceName": "Plane.015_brass_0",
+    "displayName": "Tecla Sol (G) — alavanca do registro superior",
+    "category": "key-lever"
+  },
+  {
+    "name": "Alavanca de tecla auxiliar — setor central (Plane.014)",
+    "source": "Plane.014_brass_0",
+    "kind": "mechanism",
+    "faces": 1350,
+    "center": [
+      0.45,
+      39.29,
+      15.37
+    ],
+    "size": [
+      4.46,
+      2.96,
+      7.63
+    ],
+    "sourceName": "Plane.014_brass_0",
+    "displayName": "Alavanca de tecla auxiliar — setor central (Plane.014)",
+    "category": "key-lever"
+  },
+  {
+    "name": "Alavanca de tecla auxiliar — setor superior (Plane.013)",
+    "source": "Plane.013_brass_0",
+    "kind": "mechanism",
+    "faces": 1427,
+    "center": [
+      -5.77,
+      91.59,
+      12.28
+    ],
+    "size": [
+      6.06,
+      2.8,
+      8.25
+    ],
+    "sourceName": "Plane.013_brass_0",
+    "displayName": "Alavanca de tecla auxiliar — setor superior (Plane.013)",
+    "category": "key-lever"
+  },
+  {
+    "name": "Alavanca de tecla auxiliar — setor central (Plane.012)",
+    "source": "Plane.012_brass_0",
+    "kind": "mechanism",
+    "faces": 1251,
+    "center": [
+      0.34,
+      -23.21,
+      16.12
+    ],
+    "size": [
+      4.05,
+      2.83,
+      6.48
+    ],
+    "sourceName": "Plane.012_brass_0",
+    "displayName": "Alavanca de tecla auxiliar — setor central (Plane.012)",
+    "category": "key-lever"
+  },
+  {
+    "name": "Alavanca de tecla auxiliar — setor central (Plane.011)",
+    "source": "Plane.011_brass_0",
+    "kind": "mechanism",
+    "faces": 1251,
+    "center": [
+      0.29,
+      -53.73,
+      16.45
+    ],
+    "size": [
+      4.06,
+      2.86,
+      5.56
+    ],
+    "sourceName": "Plane.011_brass_0",
+    "displayName": "Alavanca de tecla auxiliar — setor central (Plane.011)",
+    "category": "key-lever"
+  },
+  {
+    "name": "Alavanca de tecla auxiliar — setor central (Plane.010)",
+    "source": "Plane.010_brass_0",
+    "kind": "mechanism",
+    "faces": 1251,
+    "center": [
+      -2.73,
+      -70.12,
+      15.45
+    ],
+    "size": [
+      4.13,
+      2.88,
+      4.6
+    ],
+    "sourceName": "Plane.010_brass_0",
+    "displayName": "Alavanca de tecla auxiliar — setor central (Plane.010)",
+    "category": "key-lever"
+  },
+  {
+    "name": "Alavanca de tecla auxiliar — setor central (Plane.009)",
+    "source": "Plane.009_brass_0",
+    "kind": "mechanism",
+    "faces": 1251,
+    "center": [
+      -7.14,
+      -60.73,
+      14.83
+    ],
+    "size": [
+      5.43,
+      2.76,
+      6.9
+    ],
+    "sourceName": "Plane.009_brass_0",
+    "displayName": "Alavanca de tecla auxiliar — setor central (Plane.009)",
+    "category": "key-lever"
+  },
+  {
+    "name": "Alavanca de tecla auxiliar — setor central (Plane.008)",
+    "source": "Plane.008_brass_0",
+    "kind": "mechanism",
+    "faces": 1743,
+    "center": [
+      18.18,
+      -67.3,
+      0.0
+    ],
+    "size": [
+      7.97,
+      2.77,
+      3.96
+    ],
+    "sourceName": "Plane.008_brass_0",
+    "displayName": "Alavanca de tecla auxiliar — setor central (Plane.008)",
+    "category": "key-lever"
+  },
+  {
+    "name": "Alavanca de tecla auxiliar — setor superior (Plane.007)",
+    "source": "Plane.007_brass_0",
+    "kind": "mechanism",
+    "faces": 1427,
+    "center": [
+      -6.23,
+      104.55,
+      13.05
+    ],
+    "size": [
+      7.27,
+      2.84,
+      10.51
+    ],
+    "sourceName": "Plane.007_brass_0",
+    "displayName": "Alavanca de tecla auxiliar — setor superior (Plane.007)",
+    "category": "key-lever"
+  },
+  {
+    "name": "Pino fixo do mecanismo de oitava",
+    "source": "Plane.006_brass_0",
+    "kind": "mechanism",
+    "faces": 2120,
+    "center": [
+      -1.85,
+      174.85,
+      -0.0
+    ],
+    "size": [
+      5.14,
+      5.55,
+      4.7
+    ],
+    "sourceName": "Plane.006_brass_0",
+    "displayName": "Pino fixo do mecanismo de oitava",
+    "category": "key-post"
+  },
+  {
+    "name": "Alavanca móvel da oitava no tudel",
+    "source": "Plane.005_brass_0",
+    "kind": "mechanism",
+    "faces": 2120,
+    "center": [
+      -19.35,
+      184.76,
+      -0.03
+    ],
+    "size": [
+      4.29,
+      5.53,
+      4.7
+    ],
+    "sourceName": "Plane.005_brass_0",
+    "displayName": "Alavanca móvel da oitava no tudel",
+    "category": "key-lever"
+  },
+  {
+    "name": "Chave de Dó grave — alavanca do mindinho direito",
+    "source": "Plane.004_brass_0",
+    "kind": "mechanism",
+    "faces": 1743,
+    "center": [
+      19.13,
+      -161.23,
+      0.17
+    ],
+    "size": [
+      5.75,
+      2.86,
+      3.91
+    ],
+    "sourceName": "Plane.004_brass_0",
+    "displayName": "Chave de Dó grave — alavanca do mindinho direito",
+    "category": "key-lever"
+  },
+  {
+    "name": "Chave lateral Mi bemol / Dó (E♭/C)",
+    "source": "Plane.003_brass_0",
+    "kind": "mechanism",
+    "faces": 1743,
+    "center": [
+      18.92,
+      -137.86,
+      -0.03
+    ],
+    "size": [
+      6.72,
+      2.77,
+      3.94
+    ],
+    "sourceName": "Plane.003_brass_0",
+    "displayName": "Chave lateral Mi bemol / Dó (E♭/C)",
+    "category": "key-lever"
+  },
+  {
+    "name": "Alavanca de tecla auxiliar — setor grave/inferior (Plane.002)",
+    "source": "Plane.002_brass_0",
+    "kind": "mechanism",
+    "faces": 1743,
+    "center": [
+      18.73,
+      -109.7,
+      -0.01
+    ],
+    "size": [
+      7.21,
+      2.85,
+      3.98
+    ],
+    "sourceName": "Plane.002_brass_0",
+    "displayName": "Alavanca de tecla auxiliar — setor grave/inferior (Plane.002)",
+    "category": "key-lever"
+  },
+  {
+    "name": "Alavanca de tecla auxiliar — setor grave/inferior (Plane.001)",
+    "source": "Plane.001_brass_0",
+    "kind": "mechanism",
+    "faces": 1743,
+    "center": [
+      18.38,
+      -87.33,
+      0.01
+    ],
+    "size": [
+      7.58,
+      2.78,
+      3.96
+    ],
+    "sourceName": "Plane.001_brass_0",
+    "displayName": "Alavanca de tecla auxiliar — setor grave/inferior (Plane.001)",
+    "category": "key-lever"
+  },
+  {
+    "name": "Abraçadeira da boquilha — aro",
+    "source": "mouth piece_brass_0",
+    "kind": "body",
+    "faces": 26313,
+    "center": [
+      -77.37,
+      189.49,
+      0.78
+    ],
+    "size": [
+      13.79,
+      7.93,
+      20.98
+    ],
+    "sourceName": "mouth piece_brass_0",
+    "displayName": "Abraçadeira da boquilha — aro",
+    "category": "mouthpiece-ligature"
+  },
+  {
+    "name": "Abraçadeira e fixação da palheta",
+    "source": "mouth piece_brass.001_0",
+    "kind": "body",
+    "faces": 14990,
+    "center": [
+      -74.21,
+      197.04,
+      0.73
+    ],
+    "size": [
+      20.49,
+      18.44,
+      17.33
+    ],
+    "sourceName": "mouth piece_brass.001_0",
+    "displayName": "Abraçadeira e fixação da palheta",
+    "category": "mouthpiece-ligature"
+  },
+  {
+    "name": "Palheta de cana",
+    "source": "mouth piece_Material_0",
+    "kind": "body",
+    "faces": 7716,
+    "center": [
+      -84.98,
+      195.28,
+      0.73
+    ],
+    "size": [
+      38.2,
+      16.25,
+      11.92
+    ],
+    "sourceName": "mouth piece_Material_0",
+    "displayName": "Palheta de cana",
+    "category": "reed"
+  },
+  {
+    "name": "Boquilha",
+    "source": "mouth piece_black plastic.001_0",
+    "kind": "body",
+    "faces": 14704,
+    "center": [
+      -80.32,
+      196.14,
+      0.73
+    ],
+    "size": [
+      46.89,
+      19.71,
+      16.42
+    ],
+    "sourceName": "mouth piece_black plastic.001_0",
+    "displayName": "Boquilha",
+    "category": "mouthpiece"
+  },
+  {
+    "name": "Protetores das sapatilhas graves",
+    "source": "large valve protectors_black plastic_0",
+    "kind": "mechanism",
+    "faces": 3248,
+    "center": [
+      22.07,
+      -153.56,
+      7.44
+    ],
+    "size": [
+      82.9,
+      100.77,
+      41.43
+    ],
+    "sourceName": "large valve protectors_black plastic_0",
+    "displayName": "Protetores das sapatilhas graves",
+    "category": "key-guards"
+  },
+  {
+    "name": "Copos das chaves graves",
+    "source": "large valve protectors_Material.001_0",
+    "kind": "mechanism",
+    "faces": 26534,
+    "center": [
+      24.3,
+      -150.05,
+      5.44
+    ],
+    "size": [
+      91.47,
+      119.24,
+      46.9
+    ],
+    "sourceName": "large valve protectors_Material.001_0",
+    "displayName": "Copos das chaves graves",
+    "category": "key-cups"
+  },
+  {
+    "name": "Hastes e suportes das chaves graves",
+    "source": "large valve attachments_brass_0",
+    "kind": "mechanism",
+    "faces": 4894,
+    "center": [
+      26.76,
+      -149.15,
+      2.67
+    ],
+    "size": [
+      83.44,
+      121.44,
+      37.37
+    ],
+    "sourceName": "large valve attachments_brass_0",
+    "displayName": "Hastes e suportes das chaves graves",
+    "category": "key-linkages"
+  },
+  {
+    "name": "Sapatilha do conjunto de mindinho direito",
+    "source": "keys, right pinky_black rubber_0",
+    "kind": "mechanism",
+    "faces": 1180,
+    "center": [
+      -3.55,
+      -154.74,
+      23.07
+    ],
+    "size": [
+      7.12,
+      3.25,
+      7.09
+    ],
+    "sourceName": "keys, right pinky_black rubber_0",
+    "displayName": "Sapatilha do conjunto de mindinho direito",
+    "category": "key-pad"
+  },
+  {
+    "name": "Alavancas do conjunto de mindinho direito",
+    "source": "keys, right pinky_brass_0",
+    "kind": "mechanism",
+    "faces": 5170,
+    "center": [
+      -3.81,
+      -154.73,
+      22.88
+    ],
+    "size": [
+      10.42,
+      19.34,
+      10.38
+    ],
+    "sourceName": "keys, right pinky_brass_0",
+    "displayName": "Alavancas do conjunto de mindinho direito",
+    "category": "key-levers"
+  },
+  {
+    "name": "Apoio do conjunto de mindinho esquerdo",
+    "source": "Keys, left pink _black plastic_0",
+    "kind": "mechanism",
+    "faces": 305,
+    "center": [
+      18.9,
+      -5.09,
+      -9.3
+    ],
+    "size": [
+      5.72,
+      5.02,
+      15.4
+    ],
+    "sourceName": "Keys, left pink _black plastic_0",
+    "displayName": "Apoio do conjunto de mindinho esquerdo",
+    "category": "thumb-rest"
+  },
+  {
+    "name": "Sapatilha do conjunto de mindinho esquerdo",
+    "source": "Keys, left pink _black rubber_0",
+    "kind": "mechanism",
+    "faces": 2160,
+    "center": [
+      18.18,
+      -14.46,
+      -9.29
+    ],
+    "size": [
+      6.46,
+      7.0,
+      12.59
+    ],
+    "sourceName": "Keys, left pink _black rubber_0",
+    "displayName": "Sapatilha do conjunto de mindinho esquerdo",
+    "category": "key-pad"
+  },
+  {
+    "name": "Alavancas do conjunto de mindinho esquerdo",
+    "source": "Keys, left pink _brass_0",
+    "kind": "mechanism",
+    "faces": 11269,
+    "center": [
+      15.9,
+      -13.71,
+      -10.39
+    ],
+    "size": [
+      12.65,
+      24.43,
+      20.8
+    ],
+    "sourceName": "Keys, left pink _brass_0",
+    "displayName": "Alavancas do conjunto de mindinho esquerdo",
+    "category": "key-levers"
+  },
+  {
+    "name": "Pino ou espaçador de articulação 021",
+    "source": "Cylinder.021_brass_0",
+    "kind": "body",
+    "faces": 458,
+    "center": [
+      3.44,
+      -196.76,
+      16.73
+    ],
+    "size": [
+      7.09,
+      2.06,
+      2.06
+    ],
+    "sourceName": "Cylinder.021_brass_0",
+    "displayName": "Pino ou espaçador de articulação 021",
+    "category": "hinge-pin"
+  },
+  {
+    "name": "Pino ou espaçador de articulação 020",
+    "source": "Cylinder.020_brass_0",
+    "kind": "body",
+    "faces": 458,
+    "center": [
+      10.38,
+      -207.16,
+      16.38
+    ],
+    "size": [
+      2.06,
+      7.08,
+      2.06
+    ],
+    "sourceName": "Cylinder.020_brass_0",
+    "displayName": "Pino ou espaçador de articulação 020",
+    "category": "hinge-pin"
+  },
+  {
+    "name": "Pino ou espaçador de articulação 019",
+    "source": "Cylinder.019_brass_0",
+    "kind": "body",
+    "faces": 763,
+    "center": [
+      20.83,
+      -207.16,
+      16.38
+    ],
+    "size": [
+      2.06,
+      7.08,
+      2.06
+    ],
+    "sourceName": "Cylinder.019_brass_0",
+    "displayName": "Pino ou espaçador de articulação 019",
+    "category": "hinge-pin"
+  },
+  {
+    "name": "Pino ou espaçador de articulação 018",
+    "source": "Cylinder.018_brass_0",
+    "kind": "body",
+    "faces": 763,
+    "center": [
+      55.82,
+      -148.2,
+      20.22
+    ],
+    "size": [
+      2.06,
+      5.5,
+      2.06
+    ],
+    "sourceName": "Cylinder.018_brass_0",
+    "displayName": "Pino ou espaçador de articulação 018",
+    "category": "hinge-pin"
+  },
+  {
+    "name": "Pino ou espaçador de articulação 017",
+    "source": "Cylinder.017_brass_0",
+    "kind": "body",
+    "faces": 763,
+    "center": [
+      58.54,
+      -92.73,
+      21.85
+    ],
+    "size": [
+      2.06,
+      7.08,
+      2.06
+    ],
+    "sourceName": "Cylinder.017_brass_0",
+    "displayName": "Pino ou espaçador de articulação 017",
+    "category": "hinge-pin"
+  },
+  {
+    "name": "Pino ou espaçador de articulação 013",
+    "source": "Cylinder.013_brass_0",
+    "kind": "body",
+    "faces": 1901,
+    "center": [
+      -17.17,
+      -134.33,
+      -3.09
+    ],
+    "size": [
+      2.65,
+      6.45,
+      6.38
+    ],
+    "sourceName": "Cylinder.013_brass_0",
+    "displayName": "Pino ou espaçador de articulação 013",
+    "category": "hinge-pin"
+  },
+  {
+    "name": "Pino ou espaçador de articulação 012",
+    "source": "Cylinder.012_brass_0",
+    "kind": "body",
+    "faces": 1188,
+    "center": [
+      -16.21,
+      66.79,
+      3.2
+    ],
+    "size": [
+      8.87,
+      25.01,
+      12.4
+    ],
+    "sourceName": "Cylinder.012_brass_0",
+    "displayName": "Pino ou espaçador de articulação 012",
+    "category": "hinge-pin"
+  },
+  {
+    "name": "Pino ou espaçador de articulação 011",
+    "source": "Cylinder.011_black rubber_0",
+    "kind": "body",
+    "faces": 767,
+    "center": [
+      -14.38,
+      58.56,
+      -4.01
+    ],
+    "size": [
+      9.55,
+      14.9,
+      14.68
+    ],
+    "sourceName": "Cylinder.011_black rubber_0",
+    "displayName": "Pino ou espaçador de articulação 011",
+    "category": "hinge-pin"
+  },
+  {
+    "name": "Pino ou espaçador de articulação 005",
+    "source": "Cylinder.005_brass_0",
+    "kind": "body",
+    "faces": 458,
+    "center": [
+      -12.63,
+      -107.16,
+      -5.8
+    ],
+    "size": [
+      4.58,
+      1.4,
+      2.77
+    ],
+    "sourceName": "Cylinder.005_brass_0",
+    "displayName": "Pino ou espaçador de articulação 005",
+    "category": "hinge-pin"
+  },
+  {
+    "name": "Poste ou apoio de articulação 002",
+    "source": "Cube.002_brass_0",
+    "kind": "body",
+    "faces": 1618,
+    "center": [
+      10.4,
+      132.09,
+      2.85
+    ],
+    "size": [
+      9.74,
+      4.38,
+      25.31
+    ],
+    "sourceName": "Cube.002_brass_0",
+    "displayName": "Poste ou apoio de articulação 002",
+    "category": "key-post"
+  },
+  {
+    "name": "Pino ou espaçador de articulação 004",
+    "source": "Cylinder.004_brass_0",
+    "kind": "body",
+    "faces": 2370,
+    "center": [
+      10.15,
+      132.2,
+      2.85
+    ],
+    "size": [
+      7.72,
+      5.44,
+      14.64
+    ],
+    "sourceName": "Cylinder.004_brass_0",
+    "displayName": "Pino ou espaçador de articulação 004",
+    "category": "hinge-pin"
+  },
+  {
+    "name": "Pino ou espaçador de articulação 003",
+    "source": "Cylinder.003_brass_0",
+    "kind": "body",
+    "faces": 458,
+    "center": [
+      -13.46,
+      -83.59,
+      -6.04
+    ],
+    "size": [
+      1.32,
+      4.55,
+      1.32
+    ],
+    "sourceName": "Cylinder.003_brass_0",
+    "displayName": "Pino ou espaçador de articulação 003",
+    "category": "hinge-pin"
+  },
+  {
+    "name": "Poste ou apoio de articulação 009",
+    "source": "Cube.009_brass_0",
+    "kind": "body",
+    "faces": 4442,
+    "center": [
+      -13.27,
+      110.95,
+      2.41
+    ],
+    "size": [
+      3.55,
+      3.58,
+      6.67
+    ],
+    "sourceName": "Cube.009_brass_0",
+    "displayName": "Poste ou apoio de articulação 009",
+    "category": "key-post"
+  },
+  {
+    "name": "Poste ou apoio de articulação 008",
+    "source": "Cube.008_brass_0",
+    "kind": "body",
+    "faces": 6839,
+    "center": [
+      -13.38,
+      98.68,
+      0.11
+    ],
+    "size": [
+      3.3,
+      3.1,
+      10.19
+    ],
+    "sourceName": "Cube.008_brass_0",
+    "displayName": "Poste ou apoio de articulação 008",
+    "category": "key-post"
+  },
+  {
+    "name": "Poste ou apoio de articulação 004",
+    "source": "Cube.004_brass_0",
+    "kind": "body",
+    "faces": 113,
+    "center": [
+      20.21,
+      -170.11,
+      6.02
+    ],
+    "size": [
+      10.17,
+      1.52,
+      1.52
+    ],
+    "sourceName": "Cube.004_brass_0",
+    "displayName": "Poste ou apoio de articulação 004",
+    "category": "key-post"
+  },
+  {
+    "name": "Poste ou apoio de articulação 003",
+    "source": "Cube.003_brass_0",
+    "kind": "body",
+    "faces": 113,
+    "center": [
+      26.04,
+      -156.01,
+      2.8
+    ],
+    "size": [
+      24.26,
+      2.56,
+      2.56
+    ],
+    "sourceName": "Cube.003_brass_0",
+    "displayName": "Poste ou apoio de articulação 003",
+    "category": "key-post"
+  },
+  {
+    "name": "Poste ou apoio de articulação 001",
+    "source": "Cube.001_brass_0",
+    "kind": "body",
+    "faces": 2506,
+    "center": [
+      -27.31,
+      185.97,
+      0.04
+    ],
+    "size": [
+      4.55,
+      3.84,
+      4.21
+    ],
+    "sourceName": "Cube.001_brass_0",
+    "displayName": "Poste ou apoio de articulação 001",
+    "category": "key-post"
+  },
+  {
+    "name": "Poste ou apoio de articulação principal",
+    "source": "Cube_brass_0",
+    "kind": "body",
+    "faces": 2462,
+    "center": [
+      -26.19,
+      188.54,
+      0.04
+    ],
+    "size": [
+      5.5,
+      3.72,
+      5.37
+    ],
+    "sourceName": "Cube_brass_0",
+    "displayName": "Poste ou apoio de articulação principal",
+    "category": "key-post"
+  },
+  {
+    "name": "Tudel curvo — segmento de articulação",
+    "source": "BezierCurve.001_brass_0",
+    "kind": "body",
+    "faces": 4748,
+    "center": [
+      -6.39,
+      161.93,
+      -5.79
+    ],
+    "size": [
+      38.18,
+      54.12,
+      13.67
+    ],
+    "sourceName": "BezierCurve.001_brass_0",
+    "displayName": "Tudel curvo — segmento de articulação",
+    "category": "neck-crook"
+  },
+  {
+    "name": "Tudel curvo — tubo principal",
+    "source": "BezierCurve_brass_0",
+    "kind": "body",
+    "faces": 4748,
+    "center": [
+      -6.39,
+      161.93,
+      5.78
+    ],
+    "size": [
+      38.18,
+      54.12,
+      13.67
+    ],
+    "sourceName": "BezierCurve_brass_0",
+    "displayName": "Tudel curvo — tubo principal",
+    "category": "neck-crook"
+  },
+  {
+    "name": "Anel de reforço do corpo",
+    "source": "BezierCircle_brass_0",
+    "kind": "body",
+    "faces": 1220,
+    "center": [
+      -16.88,
+      -27.78,
+      -3.04
+    ],
+    "size": [
+      9.41,
+      9.41,
+      1.64
+    ],
+    "sourceName": "BezierCircle_brass_0",
+    "displayName": "Anel de reforço do corpo",
+    "category": "body-ring"
+  },
+  {
+    "name": "Corpo acústico e campana",
+    "source": "alto sax_Material.001_0",
+    "kind": "body",
+    "faces": 94669,
+    "center": [
+      13.07,
+      -4.68,
+      0.01
+    ],
+    "size": [
+      191.41,
+      415.55,
+      70.01
+    ],
+    "sourceName": "alto sax_Material.001_0",
+    "displayName": "Corpo acústico e campana",
+    "category": "body-and-bell"
+  }
+]

@@ -1,0 +1,424 @@
+"""Gera assets/sax-mechanism.glb (+ key-parts.json) a partir de assets/sax-parts.glb.
+
+O modelo original e' estatico: cada malha junta varias pecas soltas. Aqui elas
+sao separadas em ilhas (pecas fisicas), agrupadas por conjunto movel e postas
+sob um no cuja origem fica NO EIXO da dobradica. Cada no "asm:<id>" leva em
+extras: axis (eixo unitario), rest e act (radianos). Angulo 0 = pose modelada,
+que tem todos os copos fechados. Quem decide o que mexe e' src/sax-linkage.js.
+
+uso: python tools/build_mechanism.py      (precisa de numpy e node; poucos segundos, CPU)
+"""
+import json, struct, subprocess, sys
+from pathlib import Path
+import numpy as np
+
+ASSETS = Path(__file__).resolve().parent.parent / 'assets'
+SRC, OUT = ASSETS / 'sax-parts.glb', ASSETS / 'sax-mechanism.glb'
+MM = 415.6 / 700.0              # unidades do modelo por mm (sax alto = 700 mm)
+CT = {5121: np.uint8, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
+NC = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}
+Y = (0, 1, 0)
+
+
+# ------------------------------------------------------------------ leitura
+def read_glb(path):
+    b = path.read_bytes()
+    n = struct.unpack('<I', b[12:16])[0]
+    return json.loads(b[20:20 + n]), b[28 + n:]
+
+
+def accessor(g, blob, i):
+    a = g['accessors'][i]; v = g['bufferViews'][a['bufferView']]
+    t = np.dtype(CT[a['componentType']]); c = NC[a['type']]
+    o = v.get('byteOffset', 0) + a.get('byteOffset', 0); s = v.get('byteStride', 0) or t.itemsize * c
+    raw = np.frombuffer(blob, np.uint8, offset=o, count=s * (a['count'] - 1) + t.itemsize * c)
+    ix = np.arange(a['count'])[:, None] * s + np.arange(t.itemsize * c)[None]
+    return raw[ix].copy().view(t).reshape(-1, c)
+
+
+def components(faces, n):
+    p = np.arange(n)
+    e = np.r_[faces[:, :2], faces[:, 1:]]
+    while True:                                   # propagacao de rotulo minimo
+        q = p.copy()
+        np.minimum.at(q, e[:, 0], p[e[:, 1]]); np.minimum.at(q, e[:, 1], p[e[:, 0]])
+        q = q[q]
+        if (q == p).all(): return p
+        p = q
+
+
+class Island:
+    pass
+
+
+def load_islands(g, blob):
+    out = []
+    for ni, node in enumerate(g['nodes']):
+        pr = g['meshes'][node['mesh']]['primitives'][0]
+        attrs = {k: accessor(g, blob, a) for k, a in pr['attributes'].items()}
+        v = attrs['POSITION'].astype(float)
+        f = accessor(g, blob, pr['indices']).reshape(-1, 3).astype(int)
+        _, inv = np.unique(np.round(v / 0.01).astype(int), axis=0, return_inverse=True)
+        w = inv.ravel()[f]
+        # triangulos degenerados (heranca de triangle strips) colavam pecas soltas
+        ok = (w[:, 0] != w[:, 1]) & (w[:, 1] != w[:, 2]) & (w[:, 0] != w[:, 2])
+        f, w = f[ok], w[ok]
+        lab = components(w, inv.max() + 1)[w[:, 0]]
+        for k in np.unique(lab):
+            I = Island(); I.id = len(out); I.node = ni; I.src = node['extras']['sourceName']
+            I.mat = pr['material']; I.f = f[lab == k]; I.attrs = attrs
+            I.display = node['extras'].get('displayName', I.src)
+            p = v[I.f.ravel()]; I.c = (p.min(0) + p.max(0)) / 2; I.p = p
+            out.append(I)
+    return out
+
+
+# ------------------------------------------------------------------ pecas novas
+def tube(path, r0, r1=None, sides=12, steps=6):
+    """Haste curva: spline Catmull-Rom com secao circular e pontas arredondadas."""
+    P = np.array(path, float); r1 = r0 if r1 is None else r1
+    if len(P) > 2:
+        E = np.vstack([2 * P[0] - P[1], P, 2 * P[-1] - P[-2]]); Q = []
+        for i in range(1, len(E) - 2):
+            a, b, c, d = E[i - 1:i + 3]
+            for t in np.arange(steps) / steps:
+                Q.append(.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
+        P = np.array(Q + [P[-1]])
+    T = np.gradient(P, axis=0); T /= np.linalg.norm(T, axis=1)[:, None]
+    R = np.linspace(r0, r1, len(P))
+    k = .35 * R[0], .35 * R[-1]                   # chanfro das pontas
+    P = np.vstack([P[0] - T[0] * k[0], P, P[-1] + T[-1] * k[1]]); T = np.vstack([T[0], T, T[-1]]); R = np.r_[R[0] * .6, R, R[-1] * .6]
+    u = np.cross(T[0], (0, 1, 0) if abs(T[0][1]) < .9 else (1, 0, 0)); V, N = [], []
+    ang = np.arange(sides) / sides * 2 * np.pi
+    for p, t, r in zip(P, T, R):
+        u = u - t * (u @ t); u /= np.linalg.norm(u); w = np.cross(t, u)
+        d = np.cos(ang)[:, None] * u + np.sin(ang)[:, None] * w
+        V.append(p + r * d); N.append(d)
+    n = len(P); V = np.vstack(V + [P[:1], P[-1:]]); N = np.vstack(N + [-T[:1], T[-1:]]); F = []
+    for i in range(n - 1):
+        for j in range(sides):
+            a, b = i * sides + j, i * sides + (j + 1) % sides
+            F += [(a, b, b + sides), (a, b + sides, a + sides)]
+    for j in range(sides):
+        a, b = j, (j + 1) % sides
+        F += [(n * sides, b, a), (n * sides + 1, (n - 1) * sides + a, (n - 1) * sides + b)]
+    return V, N, np.array(F)
+
+
+def disc(c, n, r, sides=36):
+    n = np.array(n, float); u = np.cross(n, Y if abs(n[1]) < .9 else (1, 0, 0)); u /= np.linalg.norm(u); w = np.cross(n, u)
+    a = np.arange(sides) / sides * 2 * np.pi
+    V = np.vstack([c + r * (np.cos(a)[:, None] * u + np.sin(a)[:, None] * w), [c]])
+    F = np.array([(sides, j, (j + 1) % sides) for j in range(sides)])
+    return V, np.tile(n, (len(V), 1)), F
+
+
+def ruby(island, outward):
+    """Troca o botao liso por um rubi lapidado (coroa de brilhante) no mesmo lugar e tamanho."""
+    p = island.p; c = (p.min(0) + p.max(0)) / 2; q = p - p.mean(0)
+    n = np.linalg.eigh(q.T @ q)[1][:, 0]; n = n * np.sign(n @ outward)
+    u = np.cross(n, Y if abs(n[1]) < .9 else (1, 0, 0)); u /= np.linalg.norm(u); w = np.cross(n, u)
+    flat = np.c_[q @ u, q @ w]; ang = np.linalg.eigh(flat.T @ flat)[1]                     # eixos do contorno (a do Sol# e' comprida)
+    u, w = ang[0, 1] * u + ang[1, 1] * w, ang[0, 0] * u + ang[1, 0] * w; w = np.cross(n, u)
+    a, b = np.ptp(p @ u) / 2, np.ptp(p @ w) / 2; c = c + n * (((p - c) @ n).max() - .15); H = .34 * min(a, b)
+    at = lambda deg, r, h: c + r * (a * np.cos(np.radians(deg)) * u + b * np.sin(np.radians(deg)) * w) + h * H * n
+    table = [at(45 * i, .56, 1) for i in range(8)]; mid = [at(45 * i + 22.5, .82, .62) for i in range(8)]
+    girdle = [at(22.5 * i, 1, 0) for i in range(16)]; top = at(0, 0, 1)
+    tris, tone = [], []
+    def face(*v, t): tris.append(v); tone.append(t)
+    for i in range(8):
+        j, g0, g1, g2 = (i + 1) % 8, girdle[2 * i], girdle[2 * i + 1], girdle[(2 * i + 2) % 16]
+        m = (table[i] + table[j]) / 2                                                       # reflexos internos: triangulos claros e escuros na mesa
+        face(top, table[i], m, t=(.95, .42)[i % 2]); face(top, m, table[j], t=(.5, .8)[i % 2])
+        face(table[i], mid[i], table[j], t=.7)
+        face(table[i], g0, mid[i], t=1.); face(table[j], mid[i], g2, t=.45)
+        face(mid[i], g0, g1, t=.38); face(mid[i], g1, g2, t=.85)
+    V = np.array(tris).reshape(-1, 3); T = V.reshape(-1, 3, 3)
+    N = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); flip = N @ n < 0; T[flip] = T[flip][:, ::-1]; N[flip] *= -1
+    N /= np.linalg.norm(N, axis=1)[:, None]
+    island.attrs = {'POSITION': T.reshape(-1, 3).astype(np.float32), 'NORMAL': np.repeat(N, 3, 0).astype(np.float32),
+                    'COLOR_0': np.repeat(np.array(tone, np.float32), 9).reshape(-1, 3)}
+    island.f = np.arange(len(V)).reshape(-1, 3); island.p = T.reshape(-1, 3).copy(); island.c = (island.p.min(0) + island.p.max(0)) / 2
+
+
+def new_part(isl, name, geo, mat):
+    V, N, F = geo
+    I = Island(); I.id = f'new:{name}'; I.src = name; I.display = name; I.mat = mat; I.f = F; I.node = None
+    I.attrs = {'POSITION': V.astype(np.float32), 'NORMAL': N.astype(np.float32)}
+    p = V[F.ravel()]; I.c = (p.min(0) + p.max(0)) / 2; I.p = p
+    isl[I.id] = I
+    return I.id
+
+
+# ------------------------------------------------------------------ construcao
+def build():
+    g, blob = read_glb(SRC)
+    isl = {i.id: i for i in load_islands(g, blob)}
+    assert len(isl) == 291, f'modelo de origem mudou: {len(isl)} ilhas'
+    mats = {m['name']: i for i, m in enumerate(g['materials'])}
+    BRASS, ROD = mats['brass'], mats['brass.001']
+    g['materials'] += [
+        {'name': 'pad_leather', 'pbrMetallicRoughness': {'baseColorFactor': [.30, .15, .07, 1], 'metallicFactor': 0, 'roughnessFactor': .85}},
+        {'name': 'bore_dark', 'pbrMetallicRoughness': {'baseColorFactor': [.012, .009, .006, 1], 'metallicFactor': 0, 'roughnessFactor': 1}},
+        {'name': 'ruby', 'pbrMetallicRoughness': {'baseColorFactor': [.68, .008, .04, 1], 'metallicFactor': 0, 'roughnessFactor': .05}, 'emissiveFactor': [.13, 0, .012],
+         'extensions': {'KHR_materials_ior': {'ior': 1.77}, 'KHR_materials_clearcoat': {'clearcoatFactor': 1, 'clearcoatRoughnessFactor': .02}}},
+    ]
+    PAD, DARK, RUBY = (len(g['materials']) - k for k in (3, 2, 1))
+    g['extensionsUsed'] = sorted({*g.get('extensionsUsed', []), 'KHR_materials_ior', 'KHR_materials_clearcoat'})
+    rod = lambda k: np.array([isl[k].c[0], 0, isl[k].c[2]])
+
+    # --- couro da sapatilha e boca do furo (so' aparecem com o copo aberto)
+    lids = {k: i for k, i in isl.items() if i.src.startswith('valve lids')}
+    chim = [i for i in isl.values() if i.src.startswith('valves_')]
+    lid_n, pad_of = {}, {}
+    for k, lid in list(lids.items()):
+        q = lid.p - lid.p.mean(0); n = np.linalg.eigh(q.T @ q)[1][:, 0]
+        ch = min(chim, key=lambda c: np.linalg.norm(c.c - lid.c)); n *= np.sign(n @ (lid.c - ch.c)); lid_n[k] = n
+        h = (lid.p - lid.c) @ n; back = lid.c + n * h.min()
+        rad = lambda P: np.linalg.norm((P - lid.c) - ((P - lid.c) @ n)[:, None] * n, axis=1)
+        top = ((ch.p - lid.c) @ n).max(); r = rad(ch.p).min()
+        pad_of[k] = new_part(isl, f'sapatilha {k}', disc(back - n * .06, -n, rad(lid.p).max() * .93), PAD)
+        new_part(isl, f'boca do furo {k}', disc(lid.c + n * (top - .05), n, r * 1.01), DARK)
+
+    # --- correcoes do modelo ------------------------------------------------
+    # 1. B grave/Bb grave: o braco do copo Bb saia da haste do C#. Puxa a raiz
+    #    dele para a haste da tecla Bb (135), que terminava sem comandar nada.
+    smooth = lambda t: (lambda q: q * q * (3 - 2 * q))(np.clip(t, 0, 1))
+
+    def morph(k, fn):
+        """Desloca os vertices da ilha k: fn(posicoes) -> deslocamento (N,3)."""
+        i = isl[k]; pos = i.attrs['POSITION']; ids = np.unique(i.f); q = pos[ids].astype(float)
+        pos[ids] = q + fn(q); i.p = pos[i.f.ravel()].astype(float); i.c = (i.p.min(0) + i.p.max(0)) / 2
+
+    morph(137, lambda q: (1 - smooth((q[:, 0] - rod(138)[0]) / 14))[:, None] * (rod(135) - rod(138)))
+    # 1b. Guardas dos graves: as chapas ficavam a ~3-6 mm dos copos fechados e o
+    #     copo batia nelas ao abrir. Afasta a chapa (pes no lugar) e alonga o
+    #     feltro para dentro, que e' o batente de verdade.
+    for gd, lid, felts, plate, stop_, h0 in ((226, 24, ((227, 222),), 2.3, 0., 0.), (228, 32, ((229, 223),), 3.2, .5, 0.), (230, 44, ((231, 224), (232, 225)), 4.8, 3.4, -2.8)):
+        n = lid_n[lid]; c0 = isl[lid].c.copy()
+        morph(gd, lambda q: plate * smooth(((q - c0) @ n - h0) / 3.3)[:, None] * n)
+        for ring_, face_ in felts:
+            m0 = isl[ring_].c.copy()
+            morph(ring_, lambda q: np.where((q - m0) @ n > 0, plate, stop_)[:, None] * n)
+            morph(face_, lambda q: np.ones((len(q), 1)) * plate * n)
+    # 1c. Folgas: parado e fechado nada encostava, mas em movimento sim.
+    for k, lid, b in ((117, 29, .45), (118, 28, .5), (119, 30, 1.1)):      # bracos F/E/D sob as hastes dos graves
+        n = lid_n[lid]; e = rod(136) - isl[lid].c * (1, 0, 1); e -= n * (e @ n); e /= np.linalg.norm(e); c0 = isl[lid].c.copy()
+        morph(k, lambda q: -b * (smooth(((q - c0) @ e - 7) / 2.5) * smooth((16.5 - (q - c0) @ e) / 3) * smooth(((q - c0) @ n + .8) / 1.2))[:, None] * n)
+    morph(98, lambda q: -.55 * smooth(1.8 - abs(q[:, 0] - .3) / 1.8)[:, None] * np.array([0, 0, 1.]))   # braco do bis sob a haste superior
+    morph(191, lambda q: np.c_[0 * q[:, 0], -(q[:, 1] + 30.2) * .4, 0 * q[:, 0]])                        # alavanca do G# ao lado do copo Sol
+    morph(253, lambda q: np.c_[(16 - q[:, 0]) * .45, 0 * q[:, :2]])                                      # batente do G# longe do tubo
+    out_ = np.array([-.18, 0, .98])                                                                      # teclas laterais mais altas: curso real
+    for k, y0, y1 in ((160, 1, 0), (159, 1, 0), (158, 1, 0), (83, -58, -64), (90, -60, -80), (93, -70, -95)):
+        morph(k, lambda q: (4.0 if k in (93, 158) else 3.0) * (np.ones(len(q)) if y0 == 1 else smooth((q[:, 1] - y0) / (y1 - y0)))[:, None] * out_)
+    for k in (69, 67, 82):
+        morph(k, lambda q: 1.8 * (np.ones(len(q)) if k != 82 else smooth((q[:, 0] + 12) / 6))[:, None] * np.array([-.21, 0, .98]))
+    for k in (127, 128, 129, 130):                                                                       # pes de F#/F/E/D nao entram no tubo
+        morph(k, lambda q: np.c_[np.clip(17.5 - q[:, 0], 0, None) * .7, 0 * q[:, :2]])
+    for k in (46, 115):                                                                                  # palma do Re': curso ate' o tubo
+        morph(k, lambda q: 1.1 * (np.ones(len(q)) if k == 46 else smooth((63 - q[:, 1]) / 9))[:, None] * np.array([.7, 0, -.71]))
+    for k in (247, 245, 170):                                                                            # tecla Mib: nivel do Do' em repouso, livre do copo Re'
+        morph(k, lambda q: 1.8 * (np.ones(len(q)) if k != 170 else smooth((q[:, 0] + 12) / 3))[:, None] * np.array([-.71, 0, .71]))
+    rad_ = np.array([-.86, 0, .51])                                                                      # rabo dos balancins laterais afastado do tubo
+    for arm, foot, yp in ((79, 154, 31.4), (74, 152, -11.9)):
+        morph(arm, lambda q: 1.5 * smooth((yp - 2 - q[:, 1]) / 9)[:, None] * rad_)
+        del isl[foot]                                                                                    # (era so' o apoio do pino antigo)
+    tab = np.array([.935, 0, -.354])                                                                     # mesa: G# e C# no nivel das teclas B/Bb em repouso
+    for k, z0, z1 in ((257, 1, 0), (251, 1, 0), (132, 7, -1), (256, 1, 0), (248, 1, 0), (253, 1, 0), (126, 9, 0)):
+        morph(k, lambda q: 2.8 * (np.ones(len(q)) if z0 == 1 else smooth((q[:, 2] - z0) / (z1 - z0)))[:, None] * tab)
+    # 2. C# grave: par de alavancas com pino entre a haste da tecla (138) e a do copo (141)
+    yl = -141.0; A, B = rod(138), rod(141); mid = A + .6 * (B - A) + (-.5, 0, .5)   # pino mais perto do copo: curso curto na tecla
+    at = lambda p, y: (p[0], y, p[2])
+    d = (B - A) / np.linalg.norm(B - A)
+    cs_t = new_part(isl, 'Alavanca do C♯ grave (tecla)', tube([at(A - d * 1.2, yl), at(mid + d * .6, yl)], 1.25, .8), BRASS)
+    cs_c = new_part(isl, 'Alavanca do C♯ grave (copo)', tube([at(B + d * 1.2, yl - 2.2), at(mid - d * .6, yl - 2.2)], 1.25, .8), BRASS)
+    cs_p = new_part(isl, 'Pino do C♯ grave', tube([at(mid, yl + .9), at(mid, yl - 3.1)], .45), ROD)
+    pin_cs = np.array(at(mid, yl))
+    # 3. Bb e Do' laterais: as alavancas empurravam o balancim quase de lado
+    #    (a do Bb, alem disso, estava na haste do Mi agudo; a da propria tecla,
+    #    101, nao comandava nada). Alavancas novas apertam o pe' do balancim de fora.
+    h = rod(101); yb = -23.7
+    bb = new_part(isl, 'Alavanca do B♭ lateral', tube([(h[0], yb, h[2]), (-5.1, yb, 18.1), (-7.1, yb, 21.1), (-10.2, yb, 21.7), (-13.6, yb, 18.9), (-15.8, yb - .2, 14.2), (-16.0, yb - .6, 9.8)], .95, .55), BRASS)
+    h = rod(97); yc = 18.6
+    sc = new_part(isl, 'Alavanca do Dó lateral', tube([(h[0], yc, h[2]), (-9.4, yc, 12.9), (-12.4, yc, 14.4), (-14.9, yc - .1, 13.6), (-16.0, yc - .8, 9.8)], .95, .55), BRASS)
+    # 4. F# agudo: a haste da tecla (94) acabava ao lado do copo sem toca-lo.
+    #    Braco novo passa por baixo da haste do empilhamento ate' o copo.
+    h = rod(94)
+    hf = new_part(isl, 'Braço do copo F♯ agudo', tube([(h[0], 102.2, h[2]), (-6.4, 102.2, 14.7), (-3, 102.2, 13.7), (.5, 102.3, 13.5), (3.6, 103.0, 13.3), (5.5, 105.2, 12.3), (7.5, 109.2, 10.6)], 1.0, .55), BRASS)
+    for k in (110, 151, 153, 84, 86): del isl[k]
+    # 5. F frontal: dedo sob a barra do F de palma
+    y6 = 82.2; h = rod(124)
+    PF_LIFT = 4.5 * MM
+    # 6. Oitava: extensao da tecla do polegar + balancim na haste 77 + ouvido do corpo
+    t0, sw = rod(78), rod(77)
+    oct_e = new_part(isl, 'Extensão da tecla de oitava', tube([(-13.6, 97.9, .9), (-15.6, 97.9, 2.6), (-15.9, 97.9, 5.2), (-15.4, 97.9, 8.1)], .8, .6), BRASS)
+    swiv = new_part(isl, 'Balancim da oitava', tube([(sw[0], 97.9, sw[2] - 1.0), (sw[0], 97.9, sw[2] + 1.2), (-14.0, 97.9, 8.2)], 1.25, .65), BRASS)
+    new_part(isl, 'Ouvido de oitava do corpo', tube([(-8.8, 111, 1.1), (-11.75, 111, 1.1)], 1.15, .95), BRASS)
+
+    # 7. Botoes brancos (perolas das teclas e tarraxas das guardas) viram rubis
+    white = [i for i in isl.values() if i.mat == mats['black plastic']]
+    for i in white:
+        near = min(lids, key=lambda k: np.linalg.norm(isl[k].c - i.c))
+        ruby(i, lid_n[near] if 'protectors' in i.src else i.c * (1, 0, 1) - (.4, 0, 0)); i.mat = RUBY
+    print(f'  rubis: {len(white)} (' + ', '.join(str(i.id) for i in white) + ')')
+
+    # --- conjuntos ----------------------------------------------------------
+    ASM = {}
+
+    def asm(id, label, parts, pivot, axis=Y, rest=0., act=0., touch=()):
+        ax = np.array(axis, float); ax /= np.linalg.norm(ax)
+        ASM[id] = dict(id=id, label=label, parts=list(parts), pivot=np.array(pivot, float), axis=ax, rest=rest, act=act, touch=list(touch))
+        return ASM[id]
+
+    def vel(a, p): return np.cross(a['axis'], np.array(p, float) - a['pivot'])
+
+    def cup(id, label, lid, parts, pivot, mm, opened, axis=Y, touch=(), stop=None):
+        """opened=True: aberto em repouso, tecla fecha. False: a mola fecha, tecla abre."""
+        a = asm(id, label, [lid, pad_of[lid], *parts], pivot, axis, touch=touch)
+        ang = mm * MM / (vel(a, isl[lid].c) @ lid_n[lid])
+        if stop is not None:                       # feltro da guarda limita a abertura
+            n = lid_n[lid]; b = isl[stop]; face = ((b.p - isl[lid].c) @ n).min()
+            q = isl[lid].p; near = q[np.linalg.norm((q - b.c) - ((q - b.c) @ n)[:, None] * n, axis=1) < 5.5]
+            gap = face - ((near - isl[lid].c) @ n).max(); v = vel(a, b.c) @ n
+            lim = gap / abs(v)
+            print(f'  {id}: feltro permite {lim * abs(vel(a, isl[lid].c) @ n) / MM:.1f} mm (pedido {mm})')
+            ang = np.sign(ang) * min(abs(ang), lim)
+        a['rest' if opened else 'act'] = ang; a['mm'] = abs(ang) * abs(vel(a, isl[lid].c) @ lid_n[lid]) / MM; a['open'] = opened
+        return a
+
+    def follow(driver, dkey, target, tkey, pin):
+        """Angulo do acionador para o pino acompanhar o conjunto acionado."""
+        v = vel(target, pin); n = v / np.linalg.norm(v)
+        driver[dkey] = target[tkey] * (v @ n) / (vel(driver, pin) @ n)
+
+    S = rod(111)                                   # eixo comum do empilhamento superior
+    cup('C_SMALL', 'Copo pequeno (dó médio)', 38, [108], S, 5, True)
+    cup('B', 'Si', 35, [107, 63, 58], S, 6, True, touch=[63, 58])
+    cup('BIS', 'Bis (Si♭)', 36, [98, 99, 100, 64, 59], rod(100), 5.5, True, touch=[64, 59])
+    cup('A', 'Lá', 40, [106, 103, 65, 60], S, 6, True, touch=[65, 60])
+    cup('G', 'Sol', 39, [105, 102, 66, 61], S, 6, True, touch=[66, 61])
+    gs = cup('GS_CUP', 'Copo do Sol♯', 33, [104, 190], S, 4.8, False)
+    gt = asm('GS_TOUCH', 'Tecla Sol♯', [134, 126, 256, 248, 253, 191, 112], rod(134), touch=[256, 248])
+    follow(gt, 'act', gs, 'act', isl[112].c)
+    K = rod(136)                                   # eixo comum do empilhamento inferior
+    cup('FS', 'Copo F♯ (auxiliar)', 31, [116, 49, 50, 127, 133], K, 6, True)
+    cup('F', 'Fá', 29, [117, 130, 54, 51], K, 6.5, True, touch=[54, 51])
+    cup('E', 'Mi', 28, [118, 129, 56, 53], K, 6.5, True, touch=[56, 53])
+    cup('D', 'Ré', 30, [119, 128, 55, 52], K, 6, True, touch=[55, 52])
+    cup('LOW_EB', 'Mi♭ grave', 24, [71, 81, 170, 247, 245], rod(81), 6, False, touch=[247], stop=227)
+    cup('LOW_C', 'Dó grave', 32, [92, 91, 168, 246, 244], rod(91), 9, True, touch=[246], stop=229)
+    cc = cup('LOW_CS_CUP', 'Copo do Dó♯ grave', 43, [142, 141, 143, cs_c], rod(141), 7, False)
+    ct = asm('LOW_CS_TOUCH', 'Tecla Dó♯ grave', [138, 132, 257, 251, cs_t, cs_p], rod(138), touch=[257])
+    follow(ct, 'act', cc, 'act', pin_cs)
+    cup('LOW_B', 'Si grave', 44, [140, 139, 125, 255, 250], rod(139), 8, True, touch=[255], stop=231)
+    cup('LOW_BB', 'Si♭ grave', 45, [137, 135, 131, 254, 249, 252], rod(135), 8, True, touch=[254], stop=232)
+    cup('ALT_FS', 'Fá♯ cromático', 23, [72, 85, 87, 70, 68], rod(85), 5.5, False, touch=[70, 68])
+    hc = cup('HIGH_FS_CUP', 'Copo do Fá♯ agudo', 34, [hf, 94, 163], rod(94), 4.2, False)
+    ht = asm('HIGH_FS_TOUCH', 'Tecla Fá♯ agudo', [80, 82, 69, 67, 162, 89], rod(80), touch=[69, 67])
+    follow(ht, 'act', hc, 'act', isl[89].c)
+    cup('SIDE_E', 'Mi agudo lateral', 27, [95, 96, 83, 160], rod(96), 5, False, touch=[160])
+    for id, name, lid, arm, axle, r, stem, tch, lev in (
+            ('SIDE_C', 'Dó lateral', 26, 79, 75, 97, 90, 159, sc),
+            ('SIDE_BB', 'Si♭ lateral', 25, 74, 73, 101, 93, 158, bb)):
+        q = isl[axle].p; ax = np.linalg.eigh((q - q.mean(0)).T @ (q - q.mean(0)))[1][:, 2]
+        c_ = cup(id + '_CUP', 'Copo do ' + name, lid, [arm, axle], isl[axle].c, 3.8, False, axis=ax)
+        t_ = asm(id + '_TOUCH', name, [r, stem, tch, lev], rod(r), touch=[tch])
+        follow(t_, 'act', c_, 'act', (-15.4, isl[arm].p[:, 1].min() + .8, 9.5))
+    for id, name, lid, bar, tch, axle in (('PALM_D', 'Ré de palma', 37, 115, 46, 113), ('PALM_EB', 'Mi♭ de palma', 41, 120, 47, 122), ('PALM_F', 'Fá de palma', 42, 123, 48, 121)):
+        q = isl[axle].p; ax = np.linalg.eigh((q - q.mean(0)).T @ (q - q.mean(0)))[1][:, 2]
+        cup(id, name, lid, [bar, tch, axle], isl[axle].c, 4 if id == 'PALM_D' else 4.5, False, axis=ax, touch=[tch])
+    # F frontal: a perola (62) empurra o copo Si e, pelo pino 114, a alavanca 173/124,
+    # cujo dedo levanta a barra do F de palma. Pose modelada = apertada.
+    pf = ASM['PALM_F']; h = rod(124)
+    fl = asm('FRONT_F_LEVER', 'Alavanca do Fá frontal', [124, 173], h)
+    tip = np.array([10.75, y6, -2.9]); lift = vel(pf, tip) * pf['act']
+    fl['parts'].append(new_part(isl, 'Dedo do Fá frontal', tube([(h[0], y6, h[2]), (11.2, y6, -.9), tuple(tip + lift * .8 - (0, lift[1] * .8, 0))], .8, .35), BRASS))
+    n = lift / np.linalg.norm(lift); fl['rest'] = -np.linalg.norm(lift) / (vel(fl, tip) @ n)
+    ff = asm('FRONT_F', 'Fá frontal', [62, 57, 109, 114], S, touch=[62, 57])
+    follow(ff, 'rest', fl, 'rest', isl[114].c)
+    # Oitava
+    th = asm('OCT_THUMB', 'Tecla de oitava', [269, 78, 280, oct_e], t0, act=.13, touch=[269])
+    sv = asm('OCT_SWIVEL', 'Balancim da oitava', [swiv], sw)
+    pin = np.array([-14.4, 97.9, 7.9]); sv['act'] = th['act'] * vel(th, pin)[0] / vel(sv, pin)[0]
+    asm('OCT_BODY', 'Ouvido de oitava do corpo', [278, 279], sw, act=sv['act'])
+    np_ = asm('OCT_NECK_PIN', 'Pino da oitava do tudel', [76, 281, 146, 88], sw, act=sv['act'])
+    nk = asm('OCT_NECK', 'Chave de oitava do tudel', [286, 287, 285], isl[207].c * (1, 1, 0), (0, 0, 1))
+    ring = np.array([-10.8, 137., -1.3]); nk['act'] = np_['act'] * vel(np_, ring)[0] / vel(nk, ring)[0]
+
+    used = [p for a in ASM.values() for p in a['parts']]
+    assert len(used) == len(set(used)), 'peca em dois conjuntos'
+    return g, blob, isl, ASM
+
+
+# ------------------------------------------------------------------ escrita
+KEY_TOUCH = {'OCT': 'OCT_THUMB', 'L1': 'B', 'BIS': 'BIS', 'L2': 'A', 'L3': 'G', 'FRONT_F': 'FRONT_F', 'G#': 'GS_TOUCH',
+             'LPC': 'LOW_CS_TOUCH', 'LPB': 'LOW_B', 'LPBb': 'LOW_BB', 'PALM_D': 'PALM_D', 'PALM_Eb': 'PALM_EB', 'PALM_F': 'PALM_F',
+             'R1': 'F', 'R2': 'E', 'R3': 'D', 'RPEb': 'LOW_EB', 'RPC': 'LOW_C', 'SIDE_E': 'SIDE_E', 'SIDE_C': 'SIDE_C_TOUCH',
+             'SIDE_Bb': 'SIDE_BB_TOUCH', 'ALT_F#': 'ALT_FS', 'HIGH_F#': 'HIGH_FS_TOUCH'}
+
+
+def write(g, blob, isl, ASM):
+    out = {k: g[k] for k in ('asset', 'extensionsUsed', 'materials', 'textures', 'images', 'samplers') if k in g}
+    data, views, accs, meshes, nodes, roots = bytearray(), [], [], [], [], []
+
+    def view(b):
+        while len(data) % 4: data.append(0)
+        views.append({'buffer': 0, 'byteOffset': len(data), 'byteLength': len(b)}); data.extend(b); return len(views) - 1
+
+    for im in out.get('images', []):
+        v = g['bufferViews'][im['bufferView']]; o = v.get('byteOffset', 0); im['bufferView'] = view(blob[o:o + v['byteLength']])
+
+    def acc(a, typ):
+        a = np.ascontiguousarray(a)
+        d = {'bufferView': view(a.tobytes()), 'componentType': 5125 if a.dtype == np.uint32 else 5126, 'count': len(a), 'type': typ}
+        if typ == 'VEC3': d['min'] = a.min(0).tolist(); d['max'] = a.max(0).tolist()
+        accs.append(d); return len(accs) - 1
+
+    def mesh_node(parts, off, extras):
+        P0 = parts[0]; keys = [k for k in P0.attrs if all(k in p.attrs for p in parts)]
+        buf = {k: [] for k in keys}; idx = []; n = 0
+        for p in parts:
+            u, inv = np.unique(p.f, return_inverse=True)
+            for k in keys: buf[k].append(p.attrs[k][u])
+            idx.append(inv.reshape(-1) + n); n += len(u)
+        at = {}
+        for k in keys:
+            a = np.concatenate(buf[k]).astype(np.float32)
+            if k == 'POSITION': a = a - np.asarray(off, np.float32)
+            at[k] = acc(a, {2: 'VEC2', 3: 'VEC3', 4: 'VEC4'}[a.shape[1]])
+        meshes.append({'primitives': [{'attributes': at, 'indices': acc(np.concatenate(idx).astype(np.uint32), 'SCALAR'), 'material': P0.mat, 'mode': 4}]})
+        nodes.append({'name': extras['displayName'], 'mesh': len(meshes) - 1, 'extras': extras}); return len(nodes) - 1
+
+    owner = {p: a['id'] for a in ASM.values() for p in a['parts']}
+    groups = {}
+    for k, i in isl.items(): groups.setdefault((owner.get(k), k in (ASM[owner[k]]['touch'] if k in owner else ()), i.src if i.node is not None else ('novo', i.mat)), []).append(i)
+    kids = {}; part_names = {}
+    FIXED = {'valves_Material.001_0': 'Chaminés (furos) do corpo', 'BezierCurve': 'Chave de oitava do tudel'}
+    for (a, touch, src), parts in groups.items():
+        base = src if isinstance(src, str) else ('peças novas ' + g['materials'][src[1]]['name'])
+        name = f'{base} [{a}{"·toque" if touch else ""}]' if a else base
+        if a: disp = ('Toque: ' if touch else 'Mecanismo: ') + ASM[a]['label'] + ('' if len(parts) > 1 or parts[0].node is not None else f' — {parts[0].display}')
+        else: disp = FIXED.get(src, parts[0].display) if isinstance(src, str) else base
+        off = ASM[a]['pivot'] if a else (0, 0, 0)
+        n = mesh_node(parts, off, {'sourceName': name, 'displayName': disp, **({'assembly': a} if a else {})})
+        (kids.setdefault(a, []) if a else roots).append(n)
+        if a and touch: part_names.setdefault(a, []).append(name)
+    for a in ASM.values():
+        half = a['rest'] / 2                       # o GLB abre ja' na posicao de repouso
+        nodes.append({'name': 'asm:' + a['id'], 'translation': a['pivot'].tolist(), 'rotation': [*(a['axis'] * np.sin(half)).tolist(), float(np.cos(half))], 'children': kids[a['id']],
+                      'extras': {'assembly': a['id'], 'label': a['label'], 'axis': a['axis'].round(6).tolist(), 'rest': round(float(a['rest']), 5), 'act': round(float(a['act']), 5)}})
+        roots.append(len(nodes) - 1)
+    while len(data) % 4: data.append(0)
+    out.update(scene=0, scenes=[{'nodes': roots}], nodes=nodes, meshes=meshes, accessors=accs, bufferViews=views, buffers=[{'byteLength': len(data)}])
+    js = json.dumps(out, ensure_ascii=False, separators=(',', ':')).encode(); js += b' ' * (-len(js) % 4)
+    OUT.write_bytes(struct.pack('<4sII', b'glTF', 2, 28 + len(js) + len(data)) + struct.pack('<I4s', len(js), b'JSON') + js + struct.pack('<I4s', len(data), b'BIN\0') + data)
+    (ASSETS / 'key-parts.json').write_text(json.dumps({k: part_names[v] for k, v in KEY_TOUCH.items()}, ensure_ascii=False, indent=2), encoding='utf-8')
+
+
+if __name__ == '__main__':
+    sys.stdout.reconfigure(encoding='utf-8')
+    r = build()
+    for a in r[3].values(): print(f"{a['id']:15s} repouso {np.degrees(a['rest']):6.1f}°  acionado {np.degrees(a['act']):6.1f}°" + (f"  copo {a['mm']:.1f} mm {'aberto' if a['open'] else 'fechado'} em repouso" if 'mm' in a else ''))
+    write(*r)
+    subprocess.run(['node', str(Path(__file__).with_name('build_animations.mjs'))], check=True)   # um clipe por nota
+    print(OUT, OUT.stat().st_size)

@@ -1,0 +1,82 @@
+{
+  "OCT": [
+    "Cylinder.012_brass_0 [OCT_THUMB·toque]"
+  ],
+  "L1": [
+    "sax key.006_black plastic_0 [B·toque]",
+    "sax key.006_brass_0 [B·toque]"
+  ],
+  "BIS": [
+    "sax key.006_black plastic_0 [BIS·toque]",
+    "sax key.006_brass_0 [BIS·toque]"
+  ],
+  "L2": [
+    "sax key.006_black plastic_0 [A·toque]",
+    "sax key.006_brass_0 [A·toque]"
+  ],
+  "L3": [
+    "sax key.006_black plastic_0 [G·toque]",
+    "sax key.006_brass_0 [G·toque]"
+  ],
+  "FRONT_F": [
+    "sax key.006_black plastic_0 [FRONT_F·toque]",
+    "sax key.006_brass_0 [FRONT_F·toque]"
+  ],
+  "G#": [
+    "Keys, left pink _black plastic_0 [GS_TOUCH·toque]",
+    "Keys, left pink _brass_0 [GS_TOUCH·toque]"
+  ],
+  "LPC": [
+    "Keys, left pink _brass_0 [LOW_CS_TOUCH·toque]"
+  ],
+  "LPB": [
+    "Keys, left pink _brass_0 [LOW_B·toque]"
+  ],
+  "LPBb": [
+    "Keys, left pink _brass_0 [LOW_BB·toque]"
+  ],
+  "PALM_D": [
+    "Cylinder.009_brass.001_0 [PALM_D·toque]"
+  ],
+  "PALM_Eb": [
+    "Cylinder.009_brass.001_0 [PALM_EB·toque]"
+  ],
+  "PALM_F": [
+    "Cylinder.009_brass.001_0 [PALM_F·toque]"
+  ],
+  "R1": [
+    "sax key.007_black plastic_0 [F·toque]",
+    "sax key.007_brass_0 [F·toque]"
+  ],
+  "R2": [
+    "sax key.007_black plastic_0 [E·toque]",
+    "sax key.007_brass_0 [E·toque]"
+  ],
+  "R3": [
+    "sax key.007_black plastic_0 [D·toque]",
+    "sax key.007_brass_0 [D·toque]"
+  ],
+  "RPEb": [
+    "keys, right pinky_brass_0 [LOW_EB·toque]"
+  ],
+  "RPC": [
+    "keys, right pinky_brass_0 [LOW_C·toque]"
+  ],
+  "SIDE_E": [
+    "Plane.055_brass_0 [SIDE_E·toque]"
+  ],
+  "SIDE_C": [
+    "Plane.055_brass_0 [SIDE_C_TOUCH·toque]"
+  ],
+  "SIDE_Bb": [
+    "Plane.055_brass_0 [SIDE_BB_TOUCH·toque]"
+  ],
+  "ALT_F#": [
+    "sax key.002_black plastic_0 [ALT_FS·toque]",
+    "sax key.002_brass_0 [ALT_FS·toque]"
+  ],
+  "HIGH_F#": [
+    "sax key.002_black plastic_0 [HIGH_FS_TOUCH·toque]",
+    "sax key.002_brass_0 [HIGH_FS_TOUCH·toque]"
+  ]
+}

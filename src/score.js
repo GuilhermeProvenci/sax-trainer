@@ -1,0 +1,367 @@
+// A pauta: a escala inteira do sax ou uma melodia, com notas clicáveis.
+import { parsePitch, noteName, staffStep } from './notes.js';
+
+// Desenhos da Noto Music (licença OFL): 250 unidades = um espaço da pauta.
+const CLEF = 'M314 -801Q300 -854 291 -906Q282 -958 282 -1012Q282 -1059 288 -1100Q295 -1142 307 -1177Q320 -1217 341 -1252Q362 -1288 386 -1311Q409 -1334 427 -1334Q451 -1334 493 -1249Q514 -1206 524 -1156Q534 -1106 534 -1049Q534 -978 515 -908Q496 -837 460 -775Q423 -713 372 -666L407 -498Q422 -500 432 -501Q442 -502 447 -502Q508 -502 556 -468Q604 -433 632 -377Q661 -321 661 -254Q661 -177 622 -116Q582 -54 503 -25Q508 -8 532 117Q538 147 541 164Q544 182 545 195Q546 208 546 225Q546 275 522 314Q497 354 456 376Q414 398 363 398Q311 398 271 378Q231 359 208 324Q185 290 185 245Q185 197 212 165Q238 133 287 133Q329 133 356 164Q382 194 382 236Q382 272 357 299Q332 326 292 326H282Q308 365 364 365Q433 365 472 320Q511 275 511 205Q511 188 507 160Q503 131 493 91Q483 51 478 25Q472 -1 470 -12Q436 -2 390 -2Q304 -2 222 -52Q142 -102 96 -184Q50 -266 50 -361Q50 -451 91 -530Q132 -609 192 -675Q253 -741 314 -801ZM341 -826Q364 -838 390 -870Q416 -903 440 -945Q464 -987 479 -1030Q494 -1072 494 -1106Q494 -1142 483 -1163Q472 -1184 445 -1184Q421 -1184 398 -1162Q376 -1140 358 -1104Q341 -1067 331 -1022Q321 -977 321 -930Q321 -898 328 -872Q334 -846 341 -826ZM495 -55Q593 -97 593 -227Q593 -270 571 -306Q549 -341 512 -362Q475 -383 429 -383ZM398 -379Q371 -373 347 -354Q323 -334 308 -306Q294 -279 294 -248Q294 -223 307 -196Q320 -170 339 -154Q352 -142 365 -136Q380 -129 380 -123Q380 -120 370 -117Q332 -126 302 -151Q271 -176 254 -212Q236 -247 236 -287Q236 -330 254 -370Q271 -410 302 -442Q334 -474 374 -490L345 -641Q229 -547 174 -456Q120 -366 120 -277Q120 -212 154 -156Q188 -100 247 -66Q306 -31 380 -31Q400 -31 420 -35Q441 -39 464 -45Z';
+const ACCIDENTAL = {
+  '♯': { d: 'M97 -46V-189L50 -177V-277L97 -290V-486H128V-298L195 -314V-509H226V-322L275 -333V-234L226 -220V-77L275 -89V14L226 26V214H195V34L128 52V247H97V59L50 71V-32ZM195 -70V-214L128 -197V-54Z', middle: -131 },
+  '♭': { d: 'M50 -615H81V-225Q118 -262 165 -262Q197 -262 223 -240Q249 -219 249 -178Q249 -146 230 -119Q211 -92 179 -65L110 -6Q91 10 76 26Q61 41 50 55ZM81 -12Q107 -40 125 -64Q143 -87 153 -105Q164 -124 170 -140Q175 -156 175 -170Q175 -198 162 -210Q149 -223 134 -223Q118 -223 102 -212Q87 -200 81 -180Z', middle: -115 },
+  '♮': { d: 'M226 -316V221H195V9L50 46V-486H83V-279ZM197 -84V-212L81 -183V-56Z', middle: -132 },
+};
+// pausas: desenho e metade da largura
+const REST = {
+  w: ['M0 -750H330V-630H0Z', 165],      // pendurada na quarta linha
+  h: ['M0 -500H330V-620H0Z', 165],      // apoiada na do meio
+  q: ['M147 -878 307 -683Q257 -624 230 -581Q203 -538 203 -494Q203 -457 227 -416Q251 -376 303 -314L287 -292Q243 -320 205 -320Q177 -320 163 -302Q149 -283 149 -257Q149 -225 162 -196Q176 -168 199 -142L186 -123Q117 -173 84 -214Q51 -255 51 -303Q51 -346 78 -366Q105 -386 143 -386Q173 -386 221 -363V-365L67 -570Q168 -659 168 -736Q168 -797 104 -878Z', 179],
+  e: ['M155 -269 251 -609Q230 -590 204 -582Q177 -574 151 -574Q108 -574 79 -597Q50 -620 50 -663Q50 -691 70 -710Q90 -730 121 -730Q150 -730 168 -712Q187 -693 187 -662Q187 -640 177 -623Q177 -617 189 -617Q244 -617 294 -703H312L191 -269Z', 181],
+  s: ['M155 -147 251 -487Q230 -468 204 -460Q177 -452 151 -452Q108 -452 79 -475Q50 -498 50 -541Q50 -569 70 -588Q89 -608 121 -608Q150 -608 168 -590Q187 -571 187 -540Q187 -518 177 -501Q177 -495 189 -495Q230 -495 267 -541L319 -731Q298 -712 272 -704Q245 -696 219 -696Q176 -696 147 -719Q118 -742 118 -785Q118 -813 138 -832Q158 -852 189 -852Q219 -852 237 -833Q255 -814 255 -784Q255 -774 252 -764Q249 -753 245 -745Q245 -739 257 -739Q312 -739 362 -825H380L191 -147Z', 215],
+  t: ['M155 4 251 -336Q230 -317 204 -309Q177 -301 151 -301Q108 -301 79 -324Q50 -347 50 -390Q50 -417 70 -437Q90 -457 121 -457Q150 -457 168 -438Q187 -420 187 -389Q187 -367 177 -350Q177 -344 189 -344Q230 -344 267 -390L319 -580Q298 -561 272 -553Q245 -545 219 -545Q176 -545 147 -568Q118 -591 118 -634Q118 -663 138 -682Q158 -701 189 -701Q219 -701 237 -682Q255 -663 255 -633Q255 -623 252 -612Q249 -602 245 -594Q245 -588 257 -588Q298 -588 334 -633L390 -834Q369 -815 342 -807Q316 -799 290 -799Q247 -799 218 -822Q189 -845 189 -888Q189 -917 209 -936Q229 -955 260 -955Q290 -955 308 -936Q326 -917 326 -887Q326 -877 323 -866Q320 -856 316 -848Q316 -842 328 -842Q382 -842 433 -928H451L191 4Z', 250],
+};
+const FLAG = 'M0 0H26Q33 41 42 73Q50 104 66 133Q83 163 112 197L152 244Q178 273 202 305Q274 398 274 498Q274 602 186 750H170Q199 691 221 631Q243 572 243 518Q243 491 235 463Q227 434 212 404Q181 343 125 305Q69 266 0 266Z';
+
+const SPACE = 10;              // entre duas linhas
+const FLOOR = 100;             // y da primeira linha (Mi4)
+const UNIT = SPACE / 250;
+const HEIGHT = 150;
+const LEFT = 58;               // a música começa depois da clave
+const yOf = (step) => FLOOR - (step * SPACE) / 2;
+const f = (n) => +n.toFixed(2);
+
+function lines(width) {
+  return [0, 2, 4, 6, 8].map((s) => `<line class="staff" x1="6" x2="${width - 6}" y1="${yOf(s)}" y2="${yOf(s)}"/>`).join('')
+    + `<path class="ink" d="${CLEF}" transform="translate(12 ${FLOOR}) scale(${UNIT})"/>`;
+}
+
+function ledgers(x, step) {
+  let out = '';
+  for (let s = -2; s >= step; s -= 2) out += `<line class="ledger" x1="${x - 10}" x2="${x + 10}" y1="${yOf(s)}" y2="${yOf(s)}"/>`;
+  for (let s = 10; s <= step; s += 2) out += `<line class="ledger" x1="${x - 10}" x2="${x + 10}" y1="${yOf(s)}" y2="${yOf(s)}"/>`;
+  return out;
+}
+
+const accidental = (sign, x, step) => `<path class="ink" d="${ACCIDENTAL[sign].d}" transform="translate(${f(x)} ${f(yOf(step) - ACCIDENTAL[sign].middle * UNIT)}) scale(${UNIT})"/>`;
+
+function head(x, step, hollow, wide) {
+  const y = yOf(step);
+  const outer = `<ellipse class="${hollow ? 'hollow' : 'ink'}" cx="${x}" cy="${y}" rx="${wide ? 6.6 : 5.6}" ry="${hollow ? 3.7 : 4.4}" transform="rotate(${wide ? 0 : -22} ${x} ${y})"/>`;
+  return outer;
+}
+
+const spoken = (pitch, style) => `${noteName(pitch, style)}${parsePitch(pitch).octave}`.replace('♯', ' sustenido ').replace('♭', ' bemol ');
+
+function column(i, x, width, pitch, inner, label, style, height = HEIGHT) {
+  return `<g class="note" data-i="${i}" role="button" tabindex="-1" aria-label="${pitch ? spoken(pitch, style) : 'Pausa'}">
+    <rect class="column" x="${f(x - width / 2)}" y="3" width="${f(width)}" height="${height - 6}" rx="7"/>
+    ${inner}${label ? `<text class="name" x="${x}" y="${height - 11}">${noteName(pitch, style)}</text>` : ''}</g>`;
+}
+
+// Todas as notas do sax, uma por coluna.
+export function scaleMarkup(notes, { style, mastered = () => false }) {
+  const gap = 35;
+  const width = LEFT + notes.length * gap + 10;
+  const body = notes.map(({ pitch }, i) => {
+    const x = LEFT + gap * (i + 0.5);
+    const step = staffStep(pitch);
+    const sign = parsePitch(pitch).accidental;
+    // com acidente, o par inteiro fica centrado na coluna
+    const at = sign ? x + 5 : x;
+    return column(i, x, gap - 2, pitch, ledgers(at, step) + head(at, step)
+      + (sign ? accidental(sign, at - 19, step) : '')
+      + (mastered(pitch) ? `<circle class="mastered" cx="${x}" cy="${HEIGHT - 32}" r="2.6"/>` : ''), true, style);
+  }).join('');
+  return { width, height: HEIGHT, svg: lines(width) + body };
+}
+
+// ---------------------------------------------------------------- melodia
+const SYSTEM = 160;            // altura de cada linha de música
+const TAILS = { e: 1, s: 2, t: 3 };
+const SHARPS = [['F', 8], ['C', 5], ['G', 9], ['D', 6], ['A', 3], ['E', 7], ['B', 4]];
+const FLATS = [['B', 4], ['E', 7], ['A', 3], ['D', 6], ['G', 2], ['C', 5], ['F', 1]];
+const signature = (key) => (key > 0 ? SHARPS.slice(0, key).map((s) => [...s, '♯']) : FLATS.slice(0, -key).map((s) => [...s, '♭']));
+
+// Junta as notas em compassos e decide acidentes, larguras e grupos de colcheias.
+function measure(items, { meter, key, changes, marks, editing }) {
+  let bars = [];
+  items.forEach((item, i) => {
+    let bar = bars.at(-1);
+    if (bar?.id !== item.bar) {
+      const change = changes?.[item.bar] ?? {};
+      meter = change.meter ?? meter;
+      key = change.key ?? key;
+      bar = { id: item.bar, notes: [], meter, key, newMeter: change.meter, newKey: change.key, time: 0, signs: new Map(signature(key).map(([l, , s]) => [l, s])) };
+      bars.push(bar);
+    }
+    const n = { ...item, i, at: bar.time };
+    bar.time += item.beats;
+    if (n.pitch) {
+      const { letter, accidental: sign, octave } = parsePitch(n.pitch);
+      n.step = staffStep(n.pitch);
+      const written = bar.signs.get(letter + octave) ?? bar.signs.get(letter) ?? '';
+      if (sign !== written && !n.tied) {
+        n.sign = sign || '♮';
+        bar.signs.set(letter + octave, sign);
+      }
+    }
+    n.width = 26 + 12 * n.beats + (n.sign ? 8 : 0);
+    bar.notes.push(n);
+  });
+  // compassos inteiros de pausa, um atrás do outro, viram um só com o número em cima
+  bars = bars.reduce((out, bar) => {
+    const last = out.at(-1);
+    bar.empty = bar.notes.every((n) => !n.pitch) ? 1 : 0;
+    if (!editing && bar.empty && last?.empty && bar.newKey == null && !bar.newMeter && !marks?.[bar.id]) last.empty++;
+    else out.push(bar);
+    return out;
+  }, []);
+  for (const bar of bars) {
+    if (bar.empty > 1) bar.notes = [];
+    bar.width = bar.empty > 1 ? 120 : bar.notes.reduce((sum, n) => sum + n.width, 10);
+    // num anacruse os tempos contam a partir do fim do compasso
+    const [top, bottom] = (bar.meter ?? '4/4').split('/').map(Number);
+    const pulse = bottom === 8 && top % 3 === 0 ? 1.5 : 1;
+    const late = bar === bars[0] ? Math.max(0, (top * 4) / bottom - bar.time) : 0;
+    bar.beams = [];
+    let group = null;
+    for (const n of bar.notes) {
+      const beat = Math.floor((n.at + late + 1e-6) / pulse);
+      if (!n.pitch || !TAILS[n.value]) { group = null; continue; }
+      if (group?.beat === beat) group.notes.push(n);
+      else bar.beams.push(group = { beat, notes: [n] });
+    }
+    bar.beams = bar.beams.filter((g) => g.notes.length > 1).map((g) => g.notes);
+    // quiálteras: junta até completar uma figura inteira
+    bar.triplets = [];
+    let open = null;
+    for (const n of bar.notes) {
+      if (!n.triplet) { open = null; continue; }
+      if (!open) bar.triplets.push(open = []);
+      open.push(n);
+      const sum = open.reduce((a, b) => a + b.beats, 0) * 2;
+      if (open.length > 2 && Math.abs(sum - Math.round(sum)) < 1e-6) open = null;
+    }
+  }
+  return bars;
+}
+
+function signatureMarkup(key, x) {
+  return signature(key).map(([, step, sign], i) => accidental(sign, x + i * 9, step)).join('');
+}
+
+function meterMarkup(meter, x) {
+  const [top, bottom] = meter.split('/');
+  return `<text class="meter" x="${x}" y="${yOf(4) - 1}">${top}</text><text class="meter" x="${x}" y="${yOf(0) - 1}">${bottom}</text>`;
+}
+
+// Várias pausas seguidas: a barra grossa com o número de compassos.
+function longRest(x, width, count) {
+  const a = f(x + 18);
+  const b = f(x + width - 18);
+  const y = yOf(4);
+  return `<path class="ink" d="M${a} ${y - 4}H${b}V${y + 4}H${a}Z"/><path class="stem" d="M${a} ${yOf(6)}V${yOf(2)}M${b} ${yOf(6)}V${yOf(2)}"/><text class="rest-count" x="${f(x + width / 2)}" y="${yOf(8) - 8}">${count}</text>`;
+}
+
+const barLine = (x) => `<line class="bar" x1="${f(x)}" x2="${f(x)}" y1="${yOf(8)}" y2="${yOf(0)}"/>`;
+
+// Hastes de um grupo ligado: todas para o mesmo lado, até a barra inclinada.
+function beam(notes) {
+  const far = notes.reduce((a, b) => (Math.abs(b.step - 4) > Math.abs(a.step - 4) ? b : a));
+  const up = far.step < 4;
+  const sign = up ? -1 : 1;
+  for (const n of notes) { n.up = up; n.sx = n.x + (up ? 5 : -5); }
+  const first = notes[0];
+  const last = notes.at(-1);
+  const slope = Math.max(-7, Math.min(7, yOf(last.step) - yOf(first.step))) / (last.sx - first.sx);
+  const lineAt = (n) => slope * (n.sx - first.sx);
+  // a barra fica longe o bastante da nota mais próxima dela
+  const base = sign * Math.max(...notes.map((n) => sign * (yOf(n.step) - lineAt(n)))) + sign * 27;
+  for (const n of notes) n.end = base + lineAt(n);
+  let out = '';
+  const bar = (x1, x2, k) => {
+    const y = (x) => base + slope * (x - first.sx) - sign * k * 6.5;
+    out += `<path class="beam" d="M${f(x1)} ${f(y(x1))}L${f(x2)} ${f(y(x2))}v${-sign * 4}L${f(x1)} ${f(y(x1) - sign * 4)}Z"/>`;
+  };
+  bar(first.sx - 0.6, last.sx + 0.6, 0);
+  for (let k = 1; k < 3; k++) {
+    for (let a = 0; a < notes.length; a++) {
+      if (TAILS[notes[a].value] <= k) continue;
+      let b = a;
+      while (notes[b + 1] && TAILS[notes[b + 1].value] > k) b++;
+      if (b > a) bar(notes[a].sx - 0.6, notes[b].sx + 0.6, k);
+      else if (a) bar(notes[a].sx - 9, notes[a].sx + 0.6, k);
+      else bar(notes[a].sx - 0.6, notes[a].sx + 9, k);
+      a = b;
+    }
+  }
+  return out;
+}
+
+function noteMarkup(n, { style, names }) {
+  const { x, step } = n;
+  let inner = ledgers(x, step) + head(x, step, 'wh'.includes(n.value), n.value === 'w');
+  if (n.sign) inner += accidental(n.sign, x - 18, step);
+  if (n.dotted) inner += `<circle class="ink" cx="${f(x + 10.5)}" cy="${yOf(step % 2 ? step : step + 1)}" r="1.7"/>`;
+  if (n.value !== 'w') {
+    if (n.end == null) {
+      n.up = step < 4;
+      n.sx = x + (n.up ? 5 : -5);
+      const stem = 34 + 9 * Math.max(0, (TAILS[n.value] ?? 0) - 1);
+      n.end = yOf(step) + (n.up ? -stem : stem);
+      for (let k = 0; k < (TAILS[n.value] ?? 0); k++) {
+        inner += `<path class="ink" d="${FLAG}" transform="translate(${f(n.sx)} ${n.end + (n.up ? 8 : -8) * k}) scale(${UNIT} ${(n.up ? 1 : -1) * UNIT})"/>`;
+      }
+    }
+    inner += `<line class="stem" x1="${f(n.sx)}" x2="${f(n.sx)}" y1="${yOf(step) + (n.up ? -1.5 : 1.5)}" y2="${f(n.end)}"/>`;
+  }
+  return column(n.i, x, Math.min(32, n.space - 1), n.pitch, inner, names && !n.tied, style, SYSTEM);
+}
+
+function tie(x1, x2, step, up) {
+  const side = up ? 1 : -1;      // do lado oposto à haste
+  const y = yOf(step) + side * 7;
+  const bow = Math.min(9, 4 + (x2 - x1) / 14) * side;
+  const c = f((x1 + x2) / 2);
+  return `<path class="ink" d="M${f(x1)} ${y}Q${c} ${f(y + bow + side * 1.4)} ${f(x2)} ${y}Q${c} ${f(y + bow - side * 1.4)} ${f(x1)} ${y}Z"/>`;
+}
+
+// lineWidth: largura de cada linha; sem ela a música vai numa linha só.
+// loop: { from, to }, compassos que se repetem, com fundo marcado.
+// editing: as pausas também são clicáveis, e as compridas aparecem compasso a compasso.
+export function melodyMarkup(items, { style, meter = null, key = 0, changes = null, names = true, lineWidth = 0, numbers = null, marks = null, loop = null, editing = false }) {
+  const bars = measure(items, { meter, key, changes, marks, editing });
+  const opening = (bar, first) => LEFT - 6 + Math.abs(bar.key) * 9 + (bar.meter && (first || bar.newMeter) ? 26 : 0);
+  const inline = (bar) => (bar.newKey != null ? Math.abs(bar.key) * 9 + 4 : 0) + (bar.newMeter ? 26 : 0);
+  const systems = [];
+  if (lineWidth) lineWidth = Math.max(lineWidth, ...bars.map((bar, i) => opening(bar, !i) + bar.width + 16));
+  for (const bar of bars) {
+    const line = systems.at(-1);
+    const extra = inline(bar);
+    if (line && (!lineWidth || line.used + extra + bar.width + 14 <= lineWidth)) {
+      line.bars.push(bar);
+      line.used += extra + bar.width;
+      line.fixed += extra;
+    } else {
+      const start = opening(bar, !systems.length);
+      systems.push({ bars: [bar], used: start + bar.width, fixed: start });
+    }
+  }
+
+  const last = bars.at(-1);
+  let body = '';
+  let width = lineWidth;
+  let pending = null;            // ligadura que passa para a linha seguinte
+  systems.forEach((line, row) => {
+    const free = line.used - line.fixed;
+    let stretch = lineWidth ? (lineWidth - 14 - line.fixed) / free : 1;
+    if (row === systems.length - 1 || stretch > 1.9) stretch = Math.min(stretch, 1.15);
+    const end = lineWidth || f(line.used + 14);
+    width = Math.max(width, end);
+    let x = LEFT - 6;
+    let out = '';
+    let shade = null;            // trecho que se repete: [começo, fim] nesta linha
+    let over = '';               // barras, ligaduras e quiálteras ficam por cima
+    line.bars.forEach((bar, b) => {
+      const inLoop = loop && bar.id <= loop.to && bar.id + Math.max(1, bar.empty) > loop.from;
+      if (inLoop) shade ??= [b ? x : 6];
+      if (b) out += barLine(x);
+      if (b ? bar.newKey != null : bar.key) { out += signatureMarkup(bar.key, x + (b ? 5 : 0)); x += Math.abs(bar.key) * 9 + (b ? 4 : 0); }
+      if (bar.meter && (bar.newMeter || (!b && !row))) { out += meterMarkup(bar.meter, x + 13); x += 26; }
+      if (numbers) out += `<text class="bar-number" x="${f((b ? x : LEFT - 6) + 2)}" y="${yOf(0) + 15}">${numbers[bar.id]}</text>`;
+      if (marks?.[bar.id]) out += `<text class="bar-mark" x="${f(x + 4)}" y="16">${marks[bar.id]}</text>`;
+      if (bar.empty > 1) out += longRest(x, bar.width * stretch, bar.empty);
+      let at = x + 8 * stretch;
+      for (const n of bar.notes) {
+        n.space = n.width * stretch;
+        n.x = f(at + (n.sign ? 8 : 0) + 13 * Math.min(stretch, 1.4));
+        at += n.space;
+      }
+      // pausa do compasso inteiro fica no meio dele
+      if (bar.empty && bar.notes.length === 1) bar.notes[0].x = f(x + (bar.width * stretch) / 2);
+      x += bar.width * stretch;
+      if (inLoop) shade[1] = x;
+      for (const group of bar.beams) over += beam(group);
+      for (const n of bar.notes) {
+        if (!n.pitch) {
+          const [d, half] = REST[n.value];
+          const sign = `<path class="ink" d="${d}" transform="translate(${f(n.x - half * UNIT)} ${FLOOR}) scale(${UNIT})"/>${n.dotted ? `<circle class="ink" cx="${f(n.x + 9)}" cy="${yOf(5)}" r="1.7"/>` : ''}`;
+          // corrigindo, a pausa também se escolhe
+          out += editing ? column(n.i, n.x, Math.min(32, n.space - 1), null, sign, false, style, SYSTEM) : sign;
+          pending = null;
+          continue;
+        }
+        out += noteMarkup(n, { style, names });
+        if (n.tied && pending) {
+          over += pending.row === row ? tie(pending.x + 5, n.x - 5, n.step, n.up ?? true) : tie(n.x - 20, n.x - 5, n.step, n.up ?? true);
+        }
+        const next = items[n.i + 1];
+        pending = next?.tied ? { x: n.x, row } : null;
+        if (pending && next.bar !== bar.id && bar === line.bars.at(-1)) over += tie(n.x + 5, x - 1, n.step, n.up ?? true);
+      }
+      for (const group of bar.triplets) {
+        const beamed = bar.beams.find((g) => group.every((n) => g.includes(n)));
+        const mid = f((group[0].x + group.at(-1).x) / 2);
+        const y = beamed ? f((group[0].end + group.at(-1).end) / 2 + (group[0].up ? -5 : 13)) : Math.min(yOf(8), ...group.map((n) => (n.pitch ? Math.min(yOf(n.step), n.end ?? 999) : 999))) - 7;
+        over += `<text class="triplet" x="${mid}" y="${y}">3</text>`;
+      }
+    });
+    const right = f(x);
+    out += line.bars.at(-1) === last
+      ? `${barLine(right - 1)}<rect class="ink" x="${f(right + 2)}" y="${yOf(8)}" width="3.5" height="${yOf(0) - yOf(8)}"/>`
+      : barLine(right);
+    body += `<g class="system" transform="translate(0 ${row * SYSTEM})">${shade ? `<rect class="loop" x="${f(shade[0])}" y="20" width="${f(shade[1] - shade[0])}" height="${SYSTEM - 24}"/>` : ''}${lines(right + 11.5)}${out}${over}</g>`;
+  });
+  return { width, height: systems.length * SYSTEM, svg: body };
+}
+
+export class Score {
+  constructor(el, onPick) {
+    this.el = el;
+    this.current = -1;
+    const pick = (event) => {
+      const note = event.target.closest?.('.note');
+      if (note) onPick(Number(note.dataset.i));
+    };
+    el.addEventListener('click', pick);
+    el.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') pick(event);
+    });
+  }
+
+  // fill: a pauta ocupa a largura toda; senão mantém o tamanho e rola de lado
+  // page: várias linhas, que rolam para baixo
+  render({ width, height, svg }, { fill = false, page = false, label }) {
+    this.page = page;
+    this.el.classList.toggle('fill', fill);
+    this.el.classList.toggle('page', page);
+    this.el.innerHTML = `<svg viewBox="0 0 ${width} ${height}" style="--w:${width};--h:${height}" role="group" aria-label="${label}">${svg}</svg>`;
+    this.current = -1;
+    this.el.scrollLeft = this.el.scrollTop = 0;
+    this.el.querySelector('.note')?.setAttribute('tabindex', '0');
+  }
+
+  note(i) { return this.el.querySelector(`.note[data-i="${i}"]`); }
+
+  setCurrent(i) {
+    this.note(this.current)?.classList.remove('current');
+    this.current = i;
+    const note = this.note(i);
+    if (!note) return;
+    this.el.querySelector('.note[tabindex="0"]')?.setAttribute('tabindex', '-1');
+    note.setAttribute('tabindex', '0');
+    note.classList.add('current');
+    const box = note.getBoundingClientRect();
+    const view = this.el.getBoundingClientRect();
+    const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+    if (this.page) {
+      // deixa sempre a linha seguinte à vista
+      if (box.top < view.top || box.bottom + box.height > view.bottom) {
+        this.el.scrollTo({ top: this.el.scrollTop + box.top - view.top - Math.min(24, view.height * 0.05), behavior });
+      }
+      return;
+    }
+    if (box.left < view.left + 40 || box.right > view.left + view.width * 0.7) {
+      this.el.scrollTo({ left: this.el.scrollLeft + box.left - view.left - view.width * 0.3, behavior });
+    }
+  }
+
+  mark(i, kind) { this.note(i)?.classList.add(kind); }
+}
