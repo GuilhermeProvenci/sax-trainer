@@ -223,7 +223,7 @@ export const GROUPS = [
     },
     {
       id: 'tudel', name: 'Tudel', parts: ['NECK'], with: ['NECK_VENT', 'OCT_NECK', 'MOUTH', 'LIGATURE', 'REED'], also: ['BODY', 'POSTS', 'BODY_VENT'], from: [-0.3, 0.16, 1],
-      lift: { NECK: [0, 30, 0], NECK_VENT: [0, 30, 0], OCT_NECK: [8, 58, 0], MOUTH: [-34, 43, 0], LIGATURE: [-76, 59, 0], REED: [-43, 19, 0] },
+      lift: { NECK: [0, 30, 0], NECK_VENT: [0, 30, 0], OCT_NECK: [8, 92, 0], MOUTH: [-34, 43, 0], LIGATURE: [-76, 59, 0], REED: [-43, 19, 0] },
       kinds: ['octave', 'neckVent', 'holders', 'neck', 'tenon', 'cork', 'mouth', 'ligature', 'reed'],
       what: 'O cano curvo de cima, que sai do corpo para guardar no estojo.',
       how: 'A espiga desce no encaixe do corpo e um parafuso aperta em volta dela. Na outra ponta, a cortiça segura a boquilha: enfiar mais sobe a afinação, tirar um pouco desce. Em cima vai o furinho de oitava, com a chave em forma de anel.',

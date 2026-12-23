@@ -12,6 +12,8 @@ import { FingerPicker } from './finger-picker.js';
 import { FingerLabels } from './finger-labels.js';
 import { ArmFade } from './arm-fade.js';
 import { Exploder } from './explode.js';
+import { RayTree } from './ray-tree.js';
+import { Zoom } from './zoom.js';
 
 const MODEL_URL = './assets/sax-mechanism.glb';
 // One file per arm, named after the player's side (bones L_* / R_*).
@@ -26,7 +28,7 @@ const VIEWS = {
   left: { from: [0.62, 0.05, 0.78], at: [6, 25, 0], tall: 190 },
   right: { from: [-0.05, 0.08, 1], at: [4, -128, 8], tall: 180 },
   thumbs: { from: [-1, 0.12, -0.4], at: [-6, -20, 0], tall: 300 },
-  apart: { from: [0.42, 0.14, 0.9], at: [-6, 14, 10], tall: 630 }, // aberto em peças
+  apart: { from: [0.42, 0.14, 0.9], at: [-6, 20, 10], tall: 650 }, // aberto em peças
 };
 
 // Sem WebGL o resto da página continua funcionando: diagrama, pauta e som.
@@ -39,15 +41,18 @@ const OFFLINE = {
 export function createStage({ viewport, onLoading, onError, onHands, onPart = () => {}, nameOf = () => null }) {
   let renderer;
   try {
-    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
   } catch (error) {
     console.error(error);
     onError('O navegador não abriu o 3D. Ative a aceleração de hardware e recarregue. O diagrama e a pauta funcionam sem ele.');
     return OFFLINE;
   }
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  // O corpo e o forro cobrem a tela inteira e quase sempre estão atrás de algo:
+  // desenhados por último, a placa pula os pontos já tapados.
+  renderer.setOpaqueSort((a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder
+    || (a.object.userData.late ?? 0) - (b.object.userData.late ?? 0) || a.material.id - b.material.id || a.z - b.z || a.id - b.id);
   viewport.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
@@ -63,6 +68,8 @@ export function createStage({ viewport, onLoading, onError, onHands, onPart = ()
   camera.position.set(2.2, 1.2, 2.2);
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
+  controls.minDistance = 0.01;
+  controls.maxDistance = 3;
 
   scene.add(new THREE.HemisphereLight(0xf2f5ff, 0x1a2450, 1.2));
   const keyLight = new THREE.DirectionalLight(0xfff2dd, 2.6);
@@ -81,14 +88,50 @@ export function createStage({ viewport, onLoading, onError, onHands, onPart = ()
   let lastFrame = 0;
   let seenKeys = null;
   const wake = (ms = 1500) => { awakeUntil = Math.max(awakeUntil, performance.now() + ms); };
-  for (const type of ['pointerdown', 'pointerup', 'wheel', 'keydown', 'keyup', 'input', 'click']) {
-    window.addEventListener(type, () => wake(), { passive: true, capture: true });
-  }
+  // As mãos são a conta mais cara do quadro. Refaz a pose só enquanto ela pode
+  // mudar; girar e aproximar a câmera não mexem nela.
+  let poseUntil = 0;
+  let poseWait = 0;
+  const POSE_STEP = 1 / 72;     // e basta esta frequência, mesmo em tela mais rápida
+  const stir = () => { poseUntil = performance.now() + 2600; wake(2600); };
+  for (const type of ['pointerdown', 'pointerup', 'wheel']) window.addEventListener(type, () => wake(), { passive: true, capture: true });
+  for (const type of ['keydown', 'keyup', 'input', 'click']) window.addEventListener(type, stir, { passive: true, capture: true });
   controls.addEventListener('change', () => wake(300));
 
+  // Se a placa não acompanha o movimento, desenha com menos pontos até parar.
+  const full = () => Math.min(window.devicePixelRatio, 2);
+  const COARSEST = 0.5;
+  let share = 1;                // fração da nitidez em uso
+  let bearable = 1;             // a que esta placa aguentou da última vez
+  let slow = 0;
+  let quick = 0;
+  let drawnAt = 0;
+  function sharpen(value) {
+    if (value === share) return;
+    share = value;
+    renderer.setPixelRatio(full() * share);
+  }
+  function pace(now) {
+    const gap = now - drawnAt;
+    drawnAt = now;
+    if (gap > 200) { slow = quick = 0; return; }    // estava parado
+    if (gap > 24) { slow += 1; quick = 0; } else { slow = Math.max(0, slow - 0.25); quick += 1; }
+    if (slow >= 4 && share > COARSEST) {
+      bearable = Math.max(COARSEST, share * 0.75);
+      slow = 0;
+      sharpen(bearable);
+    } else if (quick > 90 && bearable < 1) {
+      bearable = Math.min(1, bearable / 0.75);
+      quick = 0;
+    }
+  }
+
+  const extent = { w: 0, h: 0 };
   function fit() {
     const { clientWidth: w, clientHeight: h } = viewport;
     if (!w || !h) return;
+    Object.assign(extent, { w, h });
+    renderer.setPixelRatio(full() * share);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     renderer.setSize(w, h);
@@ -134,7 +177,7 @@ export function createStage({ viewport, onLoading, onError, onHands, onPart = ()
     placement.setActive(pressed);
     mapper?.setActiveKeys(highlighted);
     if (opened) glow(lit);
-    wake();
+    stir();
   }
 
   function keyContactPoint(logicalKey) {
@@ -163,6 +206,7 @@ export function createStage({ viewport, onLoading, onError, onHands, onPart = ()
     const target = at ? new THREE.Vector3(...at).multiplyScalar(model.scale) : model.center.clone();
     const distance = (tall * model.scale) / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / Math.min(1, camera.aspect / 0.75);
     const position = target.clone().addScaledVector(new THREE.Vector3(...from).normalize(), distance);
+    zoom.setHome(target, distance);
     if (instant || calm()) {
       controls.target.copy(target);
       camera.position.copy(position);
@@ -197,7 +241,7 @@ export function createStage({ viewport, onLoading, onError, onHands, onPart = ()
     away = false;
     handsRoot.visible = wantHands;
     if (!measured) { measured = true; placement.rebuild(); }
-    wake();
+    stir();
   }
 
   // Um pouco de lado, para ver as camadas se separarem.
@@ -300,6 +344,58 @@ export function createStage({ viewport, onLoading, onError, onHands, onPart = ()
   }
 
   const ray = new THREE.Raycaster();
+  const inverse = new THREE.Matrix4();
+  const local = new THREE.Ray();
+  let solids = [];
+  const trees = new Map();
+  const treeOf = ({ geometry }) => {
+    if (!trees.has(geometry)) trees.set(geometry, new RayTree(geometry));
+    return trees.get(geometry);
+  };
+  // Monta as árvores nas folgas, para o primeiro clique não esperar.
+  function plantTrees(waiting = [...solids]) {
+    const idle = window.requestIdleCallback ?? ((f) => setTimeout(() => {
+      const end = performance.now() + 8;
+      f({ timeRemaining: () => end - performance.now() });
+    }, 30));
+    idle((deadline) => {
+      do { const mesh = waiting.pop(); if (mesh) treeOf(mesh); } while (waiting.length && deadline.timeRemaining() > 4);
+      if (waiting.length) plantTrees(waiting);
+    });
+  }
+
+  // A malha mais próxima sob um ponto da tela, entre as aceitas.
+  function meshUnder(x, y, accept = () => true) {
+    const { left, top, width, height } = renderer.domElement.getBoundingClientRect();
+    ray.setFromCamera(new THREE.Vector2(((x - left) / width) * 2 - 1, 1 - ((y - top) / height) * 2), camera);
+    let found = null;
+    let distance = Infinity;
+    for (const mesh of solids) {
+      if (!mesh.visible || !accept(mesh)) continue;
+      local.copy(ray.ray).applyMatrix4(inverse.copy(mesh.matrixWorld).invert());
+      // a escala é uniforme: a direção local tem outro tamanho, e a distância acompanha
+      const scale = mesh.matrixWorld.getMaxScaleOnAxis();
+      const far = treeOf(mesh).hit(local.origin, local.direction, distance / scale) * scale;
+      if (far < distance) { distance = far; found = mesh; }
+    }
+    return found && { mesh: found, point: ray.ray.at(distance, new THREE.Vector3()) };
+  }
+
+  // Fora do sax vale o plano do alvo, de frente para a câmera.
+  const beyond = new THREE.Plane();
+  const zoom = new Zoom({
+    camera,
+    controls,
+    pick: (x, y) => meshUnder(x, y)?.point
+      ?? ray.ray.intersectPlane(beyond.setFromNormalAndCoplanarPoint(camera.getWorldDirection(new THREE.Vector3()), controls.target), new THREE.Vector3()),
+  });
+  viewport.addEventListener('wheel', (event) => {
+    if (event.target !== renderer.domElement || !controls.enabled) return;
+    event.preventDefault();
+    event.stopPropagation();    // o OrbitControls não aproxima por cima
+    flight = null;
+    zoom.wheel(event);
+  }, { capture: true, passive: false });
   // Os eixos têm poucos pixels de largura: se o ponto exato erra, vale o que está perto.
   function partAt(event) {
     for (const reach of [0, 6, 13]) {
@@ -312,16 +408,9 @@ export function createStage({ viewport, onLoading, onError, onHands, onPart = ()
   }
 
   function partUnder(x, y) {
-    const { left, top, width, height } = renderer.domElement.getBoundingClientRect();
-    ray.setFromCamera(new THREE.Vector2(((x - left) / width) * 2 - 1, 1 - ((y - top) / height) * 2), camera);
-    for (const { object } of ray.intersectObject(model.root, true)) {
-      const id = object.userData.unit;
-      // três atravessa malha invisível; e pela sombra do corpo se alcança o que está atrás
-      if (!id || !object.visible) continue;
-      if (chosen && !exploder.isSolid(id) && ['BODY', 'HOLES', 'POSTS', 'GUARDS'].includes(id)) continue;
-      return id;
-    }
-    return null;
+    // pela sombra do corpo se alcança o que está atrás
+    return meshUnder(x, y, ({ userData: { unit } }) => unit
+      && !(chosen && !exploder.isSolid(unit) && ['BODY', 'HOLES', 'POSTS', 'GUARDS'].includes(unit)))?.mesh.userData.unit ?? null;
   }
 
   let down = null;
@@ -334,7 +423,7 @@ export function createStage({ viewport, onLoading, onError, onHands, onPart = ()
     if (id) onPart(id);
   });
   renderer.domElement.addEventListener('pointermove', (event) => {
-    if (!opened || !exploder || chosen || seeking || event.buttons || event.pointerType === 'touch') return;
+    if (!opened || !exploder || chosen || seeking || zoom.left || event.buttons || event.pointerType === 'touch') return;
     seeking = true;       // uma busca por quadro
     requestAnimationFrame(() => {
       seeking = false;
@@ -360,6 +449,9 @@ export function createStage({ viewport, onLoading, onError, onHands, onPart = ()
     root.updateMatrixWorld(true);
     root.traverse((o) => {
       if (!o.isMesh) return;
+      solids.push(o);
+      if (o.userData.oneSided) o.userData.late = 2;
+      else if (/^(alto sax|Tudel|valves_)/.test(o.userData.sourceName ?? '')) o.userData.late = 1;
       // The mouthpiece is hollow; render its inner faces too. The bore lining only faces inwards.
       if (o.userData.oneSided) return;
       for (const material of [o.material].flat()) material.side = THREE.DoubleSide;
@@ -380,6 +472,7 @@ export function createStage({ viewport, onLoading, onError, onHands, onPart = ()
     look(view, true);
     if (opened) { opened = false; parts.open(true); }
     onLoading(null);
+    plantTrees();
 
     try {
       const res = await fetch('./assets/key-parts.json');
@@ -390,7 +483,7 @@ export function createStage({ viewport, onLoading, onError, onHands, onPart = ()
       renderer, camera, scene,
       dom: document.getElementById('finger-picker'),
       saxRoot: root,
-      onChange: (points) => { placement.setRestPoints(points); wake(); },
+      onChange: (points) => { placement.setRestPoints(points); stir(); },
     });
     apply();
     Object.assign(window.__sax, { root, mechanism, mapper, picker });
@@ -409,7 +502,7 @@ export function createStage({ viewport, onLoading, onError, onHands, onPart = ()
       fade.add(gltf.scene);
       if (away) measured = false;     // mediu as chaves fora do lugar
       onHands(++arms === 2 ? 'Os dois braços estão carregados.' : `Braço ${label} carregado.`);
-      wake();
+      stir();
     }, undefined, (error) => {
       onHands(`O braço ${label} não carregou.`);
       console.error(`braço ${label}:`, error);
@@ -419,27 +512,39 @@ export function createStage({ viewport, onLoading, onError, onHands, onPart = ()
   renderer.setAnimationLoop((now) => {
     const dt = Math.min((now - lastFrame) / 1000, 0.1);
     lastFrame = now;
-    if (mechanism && mechanism.activeKeys !== seenKeys) { seenKeys = mechanism.activeKeys; wake(); }
-    if (performance.now() > awakeUntil) return;
+    if (mechanism && mechanism.activeKeys !== seenKeys) { seenKeys = mechanism.activeKeys; stir(); }
+    if (performance.now() > awakeUntil) {
+      if (share === 1) return;
+      sharpen(1);               // parou: um último quadro com toda a nitidez
+      renderer.render(scene, camera);
+      return;
+    }
+    pace(now);
+    if (zoom.step(dt, calm())) { wake(200); sharpen(bearable); }
     if (flight) fly(dt);
     if (fade.step(dt)) wake(200);
-    mechanism?.update(dt);
+    const posing = performance.now() < poseUntil;
+    if (posing) mechanism?.update(dt);
+    poseWait += dt;
     if (away) movePieces(dt);
-    else if (handsRoot.visible || labels.visible) placement.update(1 - Math.exp(-dt * 13));
+    else if (posing && poseWait >= POSE_STEP && (handsRoot.visible || labels.visible)) {
+      placement.update(1 - Math.exp(-Math.min(poseWait, 0.1) * 13));
+      poseWait = 0;
+    }
     controls.update();
     picker?.syncVisible();
     renderer.render(scene, camera);
-    partLabels.draw(partNames(), camera, viewport.clientWidth, viewport.clientHeight, chosen ? 384 : 20);
-    labels.draw(away ? [] : placement.pressing(), camera, viewport.clientWidth, viewport.clientHeight);
+    partLabels.draw(partNames(), camera, extent.w, extent.h, chosen ? 384 : 20);
+    labels.draw(away ? [] : placement.pressing(), camera, extent.w, extent.h);
   });
 
-  window.__sax = { THREE, scene, camera, renderer, controls, placement, wake };
+  window.__sax = { THREE, scene, camera, renderer, controls, placement, zoom, wake: stir };
 
   let debug = false;
   return {
     placement,
     parts,
-    wake,
+    wake: stir,
     look,
     // keys: o que está apertado; light: o que acende (a digitação pedida, por exemplo)
     setKeys(keys, light = keys) {
@@ -453,16 +558,16 @@ export function createStage({ viewport, onLoading, onError, onHands, onPart = ()
       wantHands = look !== 'off';
       handsRoot.visible = wantHands && !away;
       if (look !== 'off') fade.set(look === 'dim', instant);
-      wake();
+      stir();
     },
-    setLabelsVisible(visible) { labels.setVisible(visible); wake(); },
-    toggleDebug() { debug = !debug; placement.setDebug(scene, debug); wake(); },
+    setLabelsVisible(visible) { labels.setVisible(visible); stir(); },
+    toggleDebug() { debug = !debug; placement.setDebug(scene, debug); stir(); },
     // gira a mão entre as 4 orientações possíveis
     turnHand(side) {
       const variants = placement.tune.variant ??= { L: 0, R: 0 };
       variants[side] = (variants[side] + 1) % 4;
       placement.rebuild();
-      wake();
+      stir();
       return ['normal', 'girada 180°', 'espelhada', 'indicador embaixo'][variants[side]];
     },
   };

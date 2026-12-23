@@ -18,7 +18,7 @@ const SPREAD = {
   HIGH_FS_CUP: [-88, 50, 40], HIGH_FS_TOUCH: [-124, -10, 50],
   SIDE_E: [-150, 40, 40], SIDE_C_TOUCH: [-178, 20, 40], SIDE_C_CUP: [-74, 28, 34], SIDE_BB_TOUCH: [-204, 4, 40], SIDE_BB_CUP: [-74, 6, 34],
   PALM_D: [58, 46, -110], PALM_EB: [92, 66, -96], PALM_F: [128, 84, -80],
-  OCT_THUMB: [-70, 44, -40], OCT_SWIVEL: [-46, 50, -16], OCT_BODY: [-64, 66, 6], OCT_NECK_PIN: [-32, 72, 24], OCT_NECK: [-10, 92, 0],
+  OCT_THUMB: [-70, 44, -40], OCT_SWIVEL: [-46, 50, -16], OCT_BODY: [-64, 66, 6], OCT_NECK_PIN: [-32, 72, 24], OCT_NECK: [-2, 120, 0],
   NECK: [-10, 58, 0], NECK_VENT: [-10, 58, 0], MOUTH: [-54, 75, 0], LIGATURE: [-96, 91, 0], REED: [-64, 49, 0], GUARDS: [104, -46, 30],
 };
 // Para que lado cada peça sai do tubo: a direção em que a sapatilha se afasta do furo.
@@ -37,7 +37,7 @@ const OUT_OF = {
   NECK: [-0.05, 1, 0], NECK_VENT: [-0.05, 1, 0], MOUTH: AXIS, LIGATURE: AXIS, REED: [-0.36, -0.93, 0], GUARDS: OUT.front,
 };
 const LIFT = 30;        // o quanto a peça escolhida sai do tubo ao desmontar
-const LIFT_OF = { NECK: 30, MOUTH: 40, LIGATURE: 84, REED: 22, OCT_NECK: 16, GUARDS: 46, OCT_SWIVEL: 14, OCT_BODY: 22, OCT_NECK_PIN: 34, OCT_THUMB: 26 };
+const LIFT_OF = { NECK: 30, MOUTH: 40, LIGATURE: 84, REED: 22, OCT_NECK: 62, GUARDS: 46, OCT_SWIVEL: 14, OCT_BODY: 22, OCT_NECK_PIN: 34, OCT_THUMB: 26 };
 // Camadas, da mais perto do furo à mais longe, ao longo de OUT.
 const LAYER = { resonator: -20, pad: -11, cup: 0, arm: 13, holder: 23, roller: 28, touch: 29 };
 
@@ -223,6 +223,7 @@ export class Exploder {
       material.opacity = solid.value;
       if (material.transparent === ghost) continue;
       material.transparent = ghost;
+      material.forceSinglePass = true;    // em dois passes o three remonta o material a cada quadro
       material.depthWrite = !ghost;
       material.needsUpdate = true;
     }
