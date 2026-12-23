@@ -176,7 +176,8 @@ export function createStage({ viewport, onLoading, onError, onHands }) {
     root.updateMatrixWorld(true);
     root.traverse((o) => {
       if (!o.isMesh) return;
-      // The bell and mouthpiece are hollow; render their textured inner faces.
+      // The mouthpiece is hollow; render its inner faces too. The bore lining only faces inwards.
+      if (o.userData.oneSided) return;
       for (const material of [o.material].flat()) material.side = THREE.DoubleSide;
     });
     scene.add(root);

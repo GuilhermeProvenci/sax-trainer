@@ -16,8 +16,8 @@ async function labelAndPrepareSax() {
       const materials = Array.isArray(object.material) ? object.material : [object.material];
       for (const material of materials) {
         if (!material) continue;
-        // The bell and mouthpiece are hollow; render their textured inner faces.
-        material.side = THREE.DoubleSide;
+        // The mouthpiece is hollow; render its inner faces too. The bore lining only faces inwards.
+        material.side = object.userData.oneSided ? THREE.FrontSide : THREE.DoubleSide;
         material.needsUpdate = true;
       }
     });

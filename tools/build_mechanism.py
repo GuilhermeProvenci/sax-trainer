@@ -6,7 +6,7 @@ sob um no cuja origem fica NO EIXO da dobradica. Cada no "asm:<id>" leva em
 extras: axis (eixo unitario), rest e act (radianos). Angulo 0 = pose modelada,
 que tem todos os copos fechados. Quem decide o que mexe e' src/sax-linkage.js.
 
-uso: python tools/build_mechanism.py      (precisa de numpy e node; poucos segundos, CPU)
+uso: python tools/build_mechanism.py      (precisa de numpy e node; uns 20 segundos, CPU)
 """
 import json, struct, subprocess, sys
 from pathlib import Path
@@ -113,6 +113,31 @@ def disc(c, n, r, sides=36):
     return V, np.tile(n, (len(V), 1)), F
 
 
+def lathe(c, n, profile, sides=72):
+    """Peca torneada: perfil de (raio, altura) em volta do eixo n; ou funcao(direcoes) -> raios e alturas por direcao."""
+    u = np.cross(n, Y); u /= np.linalg.norm(u); w = np.cross(n, u); a = np.arange(sides) / sides * 2 * np.pi
+    d = np.cos(a)[:, None] * u + np.sin(a)[:, None] * w
+    R, H = profile(d) if callable(profile) else [np.repeat(np.array(profile)[:, k:k + 1], sides, 1) for k in (0, 1)]
+    V = c + R[..., None] * d + H[..., None] * n; m = len(R); T = np.gradient(V, axis=0); S = np.roll(V, -1, 1) - np.roll(V, 1, 1)
+    N = np.cross(T, S); z = np.linalg.norm(N, axis=2)[..., None]; N = np.where(z > 1e-9, N / np.maximum(z, 1e-9), n)
+    if (N[m // 2:] * d).sum() < 0: N = np.where(z > 1e-9, -N, N)
+    i, j = np.meshgrid(np.arange(m - 1), np.arange(sides), indexing='ij'); i, j = i.ravel() * sides, j.ravel(); k = (j + 1) % sides
+    F = np.r_[np.c_[i + j, i + sides + j, i + k], np.c_[i + k, i + sides + j, i + sides + k]]; V, N = V.reshape(-1, 3), N.reshape(-1, 3)
+    t = V[F]; g = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]); ok = np.linalg.norm(g, axis=1) > 1e-9
+    flip = (g * N[F].sum(1)).sum(1) < 0; F[flip] = F[flip][:, ::-1]
+    return V, N, F[ok]
+
+
+def thumb_base(d, c, n, foot, rb, seat):
+    """Aro que abraca o botao, cintura e pe' que se abre sobre a curva do tubo."""
+    RF = 5.3; one = np.ones(len(d)); hf = foot(c + RF * d)       # o furo do Do' lateral comeca a 5.7 do eixo
+    R, H = [one * (rb - .5), one * (rb - .1), one * rb, one * rb, one * (rb - .12)], [one * seat, one * seat, one * (seat - .12), one * (seat - .75), one * (seat - .9)]
+    h0 = seat - .95; r0 = rb - .5
+    for t in np.linspace(0, 1, 16):
+        R.append(one * ((1 - t) ** 2 * r0 + 2 * t * (1 - t) * 3.3 + t * t * RF)); H.append((1 - t) ** 2 * h0 + 2 * t * (1 - t) * (.25 * h0 - .75 * hf) - t * t * hf)
+    return np.array(R), np.array(H)
+
+
 def ruby(island, outward):
     """Troca o botao liso por um rubi lapidado (coroa de brilhante) no mesmo lugar e tamanho."""
     p = island.p; c = (p.min(0) + p.max(0)) / 2; q = p - p.mean(0)
@@ -148,6 +173,110 @@ def new_part(isl, name, geo, mat):
     p = V[F.ravel()]; I.c = (p.min(0) + p.max(0)) / 2; I.p = p
     isl[I.id] = I
     return I.id
+
+
+# ------------------------------------------------------------------ interior do tubo
+class Bore:
+    """Forro interno: tubo liso, do labio da campana ate' o alto do corpo, medido na
+    propria parede. A parede original e' uma casca unica, furada nas chamines, e por
+    ela se viam as pecas de fora."""
+    STEP, SIDES, GAP = 2.0, 96, .35             # passo, lados e folga ate' a parede
+
+    def __init__(self, wall):
+        self.t = wall.reshape(-1, 3, 3); self.mid = self.t.mean(1); self.at = None
+        c, n, r = np.array([80., -28, 0]), -np.array([.585, .811, 0]), 31.   # boca da campana, para dentro
+        c = c + n * 2.5; C, N, R = [], [], []
+        while not (c[0] < 10 and c[1] > 112):
+            c, r = self._circle(c, n, r)
+            c[2] = 0; C.append(c); N.append(n); R.append(r)
+            if len(C) > 4:                      # o plano de corte acompanha a curva
+                d = C[-1] - C[-5]; n = n + .5 * (d / np.linalg.norm(d) - n)
+            n = n / np.linalg.norm(n); c = c + n * self.STEP
+        C, N, R = np.array(C), np.array(N), np.array(R); mouth = N[0]; k = np.clip((np.arange(len(C)) - 2) / 8, 0, 1)[:, None]
+        for _ in range(3):                      # refina: planos perpendiculares ao eixo ja' suavizado
+            for _ in range(4): C[1:-1] = (C[:-2] + 2 * C[1:-1] + C[2:]) / 4
+            T = np.gradient(C, axis=0); T /= np.linalg.norm(T, axis=1)[:, None]
+            N = mouth * (1 - k) + T * k; N /= np.linalg.norm(N, axis=1)[:, None]
+            for i in range(len(C)): C[i], R[i] = self._circle(C[i], N[i], R[i]); C[i, 2] = 0
+        self.c, self.n = C, N
+        self.u = np.cross(self.n, (0, 0, 1.)); self.w = np.cross(self.n, self.u)
+        self.r = self._radii(R) - np.interp(np.arange(len(C)), (0, 3, 14), (.05, .09, self.GAP))[:, None]
+
+        body = np.flatnonzero((self.c[:, 0] < 10) & (self.c[:, 1] > -160))[0]                       # corpo reto: aneis mais espacados
+        self.rows = np.unique(np.r_[np.arange(body), np.arange(body, len(C), 6), len(C) - 1])
+
+    def _cut(self, c, n):
+        if self.at is None or np.linalg.norm(c - self.at) > 8:      # so' os triangulos por perto
+            self.at = c.copy(); self.close = self.t[np.linalg.norm(self.mid - c, axis=1) < 48]
+        t = self.close; d = (t - c) @ n; k = (d.min(1) < 0) & (d.max(1) > 0); T, d = t[k], d[k]; ends = []
+        for i, j in ((0, 1), (1, 2), (2, 0)):
+            f = d[:, i] / np.where(d[:, i] == d[:, j], 1, d[:, i] - d[:, j])
+            ends.append(np.where(((d[:, i] < 0) != (d[:, j] < 0))[:, None], T[:, i] + (T[:, j] - T[:, i]) * f[:, None], np.nan))
+        return np.array(ends)
+
+    def _circle(self, c, n, r):
+        P = self._cut(c, n).reshape(-1, 3); P = P[~np.isnan(P[:, 0])]; P = P[abs(np.linalg.norm(P - c, axis=1) - r) < max(2.2, r * .22)]
+        u = np.cross(n, (0, 0, 1.)); w = np.cross(n, u); q = np.c_[(P - c) @ u, (P - c) @ w]
+        for _ in range(6):                      # circulo, largando pontos fora dele (aneis, bordas de furo)
+            a = np.linalg.lstsq(np.c_[2 * q, np.ones(len(q))], (q ** 2).sum(1), rcond=None)[0]; R = np.sqrt(a[2] + a[0] ** 2 + a[1] ** 2)
+            e = abs(np.linalg.norm(q - a[:2], axis=1) - R); q = q[e < max(.08, 2.5 * np.median(e))]
+        return c + a[0] * u + a[1] * w, R
+
+    def _radii(self, R):
+        """Distancia real do eixo 'a parede em cada direcao; onde ha' furo, continua a superficie."""
+        ang = np.arange(self.SIDES) / self.SIDES * 2 * np.pi; out = np.full((len(R), self.SIDES), np.nan)
+        for i, (c, n, u, w) in enumerate(zip(self.c, self.n, self.u, self.w)):
+            E = self._cut(c, n) - c; q = np.stack([E @ u, E @ w], -1)
+            seg = [np.concatenate(z) for z in zip(*[(q[a], q[b]) for a, b in ((0, 1), (1, 2), (2, 0))])]
+            ok = ~np.isnan(seg[0][:, 0] + seg[1][:, 0]); a, b = seg[0][ok], seg[1][ok]
+            for j, t in enumerate(ang):
+                d = np.array([np.cos(t), np.sin(t)]); m = np.array([-d[1], d[0]]); sa, sb = a @ m, b @ m; k = (sa <= 0) != (sb <= 0)
+                f = sa[k] / (sa[k] - sb[k]); h = (a[k] + (b[k] - a[k]) * f[:, None]) @ d; h = h[abs(h - R[i]) < 2.5]
+                if len(h): out[i, j] = h.min()
+        dev = out - R[:, None]; hole = np.isnan(dev)
+        pad = np.pad(hole, 1, mode='edge'); pad[:, 0], pad[:, -1] = pad[:, -2], pad[:, 1]           # a borda do furo tambem nao serve
+        near = pad[1:-1, 1:-1] | pad[:-2, 1:-1] | pad[2:, 1:-1] | pad[1:-1, :-2] | pad[1:-1, 2:]
+        v = np.where(near, 0, dev)
+        for _ in range(1500):                   # membrana esticada sobre os furos
+            e = np.vstack([v[:1], v, v[-1:]]); v = np.where(near, (e[:-2] + e[2:] + np.roll(v, 1, 1) + np.roll(v, -1, 1)) / 4, v)
+        r = R[:, None] + v; e = np.vstack([r[:1], r[:1], r, r[-1:], r[-1:]]); trend = R.copy()
+        for _ in range(12): trend[1:-1] = (trend[:-2] + 2 * trend[1:-1] + trend[2:]) / 4
+        r = np.minimum(r, np.median([e[k:len(e) - 4 + k] for k in range(5)], axis=0))               # sem os frisos das emendas
+        z = r - trend[:, None]; e = np.vstack([z[:1], z, z[-1:]]); low = np.minimum(np.minimum(e[:-2], e[2:]), z)     # degrau entre dois aneis: vale o lado de dentro
+        r = np.r_[r[:12], (trend[:, None] + low)[12:]]
+        for _ in range(2):
+            e = np.vstack([r[:1], r, r[-1:]]); r = np.minimum(r, (e[:-2] + 2 * r + e[2:]) / 4) * .5 + .5 * (np.roll(r, 1, 1) + 2 * r + np.roll(r, -1, 1)) / 4
+        return r
+
+    def depth(self, P):
+        """Quanto cada ponto passa do forro para dentro (negativo: do lado de fora) e a direcao de saida."""
+        out, way = np.full(len(P), -99.), np.zeros((len(P), 3))
+        for a in range(0, len(P), 4000):
+            p = P[a:a + 4000]; d = ((p[:, None] - self.c) ** 2).sum(2); i = d.argmin(1)
+            along = ((p - self.c[i]) * self.n[i]).sum(1); j = np.clip(i + np.sign(along).astype(int), 0, len(self.c) - 1)
+            f = np.clip(abs(along) / self.STEP, 0, 1)[:, None] * (j != i)[:, None]
+            c, u = self.c[i] * (1 - f) + self.c[j] * f, self.u[i] * (1 - f) + self.u[j] * f
+            q = p - c; x, z = (q * u).sum(1), (q * self.w[i]).sum(1); th = np.arctan2(z, x) / (2 * np.pi) * self.SIDES
+            k = np.floor(th).astype(int); g = th - k; R = lambda m: self.r[m, k % self.SIDES] * (1 - g) + self.r[m, (k + 1) % self.SIDES] * g
+            r = R(i) * (1 - f[:, 0]) + R(j) * f[:, 0]; h = np.hypot(x, z)
+            end = (j == i) & (abs(along) > .3)
+            out[a:a + 4000] = np.where(end, -99, r - h); way[a:a + 4000] = (x[:, None] * u + z[:, None] * self.w[i]) / np.maximum(h, 1e-6)[:, None]
+        return out, way
+
+    def geometry(self):
+        ang = np.arange(self.SIDES) / self.SIDES * 2 * np.pi; o = self.rows; m, k = len(o), self.SIDES
+        V = self.c[o, None] + self.r[o][..., None] * (np.cos(ang)[None, :, None] * self.u[o, None] + np.sin(ang)[None, :, None] * self.w[o, None])
+        a = np.roll(V, -1, 1) - np.roll(V, 1, 1); b = np.gradient(V, axis=0); N = np.cross(a, b); N /= np.linalg.norm(N, axis=2)[..., None]
+        N *= np.sign(((self.c[o, None] - V) * N).sum(2))[..., None]                                 # para o eixo
+        i, j = np.meshgrid(np.arange(m - 1), np.arange(k), indexing='ij'); i, j = i.ravel(), j.ravel(); n = (j + 1) % k
+        F = np.r_[np.c_[i * k + j, i * k + k + j, i * k + n], np.c_[i * k + n, i * k + k + j, i * k + k + n]]
+        T = V.reshape(-1, 3)[F]; flip = (np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]) * N.reshape(-1, 3)[F[:, 0]]).sum(1) < 0; F[flip] = F[flip][:, ::-1]
+        return V.reshape(-1, 3), N.reshape(-1, 3), F
+
+    def shade(self):
+        """Luz que chega la' dentro: cheia na boca, quase nada depois da curva."""
+        s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(self.c, axis=0), axis=1))] / 40
+        return np.repeat((.04 + .96 / (1 + (s / 2.1) ** 2.2))[self.rows][:, None], self.SIDES, 1).ravel()
 
 
 # ------------------------------------------------------------------ construcao
@@ -261,6 +390,50 @@ def build():
         near = min(lids, key=lambda k: np.linalg.norm(isl[k].c - i.c))
         ruby(i, lid_n[near] if 'protectors' in i.src else i.c * (1, 0, 1) - (.4, 0, 0)); i.mat = RUBY
     print(f'  rubis: {len(white)} (' + ', '.join(str(i.id) for i in white) + ')')
+
+    # 8. Interior: forro liso, e nada de fora passa dele para dentro
+    wall = next(i for i in isl.values() if i.src.startswith('alto sax') and i.p[:, 0].max() > 100)
+    bore = Bore(wall.p); GOLD = wall.mat; cut = []
+    axis_of = {min(chim, key=lambda c: np.linalg.norm(c.c - isl[k].c)).id: n for k, n in lid_n.items()}
+    for k, i in isl.items():
+        if i.src.startswith('alto sax'): continue
+        pos = i.attrs['POSITION']; ids = np.unique(i.f); q = pos[ids].astype(float); d, way = bore.depth(q); m = d > -.12
+        if not m.any(): continue
+        cut.append((k, i.src, d.max()))
+        w = axis_of.get(k)                      # sobe reto, pelo eixo da chamine (ou do pe'): por fora nada muda
+        if w is None:                           # suporte entre os dois tubos: cada ponta sai para o seu lado
+            side = way[m] @ way[m][0] > 0; w = np.where(side[:, None], way[m][side].sum(0), way[m][~side].sum(0)); w = w / np.linalg.norm(w, axis=1)[:, None]
+        inside = lambda t: bore.depth(q[m] + t[:, None] * w)[0] > -.15
+        lo = np.zeros(m.sum()); on = lo == 0
+        for t in np.arange(0, 32, 1.):          # ate' a primeira saida (adiante pode estar o outro tubo)
+            on &= inside(lo * 0 + t); lo = np.where(on, t, lo)
+            if not on.any(): break
+        hi = lo + 1.
+        for _ in range(10): t = (lo + hi) / 2; k_ = inside(t); lo, hi = np.where(k_, t, lo), np.where(k_, hi, t)
+        q[m] += hi[:, None] * w
+        pos = i.attrs['POSITION'] = pos.copy(); pos[ids] = q; i.p = pos[i.f.ravel()].astype(float)
+    print(f'  interior: {len(cut)} pecas aparadas, a mais funda entrava {max(c[2] for c in cut) / MM:.1f} mm')
+    lin = isl[new_part(isl, 'Interior do tubo', bore.geometry(), GOLD)]; lin.one_sided = True       # o verso apareceria rente 'a borda
+    uv = wall.attrs['TEXCOORD_0'][np.unique(wall.f)]; wp = wall.attrs['POSITION'][np.unique(wall.f)]
+    lin.attrs['TEXCOORD_0'] = np.tile(np.median(uv[wp[:, 0] > 60], 0), (len(lin.attrs['POSITION']), 1)).astype(np.float32)
+    lin.attrs['COLOR_0'] = np.repeat(bore.shade()[:, None], 3, 1).astype(np.float32)
+
+    # 9. Apoio do polegar esquerdo: era branco, facetado e solto no ar por um pino.
+    #    Botao preto brilhante (o preto da boquilha) numa base de latao que abre ate' o tubo.
+    b = isl[270]; q = b.p - b.p.mean(0); n = np.linalg.eigh(q.T @ q)[1][:, 0]; n = n * np.sign(n @ (-1, 0, 0))
+    h = (b.p - b.c) @ n; top = h.max(); u = np.cross(n, Y); u /= np.linalg.norm(u); w = np.cross(n, u)
+    for t in (u, w): b.c = b.c + t * ((((b.p - b.c) @ t).max() + ((b.p - b.c) @ t).min()) / 2)
+    rd = np.linalg.norm(b.p - b.c - h[:, None] * n, axis=1); rb = rd.max(); low = h[rd > rb - .4].min()
+    f = np.linspace(0, np.pi / 2, 7); e = min(.9, (top - low) / 2)                                  # quina arredondada
+    face = [(0, top)] + [(x, top - .12 * (x / (rb - e)) ** 2) for x in np.linspace(.2, 1, 6) * (rb - e)] + [(rb - e + e * np.sin(a), top - .12 - e + e * np.cos(a)) for a in f[1:]]
+    V, N, F = lathe(b.c, n, face + [(rb, low), (rb - .35, low - .12), (rb - .35, low - .5)])
+    b.attrs = {'POSITION': V.astype(np.float32), 'NORMAL': N.astype(np.float32)}; b.f = F; b.p = V[F.ravel()]; b.mat = mats['black plastic.001']; seat = low - .12
+    def foot(P):                                # desce de P ate' encostar na parede, passando .1 dela
+        lo, hi = np.zeros(len(P)), np.full(len(P), 14.)
+        for _ in range(30):
+            m = (lo + hi) / 2; k = bore.depth(P - m[:, None] * n)[0] > .1 - bore.GAP; hi = np.where(k, m, hi); lo = np.where(k, lo, m)
+        return hi
+    new_part(isl, 'Base do apoio do polegar', lathe(b.c, n, lambda d: thumb_base(d, b.c, n, foot, rb, seat)), BRASS)
 
     # --- conjuntos ----------------------------------------------------------
     ASM = {}
@@ -393,14 +566,14 @@ def write(g, blob, isl, ASM):
     groups = {}
     for k, i in isl.items(): groups.setdefault((owner.get(k), k in (ASM[owner[k]]['touch'] if k in owner else ()), i.src if i.node is not None else ('novo', i.mat)), []).append(i)
     kids = {}; part_names = {}
-    FIXED = {'valves_Material.001_0': 'Chaminés (furos) do corpo', 'BezierCurve': 'Chave de oitava do tudel'}
+    FIXED = {'valves_Material.001_0': 'Chaminés (furos) do corpo', 'BezierCurve': 'Chave de oitava do tudel', 'Cylinder.011_black rubber_0': 'Apoio do polegar esquerdo'}
     for (a, touch, src), parts in groups.items():
         base = src if isinstance(src, str) else ('peças novas ' + g['materials'][src[1]]['name'])
         name = f'{base} [{a}{"·toque" if touch else ""}]' if a else base
         if a: disp = ('Toque: ' if touch else 'Mecanismo: ') + ASM[a]['label'] + ('' if len(parts) > 1 or parts[0].node is not None else f' — {parts[0].display}')
-        else: disp = FIXED.get(src, parts[0].display) if isinstance(src, str) else base
+        else: disp = FIXED.get(src, parts[0].display) if isinstance(src, str) or len(parts) == 1 else base
         off = ASM[a]['pivot'] if a else (0, 0, 0)
-        n = mesh_node(parts, off, {'sourceName': name, 'displayName': disp, **({'assembly': a} if a else {})})
+        n = mesh_node(parts, off, {'sourceName': name, 'displayName': disp, **({'assembly': a} if a else {}), **({'oneSided': True} if getattr(parts[0], 'one_sided', False) else {})})
         (kids.setdefault(a, []) if a else roots).append(n)
         if a and touch: part_names.setdefault(a, []).append(name)
     for a in ASM.values():
