@@ -29,6 +29,7 @@
       <button data-mode="explore" aria-pressed="true">Explorar</button>
       <button data-mode="practice" aria-pressed="false">Praticar</button>
       <button data-mode="songs" aria-pressed="false">Músicas</button>
+      <button data-mode="mechanisms" aria-pressed="false">Mecanismos</button>
     </nav>
     <div class="tools">
       <label class="select"><span>Vista</span>
@@ -95,6 +96,11 @@
       </div>
     </div>
 
+    <div class="mode mechanisms">
+      <div id="mech-list" role="group" aria-label="Escolher mecanismo"></div>
+      <label class="range" id="mech-spread"><span>Separar as peças</span><input type="range" id="spread" min="0" max="100" value="100"></label>
+    </div>
+
     <div id="run" hidden>
       <p id="run-count"></p>
       <div class="pair">
@@ -106,6 +112,27 @@
   </section>
 
   <section id="chart" aria-label="Diagrama de digitação"></section>
+
+  <article id="piece" aria-labelledby="piece-name" hidden>
+    <header><h2 id="piece-name"></h2><button id="piece-close" title="Voltar ao sax aberto (Esc)">Fechar</button></header>
+    <p id="piece-what"></p>
+    <div id="piece-now">
+      <p><strong id="piece-note"></strong> <span id="piece-step"></span></p>
+      <ul id="piece-cups" aria-label="Furos desta peça"></ul>
+    </div>
+    <div class="pair">
+      <button id="piece-apart" aria-pressed="false">Desmontar</button>
+      <button id="piece-work" class="primary">Ver funcionando</button>
+    </div>
+    <label class="check" id="piece-sound-row"><input type="checkbox" id="piece-sound"> Tocar as notas</label>
+    <p id="piece-how"></p>
+    <ul id="piece-kinds" aria-label="Do que é feita"></ul>
+    <p id="piece-finger"></p>
+    <div class="pair">
+      <button id="piece-prev">Anterior</button>
+      <button id="piece-next">Próxima</button>
+    </div>
+  </article>
 
   <button id="score-expand" aria-keyshortcuts="P">Expandir partitura</button>
   <div id="score-bar" hidden>

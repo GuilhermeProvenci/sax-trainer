@@ -216,6 +216,17 @@ export class KeyMapper {
     mat.emissiveIntensity = emissiveIntensity;
   }
 
+  // Acende peças com uma cor, por cima do que as teclas acendem; [] apaga.
+  glow(meshes, color = 0xefbf5a, strength = 0.35) {
+    for (const mesh of this.glowing ?? []) this._unlit(mesh, this._meshMaterial(mesh));
+    this.glowing = meshes.filter((mesh) => this._materials.has(mesh));
+    for (const mesh of this.glowing) {
+      const { emissive } = this._materials.get(mesh);
+      emissive.setHex(color);
+      this._materials.get(mesh).emissiveIntensity = strength;
+    }
+  }
+
   // ------------------------------------------------------------- visuals
   _meshMaterial(o) {
     if (o.material?.isMeshStandardMaterial) {

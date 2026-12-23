@@ -18,6 +18,8 @@ import { noteOn, noteOff, playNote, setInstrument, setTransposition, setVolume, 
 import { openEar } from './ear.js';
 import { loadBand, startBand, stopBand, setActive, setBandVolume, isPlaying } from './band.js';
 import { BandPanel } from './band-panel.js';
+import { MechanismPanel } from './mechanism-panel.js';
+import { MECHANISMS, PIECES, mechanismOf } from './mechanisms.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -41,7 +43,7 @@ const save = (name, value) => { try { localStorage.setItem(name, JSON.stringify(
 
 const prefs = load('sax-trainer.settings.v1', {
   names: 'solfege', pitch: 'alto', instrument: 'recorded', volume: 70, latch: false, hands: 'on', labels: true, tempo: 80, guide: true, hideNames: false, level: 'first', song: 'ode', original: false,
-  parts: {}, band: {}, own: true, bandVolume: 70, metronome: false, faster: false,
+  parts: {}, band: {}, own: true, bandVolume: 70, metronome: false, faster: false, mechanismSound: true,
 });
 const setPref = (key, value) => { prefs[key] = value; save('sax-trainer.settings.v1', prefs); };
 let stats = load('sax-trainer.progress.v1', {});
@@ -60,6 +62,8 @@ const stage = createStage({
   },
   onError: (text) => { $('loading').textContent = text; },
   onHands: (text) => { $('hands-state').textContent = text; },
+  onPart: (id) => { const found = mechanismOf(id); if (found && found !== mechanisms.current) openMechanism(found); },
+  nameOf: (id) => PIECES[id]?.name ?? mechanismOf(id)?.name,
 });
 const chart = new FingeringChart($('chart'), { letters: LETTERS, onToggle: toggleKey });
 const score = new Score($('score'), pickOnScore);
@@ -69,12 +73,25 @@ const panel = new BandPanel($('band'), {
   onOwn: (on) => { setPref('own', on); bandChanged(); },
 });
 
+const mechanisms = new MechanismPanel({
+  letters: LETTERS,
+  sound: prefs.mechanismSound,
+  onPick: openMechanism,
+  onSpread: (value) => { closeMechanism(); stage.parts.spread(value); },
+  onApart: () => { quit(); stage.parts.focus(mechanisms.current, true); mechanisms.phase('apart'); },
+  onWork: () => showWorking(mechanisms.current),
+  onSound: (on) => { setPref('mechanismSound', on); if (!on) noteOff(); },
+  onKind: (kind) => stage.parts.glow(kind),
+  onClose: closeMechanism,
+});
+
 // ---------------------------------------------------------------- estado
 let mode = 'explore';
 let note = null;              // nota mostrada
 let shown = null;             // digitação que o app está mostrando (null: quem manda são as teclas)
 let run = null;               // exercício ou música em andamento
 let listening = false;
+let working = false;          // um mecanismo está se mexendo sozinho
 let ear = null;               // microfone ligado: { note: a que está soando, used, close }
 let job = 0;                  // muda a cada ação: cancela o que estava tocando sozinho
 let settle = 0;
@@ -120,6 +137,7 @@ function showNote(next, keys = null, spelled = next?.pitch) {
     if (mode === 'explore') title('Clique numa nota da pauta ou aperte as teclas', true);
     if (mode === 'practice') title('Dez notas, no seu ritmo', true);
     if (mode === 'songs') title(song().title, true);
+    if (mode === 'mechanisms') title('Clique numa peça do sax', true);
     if (!run) score.setCurrent(-1);
     return;
   }
@@ -150,6 +168,67 @@ function draw() {
   const target = run && (run.reveal || looking) && !run.locked ? run.note.keys : [];
   chart.update(keys, target);
   stage.setKeys(keys, new Set([...keys, ...target]));
+  if (mode === 'mechanisms' && !working) mechanisms.show(keys, name);
+}
+
+// ---------------------------------------------------------------- mecanismos
+const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// Desmonta a peça, monta de volta e mostra ela funcionando.
+async function openMechanism(next) {
+  stopAll();
+  release();
+  const mine = job;
+  const loose = !next.fixed;
+  mechanisms.open(next);
+  stage.parts.focus(next, loose);
+  mechanisms.phase(loose ? 'apart' : 'home');
+  draw();
+  if (!next.demo || calm()) return;
+  await pause(loose ? 3200 : 900);
+  if (mine === job) showWorking(next);
+}
+
+const ROUNDS = 3;
+async function showWorking(m) {
+  stopAll();
+  release();
+  const mine = job;
+  stage.parts.focus(m, false);
+  mechanisms.phase(m.demo ? 'work' : 'home');
+  if (!m.demo) return;
+  working = true;
+  shown = new Set(m.demo[0][0]);
+  draw();
+  mechanisms.show(shown, name, m.demo[0]);
+  await pause(calm() ? 0 : 900);
+  for (let i = 0; i < m.demo.length * ROUNDS; i++) {
+    if (mine !== job) return;
+    const step = m.demo[i % m.demo.length];
+    const heard = step[2] ? noteFor(step[2]) : identify(new Set(step[0]))?.note;
+    shown = new Set(step[0]);
+    draw();
+    mechanisms.show(shown, name, step);
+    if (prefs.mechanismSound && heard) noteOn(heard.midi); else noteOff();
+    await pause(1900);
+  }
+  if (mine !== job) return;
+  stopAll();
+  release();
+  draw();
+  mechanisms.phase('home');
+}
+
+function closeMechanism() {
+  if (!mechanisms.current) return;
+  mechanisms.close();
+  quit();
+  stage.parts.focus(null);
+}
+
+function stepMechanism(way) {
+  const i = MECHANISMS.indexOf(mechanisms.current);
+  openMechanism(MECHANISMS[(i + way + MECHANISMS.length) % MECHANISMS.length]);
 }
 
 // ---------------------------------------------------------------- explorar
@@ -841,7 +920,7 @@ function showTuning(cents) {
 }
 
 function heard({ type, midi, cents, steady }) {
-  if (!ear) return;
+  if (!ear || mode === 'mechanisms') return;
   // o que sai da caixa de som não é o sax da pessoa
   if (listening || isSounding()) { ear.note = null; showTuning(null); return; }
   if (type === 'off') { ear.note = null; showTuning(null); return; }
@@ -895,7 +974,7 @@ for (const id of ['ear', 'bar-ear']) $(id).addEventListener('click', toggleEar);
 
 // ---------------------------------------------------------------- teclas
 function press(key) {
-  if (listening) stopAll();
+  if (listening || working) { stopAll(); mechanisms.phase('home'); }
   shown = null;
   if (key && run && !run.locked && isSlip(run.note, key)) {
     run.slips++;
@@ -961,7 +1040,7 @@ function stopAll() {
   noteOff();
   stopBand();
   keepAwake(false);
-  if (listening) { listening = false; shown = null; }
+  if (listening || working) { listening = working = false; shown = null; }
   if (run) { run = null; renderScore(); }
   controls();
 }
@@ -975,6 +1054,7 @@ window.addEventListener('keydown', (event) => {
   if (event.code === 'Escape') {
     if (panel.open) panel.toggle(panel.opener, false);
     else if (settingsOpen) openSettings(false);
+    else if (mode === 'mechanisms') closeMechanism();
     else if (run || listening || marking) quit();
     else if (expanded) expand(false);
     return;
@@ -995,6 +1075,7 @@ window.addEventListener('keydown', (event) => {
   }
   if (event.code === 'ArrowRight' || event.code === 'ArrowLeft') {
     if (run || event.target.matches?.('input')) return;
+    if (mode === 'mechanisms') { event.preventDefault(); stepMechanism(event.code === 'ArrowRight' ? 1 : -1); return; }
     const list = mode === 'explore' ? NOTES : mode === 'songs' && !isSheet() ? song().items : [];
     const step = event.code === 'ArrowRight' ? 1 : -1;
     let i = score.current < 0 ? (step > 0 ? 0 : list.length - 1) : score.current + step;
@@ -1022,6 +1103,7 @@ document.addEventListener('click', (event) => { if (event.detail) event.target.c
 
 // ---------------------------------------------------------------- pauta e botões
 function renderScore() {
+  if (mode === 'mechanisms') return;
   const style = prefs.names;
   if (isSheet()) {
     score.page = expanded;
@@ -1103,9 +1185,11 @@ function controls() {
 
 function setMode(next) {
   if (panel.open) panel.toggle(panel.opener, false);
+  mechanisms.close();
   stopAll();
   release();
   mode = next;
+  stage.parts.open(next === 'mechanisms');
   if (next !== 'songs') expand(false, { animate: false });
   app.dataset.mode = next;
   sheet.clear();

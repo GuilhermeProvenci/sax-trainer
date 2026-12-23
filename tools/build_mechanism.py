@@ -105,14 +105,15 @@ def tube(path, r0, r1=None, sides=12, steps=6):
     return V, N, np.array(F)
 
 
-def lathe(c, n, profile, sides=72):
-    """Peca torneada: perfil de (raio, altura) em volta do eixo n; ou funcao(direcoes) -> raios e alturas por direcao."""
-    u = np.cross(n, Y); u /= np.linalg.norm(u); w = np.cross(n, u); a = np.arange(sides) / sides * 2 * np.pi
+def lathe(c, n, profile, sides=72, facing=None):
+    """Peca torneada: perfil de (raio, altura) em volta do eixo n; ou funcao(direcoes) -> raios e alturas por direcao.
+    facing: (linha do perfil, 1 ou -1): ali a normal aponta para fora ou para o eixo."""
+    n = np.array(n, float); u = np.cross(n, Y if abs(n[1]) < .99 else (0, 0, 1)); u /= np.linalg.norm(u); w = np.cross(n, u); a = np.arange(sides) / sides * 2 * np.pi
     d = np.cos(a)[:, None] * u + np.sin(a)[:, None] * w
     R, H = profile(d) if callable(profile) else [np.repeat(np.array(profile)[:, k:k + 1], sides, 1) for k in (0, 1)]
     V = c + R[..., None] * d + H[..., None] * n; m = len(R); T = np.gradient(V, axis=0); S = np.roll(V, -1, 1) - np.roll(V, 1, 1)
     N = np.cross(T, S); z = np.linalg.norm(N, axis=2)[..., None]; N = np.where(z > 1e-9, N / np.maximum(z, 1e-9), n)
-    if (N[m // 2:] * d).sum() < 0: N = np.where(z > 1e-9, -N, N)
+    if ((N[m // 2:] * d).sum() if facing is None else (N[facing[0]] * d).sum() * facing[1]) < 0: N = np.where(z > 1e-9, -N, N)
     i, j = np.meshgrid(np.arange(m - 1), np.arange(sides), indexing='ij'); i, j = i.ravel() * sides, j.ravel(); k = (j + 1) % sides
     F = np.r_[np.c_[i + j, i + sides + j, i + k], np.c_[i + k, i + sides + j, i + sides + k]]; V, N = V.reshape(-1, 3), N.reshape(-1, 3)
     t = V[F]; g = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]); ok = np.linalg.norm(g, axis=1) > 1e-9
@@ -206,6 +207,67 @@ def new_part(isl, name, geo, mat):
     p = V[F.ravel()]; I.c = (p.min(0) + p.max(0)) / 2; I.p = p
     isl[I.id] = I
     return I.id
+
+
+def slice_at(island, y):
+    """Corta uma peca na altura y: ela fica com o que esta' abaixo; devolve o resto."""
+    A = {k: a.astype(float) for k, a in island.attrs.items()}; n = len(A['POSITION']); new = {k: [] for k in A}; low, high = [], []
+    h = A['POSITION'][:, 1] - y; m = h[island.f] >= 0; k = m.sum(1)
+    for t in island.f[(k > 0) & (k < 3)]:
+        for up, bag in ((True, high), (False, low)):
+            ring = []
+            for a, b in zip(t, np.roll(t, -1)):
+                if (h[a] >= 0) == up: ring.append(a)
+                if (h[a] >= 0) != (h[b] >= 0):
+                    s = h[a] / (h[a] - h[b])
+                    for q in A: new[q].append(A[q][a] + (A[q][b] - A[q][a]) * s)
+                    ring.append(n); n += 1
+            bag += [(ring[0], ring[j - 1], ring[j]) for j in range(2, len(ring))]
+    A = {q: np.concatenate([A[q], np.array(new[q])]).astype(np.float32) for q in A}
+    top = Island(); top.__dict__.update(island.__dict__)
+    for i, f in ((island, np.concatenate([island.f[k == 0], low])), (top, np.concatenate([island.f[k == 3], high]))):
+        i.attrs = A; i.f = f.astype(int); i.p = A['POSITION'][i.f.ravel()].astype(float); i.c = (i.p.min(0) + i.p.max(0)) / 2
+    return top
+
+
+def land(P, n, T):
+    """Quanto cada ponto anda por -n ate' pousar nos triangulos T (na face virada para ele)."""
+    a = T[:, 0]; e, f = T[:, 1] - a, T[:, 2] - a; m = np.cross(e, f); det = m @ n; ok = abs(det) > 1e-9
+    a, e, f, m, det = a[ok], e[ok], f[ok], m[ok], det[ok]; out = np.full(len(P), np.inf)
+    for i, p in enumerate(P):
+        q = p - a; t = (q * m).sum(1) / det; r = q - t[:, None] * n
+        u, v = (np.cross(r, f) * m).sum(1) / (m * m).sum(1), (np.cross(e, r) * m).sum(1) / (m * m).sum(1)
+        k = (u > -1e-6) & (v > -1e-6) & (u + v < 1 + 1e-6) & (t > -4)
+        if k.any(): out[i] = t[k].min()
+    assert np.isfinite(out).all(), 'pe\' fora do tubo'
+    return out
+
+
+def drill(island, c, n, poly, reach=3.):
+    """Abre na chapa um furo com o contorno convexo poly (pontos no plano de n, em sentido anti-horario)."""
+    u = np.cross(n, Y if abs(n[1]) < .99 else (0, 0, 1)); u /= np.linalg.norm(u); w = np.cross(n, u)
+    names = list(island.attrs); size = [island.attrs[k].shape[1] for k in names]
+    A = np.concatenate([island.attrs[k].astype(float) for k in names], 1); at = sum(size[:names.index('POSITION')])
+    poly = np.array(poly, float); side = np.roll(poly, -1, 0) - poly; E = np.c_[side[:, 1], -side[:, 0]]; E /= np.linalg.norm(E, axis=1)[:, None]; lim = (E * poly).sum(1)
+    flat = lambda t: np.c_[(t[..., at:at + 3] - c) @ u, (t[..., at:at + 3] - c) @ w]
+    T = A[island.f]; q = T[:, :, at:at + 3] - c; k = np.stack([q @ u, q @ w], -1) @ E.T - lim
+    near = (abs(q @ n).min(1) < reach) & ~(k > 0).all(1).any(1); fan = []; cut = 0
+    for t in T[near]:
+        inside = t; keep = []
+        for e, l in zip(E, lim):
+            d = flat(inside) @ e - l; ins, out = [], []
+            for i in range(len(inside)):
+                j = (i + 1) % len(inside); (ins if d[i] <= 0 else out).append(inside[i])
+                if (d[i] <= 0) != (d[j] <= 0): m = inside[i] + (inside[j] - inside[i]) * d[i] / (d[i] - d[j]); ins.append(m); out.append(m)
+            if len(out) > 2: keep.append(out)
+            inside = np.array(ins)
+            if len(ins) < 3: keep = [t]; break
+        else: cut += 1
+        fan += [np.stack([o[0], o[i], o[i + 1]]) for o in keep for i in range(1, len(o) - 1)]
+    assert cut, 'o furo nao achou a chapa'
+    n0 = len(A); A = np.concatenate([A, np.array(fan).reshape(-1, A.shape[1])]).astype(np.float32); cols = np.cumsum(size)[:-1]
+    island.attrs = dict(zip(names, np.split(A, cols, 1))); island.f = np.concatenate([island.f[~near], np.arange(n0, len(A)).reshape(-1, 3)])
+    island.p = island.attrs['POSITION'][island.f.ravel()].astype(float)
 
 
 # ------------------------------------------------------------------ interior do tubo
@@ -461,7 +523,6 @@ def build():
     t0, sw = rod(78), rod(77)
     oct_e = new_part(isl, 'Extensão da tecla de oitava', tube([(-13.6, 97.9, .9), (-15.6, 97.9, 2.6), (-15.9, 97.9, 5.2), (-15.4, 97.9, 8.1)], .8, .6), BRASS)
     swiv = new_part(isl, 'Balancim da oitava', tube([(sw[0], 97.9, sw[2] - 1.0), (sw[0], 97.9, sw[2] + 1.2), (-14.0, 97.9, 8.2)], 1.25, .65), BRASS)
-    new_part(isl, 'Ouvido de oitava do corpo', tube([(-8.8, 111, 1.1), (-11.75, 111, 1.1)], 1.15, .95), BRASS)
 
     # 7. Botoes brancos (perolas das teclas e tarraxas das guardas) viram rubis
     white = [i for i in isl.values() if i.mat == mats['black plastic']]
@@ -530,6 +591,78 @@ def build():
     # 10. Roletes das teclas dos mindinhos: o material 'black rubber' veio sem cor (branco)
     for i in isl.values():
         if i.mat == mats['black rubber']: i.mat = mats['black plastic.001']
+
+    # 11. Tudel: vinha fundido no corpo. Separa no sulco da junta e ganha o que faltava para
+    #     sair de verdade: a espiga que entra no corpo, o encaixe que a recebe e a cortica da boquilha.
+    def piece(name, geo, mat):
+        i = isl.pop(new_part(isl, name, geo, mat)); i.id += f' {len(isl)}'; i.node = -1; isl[i.id] = i      # malha com o proprio nome; pecas de mesmo nome se juntam
+    seam = 134.35; neck = slice_at(wall, seam); neck.id = 'new:Tudel'; neck.src = neck.display = 'Tudel'; isl[neck.id] = neck
+    tip = next(i for i in isl.values() if i.src.startswith('alto sax') and i is not wall); tip.src = tip.display = 'Tudel'
+    e = neck.p[neck.p[:, 1] < seam + .01]; mid = (e.min(0) + e.max(0)) / 2; R = np.linalg.norm((e - mid)[:, [0, 2]], axis=1).max()
+    # ombro, parede de fora, borda arredondada e a parede de dentro, que sobe pelo tudel
+    piece('Espiga do tudel', lathe(mid, Y, [(R, 0), (R - .1, -.06), (R - .55, -.1), (R - .6, -.2), (R - .6, -1.1), (R - .75, -1.25), (R - .75, -1.6), (R - .6, -1.75),
+                                            (R - .6, -14.3), (R - .68, -14.75), (R - .85, -14.95), (R - 1.02, -14.75), (R - 1.1, -14.3), (R - 1.1, -1), (R - 1.0, 5)], 128, (8, 1)), BRASS)
+    piece('Encaixe do tudel', lathe(mid, Y, [(R, -.02), (R - .1, 0), (R - .36, 0), (R - .46, -.12), (R - .46, -1), (R - .46, -15.6), (R - .3, -21)], 128, (5, -1)), BRASS)
+    q = tip.p - tip.p.mean(0); n = np.linalg.eigh(q.T @ q)[1][:, 2]; n = n * np.sign(n[0]); c = tip.p.mean(0); s = (tip.p - c) @ n; end = s.min()
+    g['materials'].append({'name': 'cork', 'pbrMetallicRoughness': {'baseColorFactor': [.47, .27, .12, 1], 'metallicFactor': 0, 'roughnessFactor': .92}})
+    piece('Cortiça do tudel', lathe(c, n, [(3.1, end + 1.3), (4.7, end + 1.2), (5.05, end + 1.5), (5.15, end + 2.2), (5.15, 18.2), (5.08, 18.7), (4.6, 18.9)], 96, (4, 1)), len(g['materials']) - 1)
+
+    # 12. Ferragens da junta e da oitava: estavam so' encostadas no tubo curvo, e os ouvidos de oitava eram macicos.
+    near = lambda i, c, r: (lambda T: T[np.linalg.norm(T.mean(1) - c, axis=1) < r])(i.p.reshape(-1, 3, 3))
+    turn = np.arange(32) / 32 * 2 * np.pi; ring = lambda r: np.c_[np.cos(turn), np.sin(turn)] * r
+    HOLE, PADT = .75, .32                       # furo de 2,5 mm
+
+    def pip(name, c, n, sheets):
+        """Ouvido de oitava: canudinho soldado no tubo e furado ate' dentro; c = face da tampa, onde a sapatilha encosta."""
+        T = near(sheets[0], c, 9)
+        def shape(d):
+            foot = lambda r: -land(c + r * d, n, T); one = np.ones(len(d)); a = np.linspace(0, np.pi / 2, 7)
+            rows = [(HOLE, foot(HOLE) - .2), (HOLE, -PADT - .3), (HOLE + .05, -PADT - .12), (HOLE + .18, -PADT - .02), (1.3, -PADT), (1.52, -PADT - .06), (1.65, -PADT - .25),
+                    (1.65, -PADT - .75), (1.5, -PADT - .9)]
+            rows += [(r, foot(r) + h) for r, h in zip(1.5 + 1.1 * (1 - np.cos(a)), .12 + .8 * (1 - np.sin(a)))] + [(2.66, foot(2.66) - .15)]
+            return np.array([one * r for r, _ in rows]), np.array([one * h for _, h in rows])
+        piece(name, lathe(c, n, shape, 64, (7, 1)), BRASS)
+        for s in sheets: drill(s, c, n, ring(HOLE), 4.5)
+
+    flat_pad = lambda r: [(0, -PADT), (r * .6, -PADT), (r - .1, -PADT), (r, -PADT + .08), (r, .05)]
+    cap = isl[285]; q = cap.p - cap.p.mean(0); up = np.linalg.eigh(q.T @ q)[1][:, 0]; up = up * np.sign(up[1]); at = cap.c + up * ((cap.p - cap.c) @ up).min()
+    pip('Furo de oitava do tudel', at, up, [neck]); del isl[284]
+    pad_neck = new_part(isl, 'sapatilha da oitava do tudel', lathe(at, up, flat_pad(2.1), 48), PAD)
+    west = np.array([-1., 0, 0]); face = np.array([isl[279].p[:, 0].max(), isl[279].c[1], isl[279].c[2]])
+    pip('Furo de oitava do corpo', face, west, [wall, lin])
+    pad_body = new_part(isl, 'sapatilha da oitava do corpo', lathe(face, west, flat_pad(1.45), 48), PAD)
+
+    # suportes da chave do tudel: a base desce ate' o tubo e ganha uma chapinha curva soldada
+    box = lambda d, a, b, ea, eb: (abs(d @ a / ea) ** 5 + abs(d @ b / eb) ** 5) ** -.2                  # retangulo de cantos redondos
+    HOLD = 'Suportes da chave de oitava'
+    for k in (207, 208):
+        i = isl[k]; Z = np.array([0, 0, 1.]); q = i.p - i.p.mean(0); E = np.linalg.eigh(q.T @ q)[1]; n = E[:, 2]; n = n * np.sign(n[1]); along = np.cross(Z, n); along /= np.linalg.norm(along)
+        T = near(neck, i.c, 11); pos = i.attrs['POSITION'].copy(); ids = np.unique(i.f); q = pos[ids].astype(float); h = (q - i.c) @ n; low = h < h.min() + .3
+        gap = land(q[low], n, T); q[low] -= np.maximum(gap + .05, 0)[:, None] * n; pos[ids] = q; i.attrs['POSITION'] = pos; i.p = pos[i.f.ravel()].astype(float); i.src = i.display = HOLD; i.node = -1
+        print(f'  suporte {k}: a base ficava ate {gap.max() / MM:.1f} mm longe do tubo')
+        def plate(d):
+            s = box(d, along, Z, 2.2, 2.9); one = np.ones(len(d)); R = [s * f for f in (0, .3, .6, .85, .95, 1, 1.01)]
+            return np.array(R), np.array([t - land(i.c + r[:, None] * d, n, T) for r, t in zip(R, (.28, .28, .28, .28, .24, .1, -.15))])
+        piece(HOLD, lathe(i.c, n, plate, 64, (5, 1)), BRASS)
+        if k == 207:                            # aqui a chave gira: eixo atravessando os dois lados do suporte
+            q = np.concatenate([isl[286].p, isl[287].p]); s = q[abs((q - i.c) @ along) < .6]; h = (s - i.c) @ n; s = s[h < 9]; h = h[h < 9]
+            top = ((i.p - i.c) @ n).max(); print('  chave no suporte: altura', h.min().round(2), h.max().round(2), 'z', s[:, 2].min().round(2), s[:, 2].max().round(2), 'suporte ate', top.round(2))
+            hinge = i.c + n * min(h.mean(), top - .75); hinge[2] = 0; half = abs(i.p[:, 2]).max()
+            piece(HOLD, lathe(hinge, Z, [(0, half + .42), (.45, half + .4), (.62, half + .28), (.66, half + .1), (.66, half - .1), (.4, half - .12), (.4, -half - .15), (.3, -half - .3), (0, -half - .32)], 32, (3, 1)), BRASS)
+
+    # parafuso da junta: duas orelhas soldadas no corpo, uma de cada lado da fenda que ele aperta
+    b = isl[275]; q = b.p - b.p.mean(0); w = np.linalg.eigh(q.T @ q)[1][:, 2]; w = w * (1, 0, 1); w /= np.linalg.norm(w); o = np.cross(w, Y); o = o * np.sign(o @ (b.c - mid)); T = near(wall, b.c, 12)
+    b_mid = b.c + w * ((mid - b.c) @ w)
+    for s in (-1, 1):
+        c = b_mid + w * s * 1.2
+        def lug(d):                             # abraca o parafuso e afina ate' o pe'
+            e = lambda b, a=.85: box(d, w, Y, a, b); foot = lambda r: -land(c + r[:, None] * d, o, T); one = np.ones(len(d)); a = np.linspace(0, np.pi / 2, 5)
+            R = [e(2.4) * .01, e(2.0, .5), e(2.3, .78), e(2.4), e(2.4)] + [e(1.9 + .1 * (1 - np.cos(x)), .85 + .3 * (1 - np.cos(x))) for x in a] + [e(2.02, 1.17)]
+            return np.array(R), np.array([one * 2.45, one * 2.45, one * 2.38, one * 2.1, one * -.6] + [foot(r) + .4 * (1 - np.sin(x)) + .05 for r, x in zip(R[5:], a)] + [foot(R[-1]) - .15])
+        piece('Orelhas do parafuso do tudel', lathe(c, o, lug, 64, (4, 1)), BRASS)
+    u = np.cross(o, Y); u /= np.linalg.norm(u); v = np.cross(o, u); hy = np.sign(v[1])
+    slot = np.array([(-.17, 128.6 - b_mid[1]), (.17, 128.6 - b_mid[1]), (.17, 4), (-.17, 4)]) * (1, hy); slot = slot if hy > 0 else slot[::-1]
+    for i in (wall, next(i for i in isl.values() if i.src == 'Encaixe do tudel')): drill(i, b_mid, o, slot, 4.5)
 
     # --- conjuntos ----------------------------------------------------------
     ASM = {}
@@ -609,9 +742,9 @@ def build():
     th = asm('OCT_THUMB', 'Tecla de oitava', [269, 78, 280, oct_e], t0, act=.13, touch=[269])
     sv = asm('OCT_SWIVEL', 'Balancim da oitava', [swiv], sw)
     pin = np.array([-14.4, 97.9, 7.9]); sv['act'] = th['act'] * vel(th, pin)[0] / vel(sv, pin)[0]
-    asm('OCT_BODY', 'Ouvido de oitava do corpo', [278, 279], sw, act=sv['act'])
+    asm('OCT_BODY', 'Ouvido de oitava do corpo', [278, 279, pad_body], sw, act=sv['act'])
     np_ = asm('OCT_NECK_PIN', 'Pino da oitava do tudel', [76, 281, 146, 88], sw, act=sv['act'])
-    nk = asm('OCT_NECK', 'Chave de oitava do tudel', [286, 287, 285], isl[207].c * (1, 1, 0), (0, 0, 1))
+    nk = asm('OCT_NECK', 'Chave de oitava do tudel', [286, 287, 285, pad_neck], hinge, (0, 0, 1))
     ring = np.array([-10.8, 137., -1.3]); nk['act'] = np_['act'] * vel(np_, ring)[0] / vel(nk, ring)[0]
 
     # braco de copo que atravessava a sapatilha: a ponta para dentro do copo

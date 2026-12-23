@@ -11,6 +11,7 @@ import { HandPlacement } from './hand-placement.js';
 import { FingerPicker } from './finger-picker.js';
 import { FingerLabels } from './finger-labels.js';
 import { ArmFade } from './arm-fade.js';
+import { Exploder } from './explode.js';
 
 const MODEL_URL = './assets/sax-mechanism.glb';
 // One file per arm, named after the player's side (bones L_* / R_*).
@@ -25,14 +26,17 @@ const VIEWS = {
   left: { from: [0.62, 0.05, 0.78], at: [6, 25, 0], tall: 190 },
   right: { from: [-0.05, 0.08, 1], at: [4, -128, 8], tall: 180 },
   thumbs: { from: [-1, 0.12, -0.4], at: [-6, -20, 0], tall: 300 },
+  apart: { from: [0.42, 0.14, 0.9], at: [-6, 14, 10], tall: 630 }, // aberto em peças
 };
 
 // Sem WebGL o resto da página continua funcionando: diagrama, pauta e som.
 const OFFLINE = {
   placement: null, setKeys() {}, setHands() {}, setLabelsVisible() {}, look() {}, wake() {}, toggleDebug() {}, turnHand: () => '',
+  parts: { open() {}, spread() {}, focus() {}, glow() {} },
 };
 
-export function createStage({ viewport, onLoading, onError, onHands }) {
+// onPart(id): clicaram numa peça do sax aberto; nameOf(id): o nome dela
+export function createStage({ viewport, onLoading, onError, onHands, onPart = () => {}, nameOf = () => null }) {
   let renderer;
   try {
     renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -69,6 +73,7 @@ export function createStage({ viewport, onLoading, onError, onHands }) {
   scene.add(rim);
 
   const labels = new FingerLabels(viewport);
+  const partLabels = new FingerLabels(viewport);
   let picker = null;
 
   // ------------------------------------------------------------ redesenho
@@ -102,6 +107,18 @@ export function createStage({ viewport, onLoading, onError, onHands }) {
   let flight = null;
   let view = 'whole';
 
+  const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let exploder = null;
+  let opened = false;           // no modo Mecanismos
+  let away = false;             // e, ao sair dele, até a última peça voltar ao lugar
+  let amount = 1;               // o quanto o sax está aberto
+  let chosen = null;            // mecanismo em destaque
+  let apart = false;            // e se está desmontado
+  let lit = [];
+  let hovered = null;
+  let wantHands = true;
+  let measured = true;
+
   const handsRoot = new THREE.Group();
   scene.add(handsRoot);
   const fade = new ArmFade();
@@ -116,6 +133,7 @@ export function createStage({ viewport, onLoading, onError, onHands }) {
     mechanism?.setKeys(pressed);
     placement.setActive(pressed);
     mapper?.setActiveKeys(highlighted);
+    if (opened) glow(lit);
     wake();
   }
 
@@ -137,12 +155,15 @@ export function createStage({ viewport, onLoading, onError, onHands }) {
   // ------------------------------------------------------------ câmera
   function look(name, instant = false) {
     view = name;
+    if (!opened) frame(VIEWS[name], instant);
+  }
+
+  function frame({ from, at, tall }, instant = false) {
     if (!model.root) return;
-    const { from, at, tall } = VIEWS[name];
     const target = at ? new THREE.Vector3(...at).multiplyScalar(model.scale) : model.center.clone();
     const distance = (tall * model.scale) / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / Math.min(1, camera.aspect / 0.75);
     const position = target.clone().addScaledVector(new THREE.Vector3(...from).normalize(), distance);
-    if (instant || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (instant || calm()) {
       controls.target.copy(target);
       camera.position.copy(position);
       controls.update();
@@ -164,6 +185,169 @@ export function createStage({ viewport, onLoading, onError, onHands }) {
     camera.position.copy(controls.target).add(flight.fromOffset.clone().normalize().applyQuaternion(turn).multiplyScalar(length));
     if (flight.t === 1) flight = null;
     wake(200);
+  }
+
+  // ------------------------------------------------------------ sax em peças
+  const vector = (list) => new THREE.Vector3(...list);
+
+  function movePieces(dt) {
+    if (exploder.step(dt)) { wake(200); return; }
+    if (opened) return;
+    // montado: as mãos voltam
+    away = false;
+    handsRoot.visible = wantHands;
+    if (!measured) { measured = true; placement.rebuild(); }
+    wake();
+  }
+
+  // Um pouco de lado, para ver as camadas se separarem.
+  function sideOf(ids) {
+    const out = ids.reduce((sum, id) => sum.add(exploder.units.get(id).out), new THREE.Vector3());
+    out.y = 0;
+    if (out.lengthSq() < 0.01) return vector([0.3, 0.2, 1]);
+    out.normalize();
+    const across = new THREE.Vector3(-out.z, 0, out.x);
+    if (across.z < 0 || (Math.abs(across.z) < 0.01 && across.x < 0)) across.negate();
+    return out.multiplyScalar(0.55).addScaledVector(across, 0.8).setY(0.28);
+  }
+
+  function frameChosen() {
+    const box = exploder.reach(chosen);
+    const size = box.getSize(new THREE.Vector3());
+    const from = chosen.from ? vector(chosen.from) : sideOf(chosen.parts);
+    // cabe no espaço livre entre a lista e o cartão, que não fica bem no meio da tela
+    const { clientWidth: w, clientHeight: h } = viewport;
+    const [list, card] = w > 900 ? [300, 384] : [0, 0];
+    const right = new THREE.Vector3(from.z, 0, -from.x).normalize();
+    const wide = Math.abs(size.x * right.x) + Math.abs(size.z * right.z);
+    const tall = THREE.MathUtils.clamp(Math.max(size.y * 1.2, (wide * 1.15 * h) / Math.max(240, w - list - card)) + 36, 130, 640);
+    const at = box.getCenter(new THREE.Vector3()).addScaledVector(right, ((card - list) / 2 / h) * tall);
+    frame({ from: from.toArray(), at: at.toArray(), tall });
+  }
+
+  function glow(meshes) {
+    lit = meshes;
+    mapper?.glow(meshes);
+    wake(300);
+  }
+
+  const parts = {
+    // entra e sai do modo; ao sair, o sax se monta antes de as mãos voltarem
+    open(on) {
+      if (on === opened) return;
+      opened = on;
+      chosen = null;
+      hovered = null;
+      if (!exploder) return;
+      glow([]);
+      if (on) {
+        away = true;
+        handsRoot.visible = false;
+        exploder.spread(amount, calm() ? 0 : 1.1);
+        frame(VIEWS.apart);
+      } else {
+        exploder.spread(0, calm() ? 0 : 0.7, 0.2);
+        frame(VIEWS[view]);
+      }
+      wake();
+    },
+    // 0..1, seguindo o controle da página
+    spread(value) {
+      amount = value;
+      if (!opened || !exploder) return;
+      const back = !!chosen;
+      chosen = null;
+      exploder.spread(amount, calm() ? 0 : back ? 0.8 : 0.18, 0);
+      if (back) frame(VIEWS.apart);
+      wake();
+    },
+    // um mecanismo de mechanisms.js; null volta ao sax aberto
+    focus(mechanism, takenApart = false) {
+      if (!opened || !exploder) return;
+      glow([]);
+      hovered = null;
+      if (!mechanism) {
+        chosen = null;
+        exploder.spread(amount, calm() ? 0 : 0.8, 0.2);
+        frame(VIEWS.apart);
+        return;
+      }
+      const fresh = chosen !== mechanism;
+      chosen = mechanism;
+      apart = takenApart;
+      exploder.focus(mechanism, apart, calm() ? 0 : 0.8);
+      if (fresh) frameChosen();
+      wake();
+    },
+    // acende um tipo de pedaço da peça escolhida
+    glow(kind) { if (exploder && chosen) glow(kind ? exploder.meshes([...chosen.parts, ...chosen.with], kind) : []); },
+  };
+
+  // Nomes por cima do sax: dos pedaços da peça desmontada, ou da peça sob o mouse.
+  function partNames() {
+    if (!away || !opened) return [];
+    const middle = new THREE.Vector3();
+    if (chosen) {
+      if (!apart || exploder.units.get(chosen.parts[0]).apart.value < 0.6) return [];
+      const found = exploder.pieces([...chosen.parts, ...chosen.with]);
+      const across = (p) => middle.copy(p).project(camera).x;
+      const mean = found.reduce((sum, { point }) => sum + across(point), 0) / found.length;
+      return found.map(({ kind, point }) => ({ id: `piece-${kind}`, text: nameOf(kind), point, way: across(point) < mean ? -1 : 1 }));
+    }
+    if (!hovered) return [];
+    const point = exploder.box([hovered]).getCenter(middle.clone()).applyMatrix4(model.root.matrixWorld);
+    return [{ id: `part-${nameOf(hovered)}`, text: nameOf(hovered), point, way: 1 }];
+  }
+
+  const ray = new THREE.Raycaster();
+  // Os eixos têm poucos pixels de largura: se o ponto exato erra, vale o que está perto.
+  function partAt(event) {
+    for (const reach of [0, 6, 13]) {
+      for (let i = 0; i < (reach ? 8 : 1); i++) {
+        const id = partUnder(event.clientX + reach * Math.cos(i * Math.PI / 4), event.clientY + reach * Math.sin(i * Math.PI / 4));
+        if (id) return id;
+      }
+    }
+    return null;
+  }
+
+  function partUnder(x, y) {
+    const { left, top, width, height } = renderer.domElement.getBoundingClientRect();
+    ray.setFromCamera(new THREE.Vector2(((x - left) / width) * 2 - 1, 1 - ((y - top) / height) * 2), camera);
+    for (const { object } of ray.intersectObject(model.root, true)) {
+      const id = object.userData.unit;
+      // três atravessa malha invisível; e pela sombra do corpo se alcança o que está atrás
+      if (!id || !object.visible) continue;
+      if (chosen && !exploder.isSolid(id) && ['BODY', 'HOLES', 'POSTS', 'GUARDS'].includes(id)) continue;
+      return id;
+    }
+    return null;
+  }
+
+  let down = null;
+  let seeking = false;
+  renderer.domElement.addEventListener('pointerdown', (event) => { down = event.isPrimary ? [event.clientX, event.clientY] : null; });
+  renderer.domElement.addEventListener('pointerup', (event) => {
+    if (!opened || !exploder || !down || Math.hypot(event.clientX - down[0], event.clientY - down[1]) > 6) { down = null; return; }
+    down = null;
+    const id = partAt(event);
+    if (id) onPart(id);
+  });
+  renderer.domElement.addEventListener('pointermove', (event) => {
+    if (!opened || !exploder || chosen || seeking || event.buttons || event.pointerType === 'touch') return;
+    seeking = true;       // uma busca por quadro
+    requestAnimationFrame(() => {
+      seeking = false;
+      if (opened && !chosen) hover(partAt(event));
+    });
+  });
+  renderer.domElement.addEventListener('pointerleave', () => { if (hovered) hover(null); });
+  function hover(id) {
+    if (id === hovered) return;
+    hovered = id;
+    renderer.domElement.style.cursor = id ? 'pointer' : '';
+    const name = nameOf(id);
+    glow(id ? [...exploder.units.keys()].filter((other) => nameOf(other) === name).flatMap((other) => exploder.meshes([other])) : []);
   }
 
   // ------------------------------------------------------------ carga
@@ -192,7 +376,9 @@ export function createStage({ viewport, onLoading, onError, onHands }) {
     mechanism = new SaxMechanism(root);
     mapper = new KeyMapper({ renderer, scene, camera, controls, dom: document.getElementById('mapper') });
     mapper.attach(root);
+    exploder = new Exploder(root, mechanism.assemblies, (mesh) => mapper._meshMaterial(mesh));
     look(view, true);
+    if (opened) { opened = false; parts.open(true); }
     onLoading(null);
 
     try {
@@ -221,6 +407,7 @@ export function createStage({ viewport, onLoading, onError, onHands }) {
       handsRoot.updateMatrixWorld(true);
       placement.register(side, gltf.scene);
       fade.add(gltf.scene);
+      if (away) measured = false;     // mediu as chaves fora do lugar
       onHands(++arms === 2 ? 'Os dois braços estão carregados.' : `Braço ${label} carregado.`);
       wake();
     }, undefined, (error) => {
@@ -237,11 +424,13 @@ export function createStage({ viewport, onLoading, onError, onHands }) {
     if (flight) fly(dt);
     if (fade.step(dt)) wake(200);
     mechanism?.update(dt);
-    if (handsRoot.visible || labels.visible) placement.update(1 - Math.exp(-dt * 13));
+    if (away) movePieces(dt);
+    else if (handsRoot.visible || labels.visible) placement.update(1 - Math.exp(-dt * 13));
     controls.update();
     picker?.syncVisible();
     renderer.render(scene, camera);
-    labels.draw(placement.pressing(), camera, viewport.clientWidth, viewport.clientHeight);
+    partLabels.draw(partNames(), camera, viewport.clientWidth, viewport.clientHeight, chosen ? 384 : 20);
+    labels.draw(away ? [] : placement.pressing(), camera, viewport.clientWidth, viewport.clientHeight);
   });
 
   window.__sax = { THREE, scene, camera, renderer, controls, placement, wake };
@@ -249,6 +438,7 @@ export function createStage({ viewport, onLoading, onError, onHands }) {
   let debug = false;
   return {
     placement,
+    parts,
     wake,
     look,
     // keys: o que está apertado; light: o que acende (a digitação pedida, por exemplo)
@@ -259,8 +449,9 @@ export function createStage({ viewport, onLoading, onError, onHands }) {
     },
     // 'on': braços inteiros; 'dim': só as mãos, os braços se apagam; 'off': sem mãos
     setHands(look) {
-      const instant = !handsRoot.visible || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      handsRoot.visible = look !== 'off';
+      const instant = !handsRoot.visible || calm();
+      wantHands = look !== 'off';
+      handsRoot.visible = wantHands && !away;
       if (look !== 'off') fade.set(look === 'dim', instant);
       wake();
     },

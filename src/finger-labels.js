@@ -24,8 +24,10 @@ export class FingerLabels {
     this.svg.style.display = visible ? '' : 'none';
   }
 
-  // fingers: [{ side, finger, point, out }], `out`: lado do sax em que fica o punho
-  draw(fingers, camera, width, height) {
+  // fingers: [{ side, finger, point, out }], `out`: lado do sax em que fica o punho;
+  // ou nomes de peças: [{ id, text, point, way }], `way`: -1 à esquerda, 1 à direita
+  // panel: largura ocupada à direita pela página
+  draw(fingers, camera, width, height, panel = 272) {
     if (!this.visible) return;
     const p = new THREE.Vector3();
     const groups = { '-1': [], 1: [] };
@@ -34,12 +36,13 @@ export class FingerLabels {
       if (p.z > 1) continue;
       const x = ((p.x + 1) / 2) * width;
       const y = ((1 - p.y) / 2) * height;
+      if (f.text) { groups[f.way].push({ ...f, x, y }); continue; }
       const wrist = Math.sign(p.copy(f.point).add(f.out).project(camera).x - ((x / width) * 2 - 1)) || 1;
       // os dedos dão a volta no tubo: o nome vai para o lado oposto ao do punho
       groups[f.finger === 'thumb' ? wrist : -wrist].push({ ...f, x, y });
     }
 
-    const edge = width > 900 ? [300, width - 272] : [10, width - 10]; // fora dos painéis
+    const edge = width > 900 ? [300, width - panel] : [10, width - 10]; // fora dos painéis
     const seen = new Set();
     for (const [key, group] of Object.entries(groups)) {
       if (!group.length) continue;
@@ -59,13 +62,13 @@ export class FingerLabels {
     for (const [id, item] of this.items) if (!seen.has(id)) { item.remove(); this.items.delete(id); }
   }
 
-  _place({ id, side, finger, base, x, y }, textX, textY, way) {
+  _place({ id, side, finger, base, text: label, x, y }, textX, textY, way) {
     let g = this.items.get(id);
     if (!g) {
       g = document.createElementNS(SVG, 'g');
-      g.setAttribute('class', side === 'L' ? 'left' : 'right');
+      g.setAttribute('class', label ? 'part' : side === 'L' ? 'left' : 'right');
       for (const tag of ['path', 'circle', 'text']) g.append(document.createElementNS(SVG, tag));
-      g.lastChild.textContent = base ? `Base do ${NAMES[finger].toLowerCase()}` : NAMES[finger];
+      g.lastChild.textContent = label ?? (base ? `Base do ${NAMES[finger].toLowerCase()}` : NAMES[finger]);
       this.svg.append(g);
       this.items.set(id, g);
     }
