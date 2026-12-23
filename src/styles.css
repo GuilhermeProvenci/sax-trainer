@@ -377,6 +377,12 @@ input[type='range'] { width: 100%; accent-color: var(--brass); }
 .note:focus-visible .column { stroke: var(--plush); stroke-width: 2; }
 .note.done { color: #18794a; }
 .note.late { color: var(--ruby); }
+.note.j-on { color: #18794a; }
+.note.j-early { color: #1f57c9; }
+.note:is(.j-behind, .j-joined) { color: #a35200; }
+.note.j-wrong { color: var(--ruby); }
+.note.j-missed { color: #8a93b8; }
+.verdict { font: 700 21px/1 var(--text); text-anchor: middle; fill: currentColor; }
 .note.current { color: #fff; }
 .note.current .column { fill: var(--plush); }
 .note.current .ledger { stroke: #fff; }
@@ -413,7 +419,7 @@ input[type='range'] { width: 100%; accent-color: var(--brass); }
 #score-bar strong { font: 800 25px/1.2 var(--title); color: var(--paper); white-space: nowrap; }
 #bar-status { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #score-bar .range { width: 150px; gap: 0; font-size: 13.5px; }
-:is(#bar-peek, #bar-loop, #bar-faster, #bar-ear, #bar-edit, #ear)[aria-pressed='true'] { border-color: var(--brass); color: var(--brass); }
+:is(#bar-peek, #bar-time, #bar-loop, #bar-faster, #bar-ear, #bar-edit, #ear)[aria-pressed='true'] { border-color: var(--brass); color: var(--brass); }
 #app.expanded { height: 100dvh; overflow: hidden; grid-template: 'bar' auto 'score' minmax(0, 1fr) / minmax(0, 1fr); }
 #app.expanded.peek { grid-template: 'bar bar' auto 'score stage' minmax(0, 1.35fr) 'score chart' minmax(0, 1fr) / minmax(0, 1fr) minmax(300px, 36%); }
 .expanded > :is(header, #panel, #score-expand), .expanded:not(.peek) > :is(#viewport, #chart, #loading) { display: none !important; }
@@ -438,6 +444,36 @@ input[type='range'] { width: 100%; accent-color: var(--brass); }
 #song-extras:not(:has(> :not([hidden]))) { display: none; }
 #song-extras button { padding: 0 8px; }
 #song-part-row:not([hidden]) ~ #song-controls { border-top: 0; padding-top: 0; }
+
+/* como foi, depois de tocar no tempo */
+#take { grid-template-columns: minmax(0, 1fr); position: fixed; right: 22px; bottom: 212px; z-index: 6; width: min(384px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow-y: auto; padding: 15px 18px 18px; display: grid; gap: 11px; background: var(--paper); color: var(--ink); border-left: 7px solid var(--brass); border-radius: 4px 14px 14px 4px; box-shadow: 0 18px 44px -12px rgb(6 11 38 / .6); }
+.expanded #take { bottom: 22px; }
+#take header { grid-area: auto; padding: 0; gap: 12px; align-items: flex-start; justify-content: space-between; pointer-events: auto; }
+#take h2 { font-size: 27px; font-weight: 800; line-height: 1.1; padding-top: 3px; letter-spacing: -.015em; }
+#take button { background: #fff; border-color: #b9c4e8; color: var(--ink); }
+#take button:hover { border-color: var(--plush); }
+#take button.primary { background: var(--brass); border-color: var(--brass); }
+#take .pair button { flex: 1 1 auto; padding: 0 8px; white-space: nowrap; }
+#take #take-close { min-height: 32px; padding: 0 10px; background: transparent; border-color: transparent; color: #4b5784; }
+#take :focus-visible { outline-color: var(--plush); }
+#take p { font-size: 14.5px; }
+#take p:empty { display: none; }
+#take-kinds { display: flex; flex-wrap: wrap; gap: 3px 16px; margin: 0; padding: 0; list-style: none; font-size: 14.5px; }
+#take-kinds b { display: inline-block; min-width: 11px; font-size: 17px; line-height: 1; margin-right: 5px; text-align: center; font-weight: 700; }
+#take-kinds .on { color: #18794a; }
+#take-kinds .on b { width: 10px; height: 10px; border-radius: 50%; background: currentColor; }
+#take-kinds .early { color: #1f57c9; }
+#take-kinds :is(.behind, .joined) { color: #a35200; }
+#take-kinds .wrong { color: var(--ruby); }
+#take-kinds .missed { color: #5d678f; }
+#take-spread { margin: 0; }
+#take-spread svg { display: block; width: 100%; background: #e4eafb; border-radius: 8px; }
+#take-spread .zone { fill: #bfe6cf; }
+#take-spread .middle { stroke: #18794a; stroke-width: 1.5; }
+#take-spread circle { fill: var(--plush); opacity: .55; }
+#take-spread figcaption { display: grid; grid-template-columns: 1fr 1fr 1fr; padding-top: 3px; font-size: 13px; color: #4b5784; }
+#take-spread figcaption :nth-child(2) { text-align: center; }
+#take-spread figcaption :nth-child(3) { text-align: right; }
 
 /* vozes que tocam junto */
 #band { position: fixed; z-index: 7; width: min(430px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); overflow-y: auto; overscroll-behavior: contain; padding: 16px 18px 14px; display: grid; gap: 12px; background: var(--plush-deep); border: 1px solid var(--line); border-radius: 12px; }

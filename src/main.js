@@ -2,7 +2,7 @@
 // Regras em practice.js, linkage/motion do sax em sax-*.js, nada disso depende daqui.
 import { createStage } from './stage.js';
 import { FingeringChart } from './fingering-chart.js';
-import { Score, scaleMarkup, melodyMarkup } from './score.js';
+import { Score, VERDICTS, scaleMarkup, melodyMarkup } from './score.js';
 import { KEYS } from './fingering.js';
 import { noteName, parsePitch, soundingPitch, midiToFrequency, ALTO_TRANSPOSITION } from './notes.js';
 import { NOTES, LEVELS, noteFor, identify, isMatch, isSlip, isMastered, record, drawRound } from './practice.js';
@@ -13,11 +13,12 @@ import { isPdf, openPdf, toBlob, savePages, removePages, loadPages, openSheet, r
 import { SheetView } from './sheet-view.js';
 import { INSTRUMENTS, adopt, newPart, compose, correct, voicesOf, partOf, pagesKey, findPart, undo, canUndo } from './sheet-parts.js';
 import { FIGURES, canEdit, barState, nextDoubt, edit } from './sheet-edit.js';
-import { arrange, ensemble, forAlto, timeline, pulse } from './arrangement.js';
+import { arrange, ensemble, forAlto, timeline, pulse, tempoMap } from './arrangement.js';
 import { noteOn, noteOff, playNote, setInstrument, setTransposition, setVolume, setRoom, playTone, unlockAudio, keepAwake, studio, isSounding } from './audio.js';
 import { openEar, microphones } from './ear.js';
 import { TO_MEASURE, Holder, offsets, diagnose } from './tuning.js';
 import { shape } from './expression.js';
+import { Judge, KINDS } from './timing.js';
 import { TunerPage } from './tuner-page.js';
 import { loadBand, startBand, stopBand, setActive, setBandVolume, isPlaying } from './band.js';
 import { BandPanel } from './band-panel.js';
@@ -46,11 +47,12 @@ const save = (name, value) => { try { localStorage.setItem(name, JSON.stringify(
 
 const prefs = load('sax-trainer.settings.v1', {
   names: 'solfege', pitch: 'alto', instrument: 'recorded', volume: 70, latch: false, hands: 'on', labels: true, tempo: 80, guide: true, hideNames: false, level: 'first', song: 'ode', original: false,
-  parts: {}, band: {}, own: true, bandVolume: 70, metronome: false, faster: false, mechanismSound: true, room: 'sala', mic: '', a4: 440,
+  parts: {}, band: {}, own: true, bandVolume: 70, metronome: false, faster: false, mechanismSound: true, room: 'sala', mic: '', a4: 440, inTime: false, micDelay: 0,
 });
 const setPref = (key, value) => { prefs[key] = value; save('sax-trainer.settings.v1', prefs); };
 let stats = load('sax-trainer.progress.v1', {});
 let tuned = load('sax-trainer.tuning.v1', { notes: {}, date: '' });   // nota escrita (midi) -> cents
+const bests = load('sax-trainer.takes.v1', {});   // música -> { percent, speed } da melhor vez
 const mine = load('sax-trainer.scores.v1', { list: [] }).list; // partituras abertas pela pessoa
 const local = [];             // partituras da pasta minhas-partituras, ao lado do site (não faz parte dele)
 const opened = new Map();     // id -> MusicXML inteiro, só enquanto a página está aberta
@@ -95,11 +97,13 @@ let note = null;              // nota mostrada
 let shown = null;             // digitação que o app está mostrando (null: quem manda são as teclas)
 let run = null;               // exercício ou música em andamento
 let listening = false;
+let take = null;              // tocando no tempo: { judge, clock, note, lap, … }
 let working = false;          // um mecanismo está se mexendo sozinho
 let ear = null;               // microfone ligado: { note: a que está soando, used, tracker, close }
 let measuring = null;         // medindo a afinação do sax: { i, holder, notes }
 let job = 0;                  // muda a cada ação: cancela o que estava tocando sozinho
 let settle = 0;
+let touchedAt = 0;            // última vez que uma tecla desceu ou subiu
 let expanded = false;         // a partitura ocupa a tela
 let loop = null;              // { song, from, to }: compassos que se repetem
 let marking = null;           // escolhendo o trecho: { first } depois do primeiro clique
@@ -171,7 +175,7 @@ function draw() {
   const own = playerKeys();
   // olhando o sax no meio da música, com as mãos paradas: ele mostra como se faz
   const keys = shown ?? (looking && !own.size ? new Set(run.note.keys) : own);
-  const target = run && (run.reveal || looking) && !run.locked ? run.note.keys : [];
+  const target = run && (run.reveal || looking) && !run.locked ? run.note.keys : take?.note && !ear && prefs.guide ? take.note.keys : [];
   chart.update(keys, target);
   stage.setKeys(keys, new Set([...keys, ...target]));
   if (mode === 'mechanisms' && !working) mechanisms.show(keys, name);
@@ -258,7 +262,7 @@ async function replay(next) {
 
 // Nota atual, na pauta do site ou na página original.
 function setCurrent(i) {
-  const playing = listening || !!run;
+  const playing = listening || !!run || !!take;
   score.setCurrent(i, { follow: playing });
   if (isSheet()) sheet.follow(song().items[i]?.place, playing);
 }
@@ -291,7 +295,7 @@ function offerSigns(current) {
 function setEditing(on) {
   on &&= canEdit(song()) && !isSheet();
   if (on === editing) return;
-  if (on && (run || listening)) quit();
+  if (on && (run || listening || take)) quit();
   editing = on;
   app.classList.toggle('editing', on);
   $('edit').hidden = !on;
@@ -573,18 +577,38 @@ function sayRest(items, i) {
 const voicesNow = () => song().voices ?? [];
 const others = () => { const ids = prefs.band[song().id] ?? []; return voicesNow().filter((v) => v.id !== song().part && ids.includes(v.id)); };
 const ownSounds = () => prefs.own || !voicesNow().length;
-const activeVoices = () => [...(ownSounds() ? ['lead'] : []), ...(prefs.metronome ? ['click'] : []), ...others().map((v) => v.id)];
+// no tempo quem faz a parte principal é a pessoa; sem banda, a batida guia
+const activeVoices = () => [...(ownSounds() && !take ? ['lead'] : []), ...(prefs.metronome || (take && !others().length) ? ['click'] : []), ...(prefs.metronome || take ? ['count'] : []), ...others().map((v) => v.id)];
 const needsBand = () => mode === 'songs' && (prefs.metronome || !ownSounds() || others().length > 0);
 const songBeat = () => 60000 / (song().bpm * prefs.tempo / 100);
 const loadVoices = () => loadBand(['sax', ...others().map((v) => v.sound)]).then(() => true, () => false);
 
+// Começo e duração de cada nota no relógio, já com as mudanças de andamento.
+function timing(items) {
+  const warp = mode === 'songs' ? tempoMap(song()) : (at) => at;
+  const starts = [];
+  const lengths = [];
+  items.reduce((at, item, i) => {
+    starts[i] = warp(at);
+    lengths[i] = warp(at + item.beats) - starts[i];
+    return at + item.beats;
+  }, 0);
+  return { starts, lengths, warp };
+}
+
 // Monta a banda a partir do compasso (ou da nota) pedido e devolve o relógio dela.
 function openBand(items, from, beat, countIn, region, soon) {
-  const { bars, clicks } = pulse(song());
-  const starts = [];
-  items.reduce((at, item, i) => { starts[i] = at; return at + item.beats; }, 0);
+  const { starts, lengths, warp } = timing(items);
+  const span = (n) => { const start = warp(n.start); return { ...n, start, beats: warp(n.start + (n.beats ?? 0)) - start }; };
+  const written = pulse(song());
+  const clicks = written.clicks.map((c) => ({ ...c, start: warp(c.start) }));
+  const bars = written.bars.map((bar) => {
+    const start = warp(bar.start);
+    const rate = (warp(bar.start + bar.beat) - start) / bar.beat;     // a contagem segue o andamento do compasso
+    return { ...bar, start, beat: bar.beat * rate, full: bar.full * rate };
+  });
   const a = region ? starts[region.from] : 0;
-  const b = region ? starts[region.to] + items[region.to].beats : 0;
+  const b = region ? starts[region.to] + lengths[region.to] : 0;
   // acelerando, cada volta tem o seu andamento: agenda uma de cada vez
   const laps = speeding() ? 1 : Math.ceil(LONG / (b - a));
   // num trecho que se repete, as notas dele, recortadas, tantas vezes quanto preciso
@@ -595,31 +619,46 @@ function openBand(items, from, beat, countIn, region, soon) {
     return Array.from({ length: laps }, (_, k) => inside.map((n) => ({ ...n, start: n.start + k * (b - a) }))).flat();
   };
   const line = timeline(items);
-  const force = shape(line, bars);
-  const lead = { id: 'lead', lead: true, sound: 'sax', notes: cut(line.map((n, i) => ({ ...n, loud: force[i] / 0.6 }))) };
-  const voices = [lead, ...voicesNow().filter((v) => v.id !== song().part).map((v) => ({ ...v, notes: cut(v.notes) }))];
+  const force = shape(line, written.bars);
+  const lead = { id: 'lead', lead: true, sound: 'sax', notes: cut(line.map((n, i) => ({ ...span(n), loud: force[i] / 0.6 }))) };
+  const voices = [lead, ...voicesNow().filter((v) => v.id !== song().part).map((v) => ({ ...v, notes: cut(song().tempos ? v.notes.map(span) : v.notes) }))];
   const active = activeVoices();
   // pula o silêncio do começo, mas só até o compasso em que alguém entra
   let begin = starts[from] ?? 0;
-  const first = Math.min(...voices.filter((v) => active.includes(v.id)).map((v) => v.notes.find((n) => n.start >= begin - 1e-6)?.start ?? Infinity));
+  const first = Math.min(...voices.filter((v) => active.includes(v.id) || (take && v.lead)).map((v) => v.notes.find((n) => n.start >= begin - 1e-6)?.start ?? Infinity));
   const entry = bars.findLast((b) => b.start <= first + 1e-6);
   if (!region && Number.isFinite(first) && entry.start > begin) begin = entry.start;
   const bar = bars.findLast((b) => b.start <= begin + 1e-6);
   const count = [];
+  // voz à parte: tocando no tempo ela se ouve mesmo sem metrônomo
   if (countIn) for (let t = bar.full; t > 1e-6; t -= bar.beat) count.push({ start: begin - t, strong: t === bar.full });
   const lost = countIn ? bar.full : 0;
   const { ctx } = studio();
   const when = ctx.currentTime + soon;
   setActive(active);
-  startBand([...voices, { id: 'click', sound: 'click', notes: [...count, ...cut(clicks).filter((c) => c.start >= begin - 1e-6)] }], {
+  startBand([...voices, { id: 'count', sound: 'click', notes: count }, { id: 'click', sound: 'click', notes: cut(clicks).filter((c) => c.start >= begin - 1e-6) }], {
     from: begin - lost, beat: beat / 1000, when, transposition: prefs.pitch === 'alto' ? 0 : -ALTO_TRANSPOSITION,
   });
   const heard = ctx.outputLatency || 0;     // fone sem fio atrasa: a tela espera o som
   return {
-    first: Math.max(0, starts.findIndex((s, i) => s + items[i].beats > begin + 1e-6)),
+    first: Math.max(0, starts.findIndex((s, i) => s + lengths[i] > begin + 1e-6)),
     // milissegundos até este tempo da música soar
     until: (at) => (when + heard + (at - begin + lost) * beat / 1000 - ctx.currentTime) * 1000,
+    // milissegundos da música que já soaram
+    elapsed(now = performance.now()) {
+      let at = ctx.currentTime - heard + (now - performance.now()) / 1000;
+      const stamp = ctx.getOutputTimestamp?.();       // mais exato, onde existe
+      if (stamp?.contextTime > 0) {
+        const fine = stamp.contextTime + (now - stamp.performanceTime) / 1000;
+        if (Math.abs(fine - at) < 0.25) at = fine;
+      }
+      return (at - when) * 1000 - lost * beat;
+    },
+    begin,
+    beat,
+    beats: count.map((c, k) => ({ left: begin - c.start, number: k + 1 })),
     starts,
+    lengths,
     lap: b - a,
     total: region ? laps * (b - a) : Infinity,
   };
@@ -629,8 +668,8 @@ const LONG = 3000;            // tempos agendados de um trecho em laço, antes d
 // Mudou alguma voz: vale na hora, sem parar a música.
 async function bandChanged() {
   bandLabels();
-  if (!listening || mode !== 'songs') return;
-  if (!isPlaying()) { if (needsBand()) relisten(); return; }
+  if ((!listening && !take) || mode !== 'songs') return;
+  if (!isPlaying()) { if (listening && needsBand()) relisten(); return; }
   setActive(activeVoices());
   if (!await loadVoices()) $('band-status').textContent = NO_SOUND;
 }
@@ -659,6 +698,7 @@ const relisten = () => listen(song().items, { from: Math.max(0, score.current), 
 // Toca uma lista de notas sozinho, mexendo o sax e as mãos.
 async function listen(items, { from = 0, beat, countIn = true, note: news = '', soon = 0.15 }) {
   stopAll();
+  $('take').hidden = true;
   const mine = job;
   listening = true;
   controls();
@@ -679,6 +719,7 @@ async function listen(items, { from = 0, beat, countIn = true, note: news = '', 
   const line = timeline(items);
   const force = shape(line, mode === 'songs' ? pulse(song()).bars : []);
   const forces = items.filter((item) => item.pitch && !item.tied);
+  const { lengths } = timing(items);
   let time = performance.now() + 60;
   const next = (i) => {
     if (i !== region?.to) return i + 1;
@@ -692,7 +733,7 @@ async function listen(items, { from = 0, beat, countIn = true, note: news = '', 
     await pause(time - performance.now());
     if (mine !== job) return;
     const item = items[i];
-    const length = item.beats * beat;
+    const length = lengths[i] * beat;
     const again = i === region?.from;
     if (item.tied && !again) { time += length; continue; }
     if (item.pitch) {
@@ -721,37 +762,226 @@ function endListening() {
 }
 
 // A banda toca no relógio do áudio; a tela vai atrás dele e pula o que já passou.
-async function followBand(items, { first, until, starts, lap, total, region, mine }) {
+// Diz se chegou ao fim sem ninguém interromper.
+async function follow(items, { first, until, starts, lengths, lap, total, region, mine }, { onNote, onLap = () => {} }) {
   let past = 0;               // tempos das voltas já dadas
   const next = (i) => {
     if (i !== region?.to) return i + 1;
     past += lap;
     return region.from;
   };
+  let laps = 0;
   for (let i = first; i < items.length && past < total; i = next(i)) {
     await pause(until(past + starts[i]));
-    if (mine !== job) return;
+    if (mine !== job) return false;
+    if (past > laps * lap) onLap(++laps);
     const item = items[i];
-    if ((item.tied && i !== region?.from) || until(past + starts[i] + item.beats) < 0) continue;
-    if (item.pitch) {
+    if ((item.tied && i !== region?.from) || until(past + starts[i] + lengths[i]) < 0) continue;
+    if (item.pitch) onNote(item, i);
+    else if (i === first || items[i - 1]?.pitch) sayRest(items, i);
+  }
+  await pause(until(region ? starts[region.from] + total : starts.at(-1) + lengths.at(-1)) + (region ? 0 : 250));
+  return mine === job;
+}
+
+async function followBand(items, clock) {
+  const { region } = clock;
+  const done = await follow(items, clock, {
+    onNote(item, i) {
       const note = noteFor(item.pitch);
       if (!items[i - 1]?.pitch && i !== region?.from) say();
       shown = new Set(note.keys);
       showNote(note, null, item.pitch);
       setCurrent(i);
       draw();
-    } else if (i === first || items[i - 1]?.pitch) sayRest(items, i);
+    },
+  });
+  if (!done) return;
+  if (!region) { endListening(); return; }
+  const news = speedUp();
+  listen(items, { from: region.from, beat: songBeat(), countIn: false, note: news, soon: 0.04 });
+}
+
+// ---------------------------------------------------------------- tocar no tempo
+// As notas da pessoa, em milissegundos da música, com a duração das ligadas somada.
+function toPlay(items, { starts, lengths, begin, region, beat, lap }, turn = 0) {
+  const out = [];
+  const end = region ? starts[region.to] + lengths[region.to] : Infinity;
+  items.forEach((item, i) => {
+    if (starts[i] < begin - 1e-6 || starts[i] >= end - 1e-6) return;
+    const start = (starts[i] - begin + turn * (region ? lap : 0)) * beat;
+    const stop = start + lengths[i] * beat;
+    if (item.tied && out.length) out.at(-1).end = stop;
+    else if (item.pitch) out.push({ i, bar: item.bar, start, end: stop, midi: noteFor(item.pitch).midi, lap: turn });
+  });
+  return out;
+}
+
+// Como saiu cada nota, para a partitura redesenhada não perder as cores.
+const judged = { song: null, kinds: new Map() };
+function verdict(i, kind) {
+  if (kind) judged.kinds.set(i, kind); else judged.kinds.delete(i);
+  score.judge(i, kind);
+}
+function clearVerdicts(id = null) {
+  judged.song = id;
+  judged.kinds.clear();
+  $('take').hidden = true;
+}
+
+const takeTime = (now) => take.clock.elapsed(now);
+
+async function perform({ from = Math.max(0, score.current), countIn = true, soon = 0.2, news = '' } = {}) {
+  if (!playable()) return;
+  setEditing(false);
+  const { items } = song();
+  const region = loopItems();
+  if (region && (from < region.from || from > region.to)) from = region.from;
+  stopAll();
+  release();
+  if (region && !items.slice(region.from, region.to + 1).some((item) => item.pitch && !item.tied)) { say('Nesta parte, o trecho marcado só tem pausa.'); return; }
+  clearVerdicts(song().id);
+  renderScore();
+  const mine = job;
+  const beat = songBeat();
+  const judge = new Judge({ onMark: (n) => { if (take && n.lap === take.lap) verdict(n.i, n.kind); } });
+  take = { judge, clock: null, note: null, lap: 0, tempo: prefs.tempo, whole: !region && !items.slice(0, from).some((item) => item.pitch), timer: 0 };
+  controls();
+  keepAwake(true);
+  say(news || 'Preparando…');
+  const [loaded] = await Promise.all([loadVoices(), unlockAudio()]);
+  if (mine !== job) return;
+  const clock = { ...openBand(items, from, beat, countIn, region, soon), region, mine };
+  take.clock = clock;
+  judge.add(toPlay(items, clock));
+  if (region && clock.total > clock.lap) judge.add(toPlay(items, clock, 1));
+  take.timer = setInterval(() => judge.advance(takeTime() - 60), 40);     // o microfone conta com um atraso
+  if (!news) {
+    say(!loaded ? NO_SOUND : ear && others().length ? 'Use fone: sem ele o microfone ouve a banda junto.'
+      : ear ? 'Entre depois da contagem.' : 'Toque nas teclas do computador, ou ligue Ouvir meu sax para usar o seu.', loaded ? '' : 'bad');
   }
+  if (countIn) countDown(clock, mine);
+  const late = 130 + (ear ? Math.max(0, prefs.micDelay) : 0);
+  const done = await follow(items, clock, {
+    onNote(item, i) {
+      const note = noteFor(item.pitch);
+      take.note = note;
+      shown = ear ? new Set(prefs.guide ? note.keys : []) : null;
+      showNote(note, null, item.pitch);
+      setCurrent(i);
+      draw();
+    },
+    async onLap(turn) {
+      await pause(late);                  // a última nota ainda está chegando pelo microfone
+      if (mine !== job) return;
+      judge.advance(takeTime());
+      const { on, total } = judge.results(turn - 1);
+      say(`Volta ${turn}: ${on} de ${total} no tempo.`, on === total ? 'good' : '');
+      take.lap = turn;
+      for (const n of judge.notes) if (n.lap === turn - 1) verdict(n.i, null);
+      for (const n of judge.notes) if (n.lap === turn && n.kind) verdict(n.i, n.kind);
+      judge.add(toPlay(items, clock, turn + 1));
+    },
+  });
+  if (!done) return;
   if (region) {
-    await pause(until(starts[region.from] + total));
-    if (mine !== job) return;
-    const news = speedUp();
-    listen(items, { from: region.from, beat: songBeat(), countIn: false, note: news, soon: 0.04 });
+    // acelerando: só sobe quando a volta saiu bem
+    judge.advance(Infinity);
+    const { on, total, share } = judge.results();
+    const faster = share >= 0.8 ? speedUp() : '';
+    perform({ from: region.from, countIn: false, soon: 0.04, news: `${on} de ${total} no tempo. ${faster || 'De novo, no mesmo andamento.'}` });
     return;
   }
-  await pause(until(starts.at(-1) + items.at(-1).beats) + 250);
-  if (mine === job) endListening();
+  await pause(late);
+  if (mine === job) finishTake();
 }
+
+async function countDown({ until, begin, beats }, mine) {
+  for (const { left, number } of beats) {
+    await pause(until(begin - left));
+    if (mine !== job) return;
+    title(String(number));
+  }
+}
+
+// O que a pessoa tocou. at: hora em que o som começou, no relógio da página.
+function played(midi, at) {
+  if (take?.clock) take.judge.play(midi, takeTime(at));
+}
+
+function finishTake() {
+  if (!take) return;
+  const { judge, whole, tempo: speed, clock } = take;
+  judge.advance(clock ? takeTime() : 0);
+  const result = judge.results();
+  const complete = judge.next >= judge.notes.length;
+  stopAll();
+  release();
+  showNote(null);
+  say();
+  draw();
+  if (result.total < 4) return;
+  showTake(result, { speed, complete: complete && whole });
+}
+
+const VERDICT_NAMES = {
+  on: ['no tempo', 'no tempo'], early: ['adiantada', 'adiantadas'], behind: ['atrasada', 'atrasadas'],
+  joined: ['repetida sem atacar', 'repetidas sem atacar'], wrong: ['errada', 'erradas'], missed: ['não saiu', 'não saíram'],
+};
+function showTake(result, { speed, complete }) {
+  const { total, on, share, offsets, octave, worst } = result;
+  const delay = ear ? result.delay : 0;
+  const s = song();
+  const percent = Math.round(share * 100);
+  const best = bests[s.id];
+  const record = complete && (!best || percent * speed > best.percent * best.speed);
+  $('take-title').textContent = `${on} de ${total} no tempo`;
+  $('take-about').textContent = !complete ? `Um pedaço, a ${speed}% do andamento.`
+    : record ? `${best ? `Seu melhor até agora: antes era ${best.percent}% a ${best.speed}% do andamento.` : `${percent}% das notas, a ${speed}% do andamento.`}`
+      : `A ${speed}% do andamento. Seu melhor: ${best.percent}% das notas a ${best.speed}%.`;
+  if (record) { bests[s.id] = { percent, speed }; save('sax-trainer.takes.v1', bests); }
+  $('take-kinds').replaceChildren(...KINDS.filter((kind) => result[kind] || kind === 'on').map((kind) => {
+    const row = document.createElement('li');
+    row.className = kind;
+    const sign = document.createElement('b');
+    sign.textContent = VERDICTS[kind];
+    row.append(sign, `${result[kind]} ${VERDICT_NAMES[kind][result[kind] === 1 ? 0 : 1]}`);
+    return row;
+  }));
+  const x = (ms) => 170 + Math.max(-1, Math.min(1, ms / 250)) * 160;
+  $('take-spread').hidden = !offsets.length;
+  $('take-spread').firstElementChild.innerHTML = `<rect class="zone" x="${x(-90)}" width="${x(90) - x(-90)}" height="58"/><path class="middle" d="M170 0V58"/>${
+    offsets.map((ms, k) => `<circle cx="${x(ms).toFixed(1)}" cy="${(12 + ((k * 13) % 35)).toFixed(0)}" r="4"/>`).join('')}`;
+  $('take-advice').textContent = delay ? `Quase tudo saiu uns ${Math.abs(delay)} ms ${delay > 0 ? 'atrasado' : 'adiantado'}, sempre igual. Se você sentiu que tocou certo, é o atraso do aparelho.`
+    : octave > 1 ? `${octave} notas saíram na oitava errada: confira o polegar na chave de oitava.`
+      : result.early > 2 * result.behind && result.early > 2 ? 'Você está correndo. Escute a batida antes de cada nota.'
+        : result.behind > 2 * result.early && result.behind > 2 ? 'Você está chegando depois. Prepare os dedos da próxima nota antes, ou baixe o andamento.'
+          : share === 1 ? 'Tudo no tempo. Suba o andamento.' : '';
+  $('take-delay').hidden = !delay;
+  $('take-delay').textContent = `Descontar ${Math.abs(delay)} ms daqui para a frente`;
+  $('take-delay').onclick = () => { micDelay(prefs.micDelay + delay); $('take-delay').hidden = true; $('take-advice').textContent = 'Descontado. Toque de novo para conferir.'; };
+  $('take-train').hidden = !worst || share > 0.95;
+  if (worst) {
+    const [a, b] = [barNumber(worst.from), barNumber(worst.to)];
+    $('take-train').textContent = a === b ? `Treinar o compasso ${a}` : `Treinar compassos ${a} e ${b}`;
+    $('take-train').title = 'Repete só este trecho, mais devagar';
+    $('take-train').onclick = () => {
+      setPref('tempo', Math.max(50, prefs.tempo - 15));
+      tempo();
+      setLoop({ song: song().id, from: worst.from, to: worst.to });
+      perform({ from: loopItems().from });
+    };
+  }
+  $('take').hidden = false;
+}
+
+function micDelay(ms) {
+  setPref('micDelay', Math.max(-100, Math.min(400, Math.round(ms) || 0)));
+  $('mic-delay').value = prefs.micDelay;
+}
+$('mic-delay').addEventListener('change', (event) => micDelay(Number(event.target.value)));
+$('take-close').addEventListener('click', () => { $('take').hidden = true; });
+$('take-again').addEventListener('click', () => perform({ from: loopItems()?.from ?? 0 }));
 
 // ---------------------------------------------------------------- repetir um trecho
 // Primeira e última nota dos compassos em laço, na lista da parte que está na tela.
@@ -811,6 +1041,7 @@ $('bar-loop').addEventListener('click', () => {
 function start(kind) {
   if (kind === 'song' && !playable()) return;
   setEditing(false);
+  clearVerdicts();
   const region = kind === 'song' ? loopItems() : null;
   let from = kind === 'song' ? Math.max(0, score.current) : 0;
   if (region && (from < region.from || from > region.to)) from = region.from;
@@ -933,10 +1164,11 @@ function showTuning(cents, midi = null) {
   $('tuner-text').textContent = Math.abs(off) <= 8 ? 'Afinada' : `${Math.abs(off)} cents ${off > 0 ? 'alta' : 'baixa'}${beside ? `, perto de ${name(beside.pitch)}` : ''}`;
 }
 
-function heard({ type, midi, cents, exact, steady, level: volume, clipped }) {
+function heard({ type, midi, cents, exact, steady, at, level: volume, clipped }) {
   if (!ear) return;
   if (type === 'level') {
     // vem antes das notas de cada escuta
+    if (take?.clock) { const midi = take.judge.expected(takeTime() - prefs.micDelay); ear.tracker.expected = midi == null ? null : midi + ALTO_TRANSPOSITION; showLevel(volume, clipped); return; }
     const wanted = measuring ? noteFor(TO_MEASURE[measuring.i]) : run && !run.locked ? run.note : null;
     ear.tracker.expected = wanted ? wanted.midi + ALTO_TRANSPOSITION : null;
     showLevel(volume, clipped);
@@ -946,6 +1178,13 @@ function heard({ type, midi, cents, exact, steady, level: volume, clipped }) {
   if (mode === 'tuner') { tunerPage.hear(isSounding() ? { type: 'off' } : { type, exact }); return; }
   // o que sai da caixa de som não é o sax da pessoa
   if (listening || isSounding()) { ear.note = null; showTuning(null); return; }
+  if (take) {
+    const late = ear.latency + prefs.micDelay;
+    if (type === 'off') { showTuning(null); if (take.clock) take.judge.stop(takeTime(performance.now() - 90 - late)); }
+    else if (at != null) played(midi - ALTO_TRANSPOSITION, at - late);
+    if (cents != null) showTuning(cents, midi - ALTO_TRANSPOSITION);
+    return;
+  }
   if (type === 'off') { ear.note = null; showTuning(null); if (measuring) { measuring.holder.rest(); $('measure-hold').value = 0; } return; }
   if (measuring) { if (exact != null) measure(exact, steady); return; }
   if (cents != null) showTuning(cents, midi - ALTO_TRANSPOSITION);
@@ -1237,6 +1476,7 @@ function press(key) {
 // Espera um instante: os dedos nunca chegam nem saem todos juntos.
 function changed() {
   clearTimeout(settle);
+  touchedAt = performance.now();
   settle = setTimeout(evaluate, 45);
   draw();
 }
@@ -1244,6 +1484,15 @@ function changed() {
 function evaluate(attack = false) {
   const keys = playerKeys();
   const found = identify(keys);
+  if (take) {
+    const at = attack ? performance.now() : touchedAt;
+    // o Dó♯ do meio é com tudo solto: só conta se for a vez dele
+    if (found && (keys.size || attack || (take.clock && take.judge.expected(takeTime(at)) === found.note.midi))) {
+      noteOn(found.note.midi, { tongue: attack });
+      played(found.note.midi, at);
+    } else { noteOff(); if (take.clock) take.judge.stop(takeTime(at)); }
+    return;
+  }
   if (run) {
     if (run.locked) return;
     const match = found?.note === run.note;
@@ -1292,6 +1541,7 @@ function stopAll() {
   keepAwake(false);
   if (listening || working) { listening = working = false; shown = null; }
   if (run) { run = null; renderScore(); }
+  if (take) { clearInterval(take.timer); take = null; }
   stopMeasuring();
   controls();
 }
@@ -1306,7 +1556,8 @@ window.addEventListener('keydown', (event) => {
     if (panel.open) panel.toggle(panel.opener, false);
     else if (settingsOpen) openSettings(false);
     else if (mode === 'mechanisms') closeMechanism();
-    else if (run || listening || marking || !$('measure').hidden) quit();
+    else if (!$('take').hidden && !take) $('take').hidden = true;
+    else if (run || listening || take || marking || !$('measure').hidden) quit();
     else if (expanded) expand(false);
     return;
   }
@@ -1326,7 +1577,7 @@ window.addEventListener('keydown', (event) => {
     return;
   }
   if (event.code === 'ArrowRight' || event.code === 'ArrowLeft') {
-    if (run || event.target.matches?.('input')) return;
+    if (run || take || event.target.matches?.('input')) return;
     if (mode === 'mechanisms') { event.preventDefault(); stepMechanism(event.code === 'ArrowRight' ? 1 : -1); return; }
     const list = mode === 'explore' ? NOTES : mode === 'songs' && !isSheet() ? song().items : [];
     const step = event.code === 'ArrowRight' ? 1 : -1;
@@ -1384,6 +1635,7 @@ function redraw() {
   renderScore();
   if (page && score.page) el.scrollTop = scrollTop;      // redesenhar não tira a pessoa do lugar
   run?.marks.forEach((kind, i) => score.mark(i, kind));
+  if (mode === 'songs' && judged.song === song().id) judged.kinds.forEach((kind, i) => score.judge(i, kind));
   score.setCurrent(current);
 }
 
@@ -1414,6 +1666,7 @@ function setPeek(on) {
 }
 
 function quit() {
+  if (take) { finishTake(); return; }
   marking = null;
   loopLabel();
   stopAll();
@@ -1424,7 +1677,8 @@ function quit() {
 }
 
 function controls() {
-  $('bar-play').textContent = run ? 'Parar' : 'Tocar';
+  $('bar-play').textContent = run || take ? 'Parar' : 'Tocar';
+  $('song-play').textContent = take ? 'Parar' : 'Tocar';
   $('bar-listen').textContent = listening ? 'Parar' : 'Ouvir';
   app.classList.toggle('running', !!run);
   $('run').hidden = !run;
@@ -1440,6 +1694,7 @@ function setMode(next) {
   mechanisms.close();
   stopAll();
   release();
+  $('take').hidden = true;
   if (mode === 'tuner') closeTuner();
   mode = next;
   if (next === 'tuner') openTuner();
@@ -1496,7 +1751,7 @@ function renderSongs() {
       label.textContent = s.title;
       range.textContent = s.kind === 'sheet' && !s.items.length ? `${s.pages} ${s.pages === 1 ? 'página' : 'páginas'}` : `${s.range} notas`;
       button.append(label, range);
-      button.title = s.kind === 'sheet' ? 'Partitura original' : `${s.by[0].toUpperCase()}${s.by.slice(1)}, ${s.meter}`;
+      button.title = s.kind === 'sheet' ? 'Partitura original' : `${s.by[0].toUpperCase()}${s.by.slice(1)}, ${s.meter}${s.from ? `. Edição: ${s.from}` : ''}`;
       button.setAttribute('aria-pressed', String(s.id === song().id));
       button.addEventListener('click', () => { setPref('song', s.id); renderSongs(); setMode('songs'); });
       return button;
@@ -1793,11 +2048,12 @@ function showOriginal(on) {
   setCurrent(current);
 }
 for (const id of ['song-original', 'bar-original']) $(id).addEventListener('click', () => showOriginal(!prefs.original));
-$('song-play').addEventListener('click', () => start('song'));
+const playSong = () => { if (run || take) quit(); else if (prefs.inTime) perform(); else start('song'); };
+$('song-play').addEventListener('click', playSong);
 $('score-expand').addEventListener('click', () => expand(true));
 $('bar-close').addEventListener('click', () => expand(false));
 $('bar-peek').addEventListener('click', () => setPeek(!peek));
-$('bar-play').addEventListener('click', () => { if (run) quit(); else start('song'); });
+$('bar-play').addEventListener('click', playSong);
 $('bar-listen').addEventListener('click', () => $('song-listen').click());
 let drawnWidth = 0;
 new ResizeObserver(() => {
@@ -1826,6 +2082,15 @@ const bindCheck = (id, pref, after = () => {}) => {
 };
 bindCheck('hide-names', 'hideNames');
 bindCheck('guide', 'guide');
+const inTime = () => { $('in-time').checked = prefs.inTime; $('bar-time').setAttribute('aria-pressed', String(prefs.inTime)); };
+bindCheck('in-time', 'inTime', inTime);
+$('bar-time').addEventListener('click', () => {
+  setPref('inTime', !prefs.inTime);
+  inTime();
+  if (!run && !take && !listening) say(prefs.inTime ? 'Tocar agora anda sozinho, com contagem, e marca o que saiu no tempo.' : 'Tocar agora espera você em cada nota.');
+});
+inTime();
+$('mic-delay').value = prefs.micDelay;
 bindCheck('metronome', 'metronome', () => bandChanged());
 bindCheck('latch', 'latch', () => { release(); draw(); });
 
@@ -1833,7 +2098,7 @@ const TEMPO = ['tempo', 'bar-tempo'];
 const tempo = () => { for (const id of TEMPO) { $(id).value = prefs.tempo; $(`${id}-value`).textContent = `${prefs.tempo}%`; } };
 for (const id of TEMPO) $(id).addEventListener('input', (event) => { setPref('tempo', Number(event.target.value)); tempo(); });
 // mudou o andamento no meio: segue dali no novo
-for (const id of TEMPO) $(id).addEventListener('change', () => { if (listening && mode === 'songs') relisten(); });
+for (const id of TEMPO) $(id).addEventListener('change', () => { if (listening && mode === 'songs') relisten(); else if (take) perform(); });
 tempo();
 
 // ---------------------------------------------------------------- vista e ajustes

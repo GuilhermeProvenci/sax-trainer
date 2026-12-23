@@ -4,6 +4,7 @@ const LOWEST = 120;            // Hz: um pouco abaixo do Si♭ grave do alto (13
 const HIGHEST = 1000;          // e acima do Fá♯ agudo (880)
 const WINDOW = 2048;
 const EVERY = 23;              // ms entre duas escutas
+const HEARING = 36;            // ms entre a nota começar e a escuta notar: medido com sax gravado
 
 // Altura de um pedaço de som, pelo método de McLeod: compara a onda com ela mesma
 // atrasada e fica com o primeiro atraso que quase a repete. Não se engana de oitava
@@ -57,6 +58,7 @@ export function hear(input, inputRate) {
 // Eventos: { type: 'note', midi, cents, exact, steady } (uma vez ao firmar e de novo ao
 // completar `steady` ms), { type: 'tune', midi, cents, exact }, { type: 'attack', midi }
 // quando a mesma nota é atacada outra vez, e { type: 'off' }.
+// 'note' e 'attack' trazem `at`, a hora em que o som começou de verdade.
 // `cents` é sempre a distância até a nota afinada; `exact`, a altura que soou.
 export class NoteTracker {
   constructor({ firm = 45, steady = 170 } = {}) {
@@ -120,7 +122,7 @@ export class NoteTracker {
       this.peak = level;
       this.dip = Infinity;
       this.lost = 0;
-      out.push({ type: 'note', midi, cents, exact, steady: false });
+      out.push({ type: 'note', midi, cents, exact, steady: false, at: this.maybe.since - HEARING });
       return out;
     }
     // a língua abre um vale no som: caiu bem e voltou
@@ -134,7 +136,7 @@ export class NoteTracker {
         this.told = false;
       }
       this.leaning = again === this.expected;
-      out.push({ type: 'attack', midi: again });
+      out.push({ type: 'attack', midi: again, at: time - HEARING });
       this.peak = level;
       this.dip = Infinity;
     }
@@ -167,7 +169,7 @@ export async function microphones() {
 }
 
 // Liga o microfone. onEvent recebe os eventos acima e, a cada escuta, { type: 'level',
-// level, clipped }. Devolve { tracker, close }.
+// level, clipped }. Devolve { tracker, latency: ms que o aparelho leva, close }.
 export async function openEar(onEvent, { onLost = () => {}, device = '' } = {}) {
   if (!navigator.mediaDevices?.getUserMedia) throw new Error('Este navegador não dá acesso ao microfone.');
   let stream;
@@ -214,5 +216,6 @@ export async function openEar(onEvent, { onLost = () => {}, device = '' } = {}) 
     ctx.close();
   };
   for (const track of stream.getTracks()) track.addEventListener('ended', () => { close(); onLost(); });
-  return { tracker, close };
+  const inside = stream.getAudioTracks?.()[0]?.getSettings?.().latency ?? 0.01;
+  return { tracker, latency: (inside + (ctx.baseLatency || 0)) * 1000, close };
 }

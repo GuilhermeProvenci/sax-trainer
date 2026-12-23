@@ -12,6 +12,7 @@ const check = (ok, text) => { if (!ok) { bad++; console.log('FALHA', text); } };
 for (const song of SONGS) {
   const [top, bottom] = song.meter.split('/').map(Number);
   const full = (top * 4) / bottom;
+  let now = full;             // o compasso pode mudar no meio
   const bars = [];
   song.items.forEach((item, i) => {
     check(!item.tied || song.items[i - 1].pitch === item.pitch, `${song.title}: ligadura entre notas diferentes no compasso ${item.bar + 1}`);
@@ -19,7 +20,9 @@ for (const song of SONGS) {
     check(!item.pitch || noteFor(item.pitch), `${song.title}: sem digitação para ${item.pitch}`);
   });
   bars.forEach((beats, i) => {
-    const expected = song.pickup && i === 0 ? [song.pickup] : i === bars.length - 1 ? [full, full - (song.pickup ?? 0)] : [full];
+    const change = song.changes?.[i]?.meter?.split('/').map(Number);
+    if (change) now = (change[0] * 4) / change[1];
+    const expected = song.pickup && i === 0 ? [song.pickup] : i === bars.length - 1 ? [full, full - (song.pickup ?? 0)] : [now];
     check(expected.some((e) => Math.abs(e - beats) < 1e-6), `${song.title}: compasso ${i + 1} tem ${beats} tempos`);
   });
 }

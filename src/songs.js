@@ -1,3 +1,5 @@
+import { HARD_SONGS } from './hard-songs.js';
+
 // Melodias em domínio público, escritas para sax alto, e um estudo original.
 // Cada nota é altura + duração: w=4 h=2 q=1 e=½ s=¼ t=⅛ de semínima, r = pausa,
 // "." = pontuada, "3" = em quiáltera de três, "~" = ligada à seguinte.
@@ -143,4 +145,23 @@ export function parseScore(score) {
 
 export const finish = (song) => ({ ...song, range: new Set(song.items.flatMap((i) => i.pitch ?? [])).size });
 
-export const SONGS = SOURCES.map((song) => finish({ key: 0, ...song, items: parseScore(song.score) }));
+// Acompanhamento compacto: 'espera,duração,altura' de cada nota, em 1/24 de semínima.
+function unpack(text) {
+  let at = 0;
+  return text.split(' ').map((note) => {
+    const [wait, length, midi] = note.split(',').map(Number);
+    at += wait;
+    return { start: at / 24, beats: length / 24, midi };
+  });
+}
+const withBacking = ({ backing, ...song }) => (backing ? {
+  ...song,
+  part: 'solo',
+  voices: [
+    { id: 'solo', name: 'Sax alto', group: 'Solo', sound: 'sax', notes: [] },
+    { id: 'piano', name: backing.name, group: 'Acompanhamento', sound: 'piano', notes: unpack(backing.notes) },
+  ],
+} : song);
+
+export const SONGS = [...SOURCES, ...HARD_SONGS.map((song) => ({ hard: true, ...withBacking(song) }))]
+  .map((song) => finish({ key: 0, ...song, items: parseScore(song.score) }));

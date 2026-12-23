@@ -2,7 +2,7 @@
 // alto, linha do tempo das vozes, batidas do metrônomo e, se existir, a pasta
 // minhas-partituras inteira (todas as partes com o mesmo tamanho e com digitação).
 import fs from 'node:fs';
-import { roadmap, arrange, ensemble, transpose, forAlto, timeline, pulse } from '../src/arrangement.js';
+import { roadmap, arrange, ensemble, transpose, forAlto, timeline, pulse, tempoMap } from '../src/arrangement.js';
 import { noteFor } from '../src/practice.js';
 import { pitchToMidi } from '../src/notes.js';
 import { SONGS } from '../src/songs.js';
@@ -66,6 +66,17 @@ if (fs.existsSync(new URL('lista.json', FOLDER))) {
       check(part.files.every((f) => fs.existsSync(new URL(f, FOLDER))), `${title}, ${part.name}: falta página`);
     }
     check(sizes.size <= 1, `${title}: partes de tamanhos diferentes`);
+  }
+}
+// andamento que muda no meio: 2 tempos a 60, 2 a 120, contados em semínimas de 120
+{
+  const warp = tempoMap({ bpm: 120, tempos: [[0, 60], [2, 120]] });
+  check([[0, 0], [1, 2], [2, 4], [4, 6]].every(([at, clock]) => Math.abs(warp(at) - clock) < 1e-9), 'relógio errado na mudança de andamento');
+  check(tempoMap({ bpm: 90 })(3) === 3, 'sem mudança o relógio é o escrito');
+  for (const song of SONGS.filter((s) => s.tempos)) {
+    const clock = tempoMap(song);
+    const total = song.items.reduce((sum, i) => sum + i.beats, 0);
+    for (let at = 0.25; at <= total; at += 0.25) check(clock(at) > clock(at - 0.25), `${song.title}: relógio parado em ${at}`);
   }
 }
 console.log(`arranjo: ${parts} partes da pasta, ${bad} falha(s)`);

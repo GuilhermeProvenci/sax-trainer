@@ -98,6 +98,23 @@ export function forAlto(song, shift) {
 }
 const pick = ({ items, moved, octave }) => ({ ...finish({ items }), moved, octave });
 
+// Andamento que muda no meio da música. song.tempos: [[tempo da música, semínimas por
+// minuto], …]. Devolve uma função que leva um tempo da música ao tempo do relógio, em
+// semínimas do andamento principal (song.bpm); sem mudanças, um é igual ao outro.
+export function tempoMap({ bpm, tempos }) {
+  if (!tempos?.length) return (at) => at;
+  let clock = 0;
+  const parts = tempos.map(([start, speed], i) => {
+    const part = { start, clock, rate: bpm / speed };
+    clock += ((tempos[i + 1]?.[0] ?? start) - start) * part.rate;
+    return part;
+  });
+  return (at) => {
+    const part = parts.findLast((p) => p.start <= at + 1e-9) ?? parts[0];
+    return part.clock + (at - part.start) * part.rate;
+  };
+}
+
 // O que uma voz toca: [{ start, beats, midi }], em tempos (semínimas), na altura que soa.
 export function timeline(items, shift = ALTO_TRANSPOSITION) {
   const out = [];

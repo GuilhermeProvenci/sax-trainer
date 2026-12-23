@@ -313,6 +313,8 @@ export function melodyMarkup(items, { style, meter = null, key = 0, changes = nu
   return { width, height: systems.length * SYSTEM, svg: body };
 }
 
+export const VERDICTS = { on: '', early: '‹', behind: '›', joined: '=', wrong: '×', missed: '–' };
+
 export class Score {
   constructor(el, onPick) {
     this.el = el;
@@ -370,4 +372,22 @@ export class Score {
   }
 
   mark(i, kind) { this.note(i)?.classList.add(kind); }
+
+  // Tocando no tempo: a cor e um sinal em cima da nota. kind null apaga.
+  judge(i, kind) {
+    const note = this.note(i);
+    if (!note) return;
+    note.classList.remove(...Object.keys(VERDICTS).map((k) => `j-${k}`));
+    note.querySelector('.verdict')?.remove();
+    if (!kind) return;
+    note.classList.add(`j-${kind}`);
+    const box = note.querySelector('.column');
+    if (!VERDICTS[kind] || !box) return;
+    const sign = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    sign.setAttribute('class', 'verdict');
+    sign.setAttribute('x', Number(box.getAttribute('x')) + Number(box.getAttribute('width')) / 2);
+    sign.setAttribute('y', Number(box.getAttribute('y')) + 12);
+    sign.textContent = VERDICTS[kind];
+    note.append(sign);
+  }
 }

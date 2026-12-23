@@ -109,6 +109,7 @@
         <label class="range"><span>Andamento <output id="tempo-value"></output></span><input type="range" id="tempo" min="50" max="130" step="5"></label>
         <label class="number" id="song-bpm-row" hidden><span>Semínimas por minuto</span><input type="number" id="song-bpm" min="30" max="300" step="1" inputmode="numeric"></label>
         <label class="check"><input type="checkbox" id="guide"> Mostrar as teclas da próxima nota</label>
+        <label class="check" title="A música anda sozinha e o site marca na partitura o que saiu no tempo"><input type="checkbox" id="in-time"> Tocar no tempo da música</label>
         <label class="check"><input type="checkbox" id="metronome"> Metrônomo ao ouvir</label>
         <div class="pair">
           <button id="song-play" class="primary">Tocar</button>
@@ -208,6 +209,7 @@
     </div>
     <label class="select" id="bar-part-row" hidden><span>Parte</span><select id="bar-part"></select></label>
     <label class="range"><span>Andamento <output id="bar-tempo-value"></output></span><input type="range" id="bar-tempo" min="50" max="130" step="5"></label>
+    <button id="bar-time" aria-pressed="false" title="A música anda sozinha e o site marca na partitura o que saiu no tempo">No tempo</button>
     <button id="bar-play" class="primary">Tocar</button>
     <button id="bar-listen">Ouvir</button>
     <button id="bar-band" aria-expanded="false" aria-controls="band" hidden>Ouvir junto</button>
@@ -220,6 +222,22 @@
     <button id="bar-close" title="Voltar à tela normal (Esc)">Fechar</button>
   </div>
   <div id="score"></div>
+
+  <section id="take" aria-labelledby="take-title" hidden>
+    <header><h2 id="take-title"></h2><button id="take-close" title="Fechar (Esc)">Fechar</button></header>
+    <p id="take-about"></p>
+    <ul id="take-kinds" aria-label="Como saiu cada nota"></ul>
+    <figure id="take-spread">
+      <svg viewBox="0 0 340 58" aria-hidden="true"></svg>
+      <figcaption><span>Adiantada</span><span>No tempo</span><span>Atrasada</span></figcaption>
+    </figure>
+    <p id="take-advice"></p>
+    <button id="take-delay" hidden></button>
+    <div class="pair">
+      <button id="take-train" hidden></button>
+      <button id="take-again" class="primary">Tocar de novo</button>
+    </div>
+  </section>
 
   <section id="band" role="dialog" aria-labelledby="band-title" hidden>
     <div class="band-head">
@@ -267,6 +285,8 @@
       <div id="mic-level" role="img" aria-label="Volume que chega do microfone"><i></i></div>
       <p id="mic-state" class="small" role="status"></p>
       <button id="mic-test">Testar o microfone</button>
+      <label class="number"><span>Atraso do microfone, em ms</span><input type="number" id="mic-delay" min="-100" max="400" step="5" inputmode="numeric"></label>
+      <p class="small">Só importa ao tocar no tempo: se tudo aparece atrasado mesmo você tocando certo, aumente.</p>
       <h3>Afinação do meu sax</h3>
       <p id="tuning-state" class="small"></p>
       <button id="tuning-measure" class="primary">Medir meu sax</button>
