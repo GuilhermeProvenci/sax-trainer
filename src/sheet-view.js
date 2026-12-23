@@ -1,6 +1,7 @@
 // A partitura original na tela: páginas inteiras quando expandida, linhas lado a
 // lado na faixa de baixo. Um clique diz que nota está ali.
 import { noteAt } from './sheet-reader.js';
+import { glide } from './glide.js';
 
 const STRIP = 176;             // altura da faixa, igual à das outras músicas
 
@@ -69,7 +70,7 @@ export class SheetView {
   }
 
   // Acompanha a música: marca a nota da vez e rola até ela.
-  follow(place) {
+  follow(place, playing = false) {
     if (!this.pages) return;
     this.pick = place ? { ...place, space: this.pages[place.page].read.staves[0].space } : null;
     this.mark();
@@ -79,7 +80,9 @@ export class SheetView {
     const view = this.el.getBoundingClientRect();
     const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
     if (this.el.classList.contains('page')) {
-      if (box.top < view.top + 60 || box.bottom > view.bottom - 90) this.el.scrollTo({ top: this.el.scrollTop + box.top - view.top - view.height * 0.25, behavior });
+      // tocando, desce antes de chegar ao pé da tela, um pouco de cada vez
+      const low = playing ? view.top + view.height * 0.46 : view.bottom - 90;
+      if (box.top < view.top + 60 || box.bottom > low) glide(this.el, this.el.scrollTop + box.top - view.top - view.height * 0.25, playing ? null : 450);
     } else if (box.left < view.left + 40 || box.right > view.left + view.width * 0.7) {
       this.el.scrollTo({ left: this.el.scrollLeft + box.left - view.left - view.width * 0.3, behavior });
     }

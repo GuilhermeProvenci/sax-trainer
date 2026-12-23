@@ -1,7 +1,7 @@
 // As outras vozes do "Ouvir junto". Agenda no relógio do áudio, um pouco à frente,
 // para não depender do ritmo da tela. Metais e base: gravações CC0 em assets/som/banda;
 // saxofones: as mesmas do sax principal.
-import { studio, recording, loadSamples } from './audio.js';
+import { studio, recording, ownRecording, humanize, loadSamples, SLUR, INSIDE } from './audio.js';
 
 const AHEAD = 1.6;            // segundos agendados à frente: aguenta a aba em segundo plano
 const EVERY = 200;
@@ -142,13 +142,17 @@ export function startBand(voices, { from = 0, beat, when, transposition = 0 }) {
         else {
           const { solo, vary, tail = 0.025 } = SECTION[v.kind];
           // corda repetida não soa igual duas vezes: alterna gravações vizinhas
-          const take = note.hit ? hitFor(v.kind, note.hit, v.next) : takeFor(v.kind, note.midi + transposition, vary ? v.next : solo ? 0 : v.seat);
+          const take = v.lead ? ownRecording(note.midi + transposition, 24) : note.hit ? hitFor(v.kind, note.hit, v.next) : takeFor(v.kind, note.midi + transposition, vary ? v.next : solo ? 0 : v.seat);
           if (!take) continue;
           // ninguém ataca junto ao milésimo; a bateria é a referência
           const start = Math.max(now, t + (note.hit ? 0 : v.seat * 0.004));
           const long = note.beats * beat;
+          // o sax da pessoa liga as notas vizinhas, como ao tocar sozinho
+          const joins = (a, b) => v.lead && a && b && a.midi !== b.midi && Math.abs(a.start + a.beats - b.start) < 1e-4;
+          const [before, after] = [v.notes[v.next - 1], v.notes[v.next + 1]];
+          const slurred = joins(before, note);
           // peça de bateria soa até acabar, não importa a figura escrita
-          const end = note.hit ? start + take.buffer.duration : t + long * (long > 0.5 ? 0.96 : 0.9);
+          const end = note.hit ? start + take.buffer.duration : t + long * (joins(note, after) ? 1 : long > 0.5 ? 0.96 : 0.9);
           const loud = take.gain * (note.loud ?? 1) * (note.hit === 'h' && note.start % 1 ? 0.65 : 1);
           source = ctx.createBufferSource();
           const env = ctx.createGain();
@@ -156,10 +160,14 @@ export function startBand(voices, { from = 0, beat, when, transposition = 0 }) {
           source.playbackRate.value = take.rate;
           if (source.detune) source.detune.value = v.seat && !solo ? (v.seat - 2.5) * 2.5 : 0;
           if (take.loop) { source.loop = true; [source.loopStart, source.loopEnd] = take.loop; }
-          env.gain.setValueAtTime(loud, start);
-          env.gain.setTargetAtTime(0, Math.max(start + 0.03, end), tail);
-          source.connect(env).connect(v.gain);
-          source.start(start);
+          if (slurred) {
+            env.gain.setValueAtTime(0, start);
+            env.gain.setTargetAtTime(loud, start, SLUR);
+          } else env.gain.setValueAtTime(loud, start);
+          env.gain.setTargetAtTime(0, Math.max(start + 0.03, end), joins(note, after) ? SLUR : tail);
+          const voiced = v.lead ? humanize(source, start, { force: (note.loud ?? 1) * 0.6, seconds: long, from: slurred ? note.midi - before.midi : 0 }) : source;
+          voiced.connect(env).connect(v.gain);
+          source.start(start, slurred ? INSIDE : 0);
           source.stop(Math.max(start + 0.03, end) + tail * 8);
           source.onended = () => { v.live.delete(source); env.disconnect(); };
         }

@@ -1,5 +1,6 @@
 // A pauta: a escala inteira do sax ou uma melodia, com notas clicáveis.
 import { parsePitch, noteName, staffStep } from './notes.js';
+import { glide, stopGlide } from './glide.js';
 
 // Desenhos da Noto Music (licença OFL): 250 unidades = um espaço da pauta.
 const CLEF = 'M314 -801Q300 -854 291 -906Q282 -958 282 -1012Q282 -1059 288 -1100Q295 -1142 307 -1177Q320 -1217 341 -1252Q362 -1288 386 -1311Q409 -1334 427 -1334Q451 -1334 493 -1249Q514 -1206 524 -1156Q534 -1106 534 -1049Q534 -978 515 -908Q496 -837 460 -775Q423 -713 372 -666L407 -498Q422 -500 432 -501Q442 -502 447 -502Q508 -502 556 -468Q604 -433 632 -377Q661 -321 661 -254Q661 -177 622 -116Q582 -54 503 -25Q508 -8 532 117Q538 147 541 164Q544 182 545 195Q546 208 546 225Q546 275 522 314Q497 354 456 376Q414 398 363 398Q311 398 271 378Q231 359 208 324Q185 290 185 245Q185 197 212 165Q238 133 287 133Q329 133 356 164Q382 194 382 236Q382 272 357 299Q332 326 292 326H282Q308 365 364 365Q433 365 472 320Q511 275 511 205Q511 188 507 160Q503 131 493 91Q483 51 478 25Q472 -1 470 -12Q436 -2 390 -2Q304 -2 222 -52Q142 -102 96 -184Q50 -266 50 -361Q50 -451 91 -530Q132 -609 192 -675Q253 -741 314 -801ZM341 -826Q364 -838 390 -870Q416 -903 440 -945Q464 -987 479 -1030Q494 -1072 494 -1106Q494 -1142 483 -1163Q472 -1184 445 -1184Q421 -1184 398 -1162Q376 -1140 358 -1104Q341 -1067 331 -1022Q321 -977 321 -930Q321 -898 328 -872Q334 -846 341 -826ZM495 -55Q593 -97 593 -227Q593 -270 571 -306Q549 -341 512 -362Q475 -383 429 -383ZM398 -379Q371 -373 347 -354Q323 -334 308 -306Q294 -279 294 -248Q294 -223 307 -196Q320 -170 339 -154Q352 -142 365 -136Q380 -129 380 -123Q380 -120 370 -117Q332 -126 302 -151Q271 -176 254 -212Q236 -247 236 -287Q236 -330 254 -370Q271 -410 302 -442Q334 -474 374 -490L345 -641Q229 -547 174 -456Q120 -366 120 -277Q120 -212 154 -156Q188 -100 247 -66Q306 -31 380 -31Q400 -31 420 -35Q441 -39 464 -45Z';
@@ -334,13 +335,17 @@ export class Score {
     this.el.classList.toggle('page', page);
     this.el.innerHTML = `<svg viewBox="0 0 ${width} ${height}" style="--w:${width};--h:${height}" role="group" aria-label="${label}">${svg}</svg>`;
     this.current = -1;
+    stopGlide(this.el);
+    this.line = null;
     this.el.scrollLeft = this.el.scrollTop = 0;
     this.el.querySelector('.note')?.setAttribute('tabindex', '0');
   }
 
   note(i) { return this.el.querySelector(`.note[data-i="${i}"]`); }
 
-  setCurrent(i) {
+  // follow: tocando. A cada linha nova a folha desce uma linha, devagar, e a que
+  // acabou de passar continua à vista logo acima.
+  setCurrent(i, { follow = false } = {}) {
     this.note(this.current)?.classList.remove('current');
     this.current = i;
     const note = this.note(i);
@@ -352,10 +357,11 @@ export class Score {
     const view = this.el.getBoundingClientRect();
     const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
     if (this.page) {
-      // deixa sempre a linha seguinte à vista
-      if (box.top < view.top || box.bottom + box.height > view.bottom) {
-        this.el.scrollTo({ top: this.el.scrollTop + box.top - view.top - Math.min(24, view.height * 0.05), behavior });
-      }
+      const line = this.el.scrollTop + box.top - view.top;
+      const newLine = Math.abs(line - (this.line ?? -1e9)) > 4;
+      const hidden = box.top < view.top || box.bottom > view.bottom;
+      this.line = line;
+      if (follow ? newLine : hidden) glide(this.el, line - Math.min(box.height * 1.08, view.height * 0.3), follow ? null : 450);
       return;
     }
     if (box.left < view.left + 40 || box.right > view.left + view.width * 0.7) {

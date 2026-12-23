@@ -4,7 +4,7 @@ import { createStage } from './stage.js';
 import { FingeringChart } from './fingering-chart.js';
 import { Score, scaleMarkup, melodyMarkup } from './score.js';
 import { KEYS } from './fingering.js';
-import { noteName, parsePitch, soundingPitch, ALTO_TRANSPOSITION } from './notes.js';
+import { noteName, parsePitch, soundingPitch, midiToFrequency, ALTO_TRANSPOSITION } from './notes.js';
 import { NOTES, LEVELS, noteFor, identify, isMatch, isSlip, isMastered, record, drawRound } from './practice.js';
 import { SONGS, finish as finishSong } from './songs.js';
 import { readFile, parseMusicXML } from './musicxml.js';
@@ -14,8 +14,11 @@ import { SheetView } from './sheet-view.js';
 import { INSTRUMENTS, adopt, newPart, compose, correct, voicesOf, partOf, pagesKey, findPart, undo, canUndo } from './sheet-parts.js';
 import { FIGURES, canEdit, barState, nextDoubt, edit } from './sheet-edit.js';
 import { arrange, ensemble, forAlto, timeline, pulse } from './arrangement.js';
-import { noteOn, noteOff, playNote, setInstrument, setTransposition, setVolume, unlockAudio, keepAwake, studio, isSounding } from './audio.js';
-import { openEar } from './ear.js';
+import { noteOn, noteOff, playNote, setInstrument, setTransposition, setVolume, setRoom, playTone, unlockAudio, keepAwake, studio, isSounding } from './audio.js';
+import { openEar, microphones } from './ear.js';
+import { TO_MEASURE, Holder, offsets, diagnose } from './tuning.js';
+import { shape } from './expression.js';
+import { TunerPage } from './tuner-page.js';
 import { loadBand, startBand, stopBand, setActive, setBandVolume, isPlaying } from './band.js';
 import { BandPanel } from './band-panel.js';
 import { MechanismPanel } from './mechanism-panel.js';
@@ -43,10 +46,11 @@ const save = (name, value) => { try { localStorage.setItem(name, JSON.stringify(
 
 const prefs = load('sax-trainer.settings.v1', {
   names: 'solfege', pitch: 'alto', instrument: 'recorded', volume: 70, latch: false, hands: 'on', labels: true, tempo: 80, guide: true, hideNames: false, level: 'first', song: 'ode', original: false,
-  parts: {}, band: {}, own: true, bandVolume: 70, metronome: false, faster: false, mechanismSound: true,
+  parts: {}, band: {}, own: true, bandVolume: 70, metronome: false, faster: false, mechanismSound: true, room: 'sala', mic: '', a4: 440,
 });
 const setPref = (key, value) => { prefs[key] = value; save('sax-trainer.settings.v1', prefs); };
 let stats = load('sax-trainer.progress.v1', {});
+let tuned = load('sax-trainer.tuning.v1', { notes: {}, date: '' });   // nota escrita (midi) -> cents
 const mine = load('sax-trainer.scores.v1', { list: [] }).list; // partituras abertas pela pessoa
 const local = [];             // partituras da pasta minhas-partituras, ao lado do site (não faz parte dele)
 const opened = new Map();     // id -> MusicXML inteiro, só enquanto a página está aberta
@@ -92,7 +96,8 @@ let shown = null;             // digitação que o app está mostrando (null: qu
 let run = null;               // exercício ou música em andamento
 let listening = false;
 let working = false;          // um mecanismo está se mexendo sozinho
-let ear = null;               // microfone ligado: { note: a que está soando, used, close }
+let ear = null;               // microfone ligado: { note: a que está soando, used, tracker, close }
+let measuring = null;         // medindo a afinação do sax: { i, holder, notes }
 let job = 0;                  // muda a cada ação: cancela o que estava tocando sozinho
 let settle = 0;
 let expanded = false;         // a partitura ocupa a tela
@@ -115,6 +120,7 @@ const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 function say(text = '', kind = '') {
   $('status').textContent = text;
   $('status').className = kind;
+  if (mode === 'tuner' && text) tunerPage.say(text, kind);
   barStatus();
 }
 
@@ -252,8 +258,9 @@ async function replay(next) {
 
 // Nota atual, na pauta do site ou na página original.
 function setCurrent(i) {
-  score.setCurrent(i);
-  if (isSheet()) sheet.follow(song().items[i]?.place);
+  const playing = listening || !!run;
+  score.setCurrent(i, { follow: playing });
+  if (isSheet()) sheet.follow(song().items[i]?.place, playing);
 }
 
 function pickOnScore(i) {
@@ -587,7 +594,9 @@ function openBand(items, from, beat, countIn, region, soon) {
       .map((n) => { const start = Math.max(a, n.start); return { ...n, start, beats: Math.min(b, n.start + (n.beats ?? 0)) - start }; });
     return Array.from({ length: laps }, (_, k) => inside.map((n) => ({ ...n, start: n.start + k * (b - a) }))).flat();
   };
-  const lead = { id: 'lead', lead: true, sound: 'sax', notes: cut(timeline(items)) };
+  const line = timeline(items);
+  const force = shape(line, bars);
+  const lead = { id: 'lead', lead: true, sound: 'sax', notes: cut(line.map((n, i) => ({ ...n, loud: force[i] / 0.6 }))) };
   const voices = [lead, ...voicesNow().filter((v) => v.id !== song().part).map((v) => ({ ...v, notes: cut(v.notes) }))];
   const active = activeVoices();
   // pula o silêncio do começo, mas só até o compasso em que alguém entra
@@ -667,6 +676,9 @@ async function listen(items, { from = 0, beat, countIn = true, note: news = '', 
   }
   // sem outra voz soando, não faz esperar as pausas do começo
   while (!region && items[from] && !items[from].pitch) from++;
+  const line = timeline(items);
+  const force = shape(line, mode === 'songs' ? pulse(song()).bars : []);
+  const forces = items.filter((item) => item.pitch && !item.tied);
   let time = performance.now() + 60;
   const next = (i) => {
     if (i !== region?.to) return i + 1;
@@ -690,7 +702,7 @@ async function listen(items, { from = 0, beat, countIn = true, note: news = '', 
       showNote(note, null, item.pitch);
       setCurrent(i);
       draw();
-      noteOn(note.midi, { tongue: again || items[i - 1]?.pitch === item.pitch });
+      noteOn(note.midi, { velocity: force[forces.indexOf(item)], tongue: again || items[i - 1]?.pitch === item.pitch });
     } else {
       noteOff();
       if (items[i - 1]?.pitch) sayRest(items, i);
@@ -909,22 +921,34 @@ const slipCount = (n) => (ear ? plural(n, 'nota errada', 'notas erradas') : plur
 // ---------------------------------------------------------------- o sax da pessoa, pelo microfone
 const BY_MIDI = new Map(NOTES.map((n) => [n.midi, n]));
 
-function showTuning(cents) {
+// midi: a nota escrita que está soando
+function showTuning(cents, midi = null) {
   const idle = cents == null;
   const off = Math.round(cents ?? 0);
   $('tuner').classList.toggle('idle', idle);
   $('tuner').classList.toggle('good', !idle && Math.abs(off) <= 8);
   if (idle) { $('tuner-text').textContent = 'Toque uma nota no sax'; return; }
   $('tuner').querySelector('i').style.left = `${50 + Math.max(-50, Math.min(50, off))}%`;
-  $('tuner-text').textContent = Math.abs(off) <= 8 ? 'Afinada' : `${Math.abs(off)} cents ${off > 0 ? 'alta' : 'baixa'}`;
+  const beside = Math.abs(off) >= 30 && BY_MIDI.get(midi + Math.sign(off));
+  $('tuner-text').textContent = Math.abs(off) <= 8 ? 'Afinada' : `${Math.abs(off)} cents ${off > 0 ? 'alta' : 'baixa'}${beside ? `, perto de ${name(beside.pitch)}` : ''}`;
 }
 
-function heard({ type, midi, cents, steady }) {
-  if (!ear || mode === 'mechanisms') return;
+function heard({ type, midi, cents, exact, steady, level: volume, clipped }) {
+  if (!ear) return;
+  if (type === 'level') {
+    // vem antes das notas de cada escuta
+    const wanted = measuring ? noteFor(TO_MEASURE[measuring.i]) : run && !run.locked ? run.note : null;
+    ear.tracker.expected = wanted ? wanted.midi + ALTO_TRANSPOSITION : null;
+    showLevel(volume, clipped);
+    return;
+  }
+  if (mode === 'mechanisms') return;
+  if (mode === 'tuner') { tunerPage.hear(isSounding() ? { type: 'off' } : { type, exact }); return; }
   // o que sai da caixa de som não é o sax da pessoa
   if (listening || isSounding()) { ear.note = null; showTuning(null); return; }
-  if (type === 'off') { ear.note = null; showTuning(null); return; }
-  if (cents != null) showTuning(cents);
+  if (type === 'off') { ear.note = null; showTuning(null); if (measuring) { measuring.holder.rest(); $('measure-hold').value = 0; } return; }
+  if (measuring) { if (exact != null) measure(exact, steady); return; }
+  if (cents != null) showTuning(cents, midi - ALTO_TRANSPOSITION);
   if (type === 'tune') return;
   const next = BY_MIDI.get(midi - ALTO_TRANSPOSITION);
   if (!next) { if (steady) say('Esta nota fica fora da extensão do sax alto.'); return; }
@@ -957,23 +981,249 @@ function heard({ type, midi, cents, steady }) {
 function earLabel() {
   for (const id of ['ear', 'bar-ear']) $(id).setAttribute('aria-pressed', String(!!ear));
   $('tuner').hidden = !ear;
+  tunerPage.micOn(!!ear);
   showTuning(null);
+  $('mic-test').textContent = ear ? 'Desligar o microfone' : 'Testar o microfone';
+  showLevel(null);
+}
+
+// O reconhecimento conta com o que já se mediu deste sax.
+function useTuning() {
+  tunerPage.learn(tuned.notes);
+  if (!ear) return;
+  const off = measuring ? () => 0 : offsets(tuned.notes);
+  ear.tracker.offset = (midi) => off(midi - ALTO_TRANSPOSITION);
 }
 
 async function toggleEar() {
-  if (ear) { ear.close(); ear = null; earLabel(); say(); return; }
+  if (ear) { ear.close(); ear = null; earLabel(); stopMeasuring(); say(); return; }
   try {
     const next = { note: null, used: false };
-    next.close = await openEar(heard, () => { if (ear === next) { ear = null; earLabel(); say('O microfone foi desligado.', 'bad'); } });
+    Object.assign(next, await openEar((event) => { if (ear === next) heard(event); }, {
+      device: prefs.mic,
+      onLost: () => { if (ear === next) { ear = null; earLabel(); stopMeasuring(); say('O microfone foi desligado.', 'bad'); } },
+    }));
     ear = next;
+    useTuning();
     earLabel();
+    listMicrophones();
     say('Ouvindo. O som fica só neste computador.');
   } catch (error) { say(error.message, 'bad'); }
 }
-for (const id of ['ear', 'bar-ear']) $(id).addEventListener('click', toggleEar);
+for (const id of ['ear', 'bar-ear', 'mic-test', 'tuner-start', 'tuner-stop']) $(id).addEventListener('click', toggleEar);
+
+// ---------------------------------------------------------------- microfone, nos Ajustes
+let levelAt = 0;
+let quietSince = 0;
+function showLevel(volume, clipped = false) {
+  if ($('settings').hidden || !$('mic-settings').open) return;
+  const now = performance.now();
+  if (volume != null && now - levelAt < 60) return;
+  levelAt = now;
+  const part = volume ? Math.max(0, Math.min(1, 1 + (20 * Math.log10(volume)) / 60)) : 0;    // 60 dB na barra
+  $('mic-level').firstElementChild.style.width = `${Math.round(part * 100)}%`;
+  $('mic-level').classList.toggle('clipped', clipped);
+  $('mic-level').classList.toggle('low', part < 0.35);
+  if (part >= 0.35) quietSince = now;
+  const text = volume == null ? 'Teste o microfone para ver se o som do sax chega bem.'
+    : clipped ? 'Está estourando. Afaste o microfone ou baixe o volume dele no Windows.'
+      : now - quietSince < 1500 ? 'O som está chegando bem.' : 'Toque uma nota. Se a barra quase não andar, aproxime o microfone.';
+  if ($('mic-state').textContent !== text) $('mic-state').textContent = text;
+}
+
+async function listMicrophones() {
+  let found = [];
+  try { found = await microphones(); } catch { /* sem permissão ainda: fica só o padrão */ }
+  $('mic').replaceChildren(new Option('O padrão do computador', ''), ...found.map((m) => new Option(m.name, m.id)));
+  $('mic').value = found.some((m) => m.id === prefs.mic) ? prefs.mic : '';
+}
+$('mic').addEventListener('change', async (event) => {
+  setPref('mic', event.target.value);
+  if (ear) { await toggleEar(); await toggleEar(); }
+});
+$('mic-settings').addEventListener('toggle', () => { listMicrophones(); tuningLabel(); showLevel(null); });
+
+// ---------------------------------------------------------------- a afinação do sax
+const signed = (cents) => (cents ? `${cents > 0 ? '+' : '−'}${Math.abs(cents)}` : '0');
+// Há dois Dós entre as notas medidas: diz qual.
+function fullName({ midi, pitch }) {
+  const place = midi <= 64 ? ' grave' : midi < 72 ? '' : midi <= 76 ? ' do meio' : ' agudo';
+  return name(pitch) + place;
+}
+const tunedCount = () => Object.keys(tuned.notes).length;
+
+function tuningLabel() {
+  $('tuning-state').textContent = tunedCount()
+    ? `Medido em ${new Date(tuned.date).toLocaleDateString('pt-BR')}. O site usa esta medição para reconhecer as suas notas.`
+    : 'Se o site mostra outra nota, meça: você segura nove notas e ele aprende como o seu sax soa. Toque alguns minutos antes, porque sax frio sai baixo.';
+  $('tuning-measure').textContent = tunedCount() ? 'Medir de novo' : 'Medir meu sax';
+  $('tuning-forget').hidden = !tunedCount();
+}
+
+async function startMeasuring() {
+  openSettings(false);
+  setMode('explore');
+  if (!ear) await toggleEar();
+  if (!ear) return;           // sem microfone: o motivo já está na tela
+  measuring = { i: -1, holder: new Holder(), notes: {} };
+  useTuning();
+  app.classList.add('measuring');
+  $('measure').hidden = $('measure-live').hidden = false;
+  $('measure-result').hidden = true;
+  nextToMeasure();
+}
+
+function nextToMeasure() {
+  measuring.i++;
+  if (measuring.i >= TO_MEASURE.length) { finishMeasuring(); return; }
+  const next = noteFor(TO_MEASURE[measuring.i]);
+  measuring.holder.clear();
+  shown = new Set(next.keys);
+  showNote(next);
+  draw();
+  $('measure-hold').value = 0;
+  $('measure-count').textContent = `Nota ${measuring.i + 1} de ${TO_MEASURE.length}`;
+  say(`Toque ${fullName(next)} e segure firme, sem tentar corrigir, até a barra encher.`);
+}
+
+function measure(exact, steady) {
+  const wanted = noteFor(TO_MEASURE[measuring.i]);
+  const sounding = wanted.midi + ALTO_TRANSPOSITION;
+  const got = measuring.holder.feed(exact, sounding, performance.now());
+  if (!got) {
+    $('measure-hold').value = 0;
+    showTuning(null);
+    const other = BY_MIDI.get(Math.round(exact) - ALTO_TRANSPOSITION);
+    if (steady && other && measuring.holder.taken == null) {
+      const apart = other.midi - wanted.midi;
+      say(Math.abs(apart) === 12 ? `Saiu uma oitava ${apart > 0 ? 'acima' : 'abaixo'}. Tente de novo.`
+        : `Chegou ${fullName(other)}. Confira os dedos e se as chaves fecham até o fim, ou pule esta nota.`, 'bad');
+    }
+    return;
+  }
+  showTuning((exact - sounding) * 100, wanted.midi);
+  $('measure-hold').value = got.part;
+  const asked = `Toque ${fullName(wanted)} e segure firme, sem tentar corrigir, até a barra encher.`;
+  const doubt = `Soa ${name(BY_MIDI.get(wanted.midi + (exact > sounding ? 1 : -1))?.pitch ?? wanted.pitch)}. Se os dedos estão certos, continue segurando.`;
+  if (steady || got.far != null) { const text = got.far ? doubt : asked; if ($('status').textContent !== text) say(text); }
+  if (got.cents == null) return;
+  measuring.notes[wanted.midi] = got.cents;
+  nextToMeasure();
+}
+
+function stopMeasuring() {
+  if ($('measure').hidden) return;
+  measuring = null;
+  useTuning();
+  app.classList.remove('measuring');
+  $('measure').hidden = true;
+}
+
+function finishMeasuring() {
+  const { notes } = measuring;
+  measuring = null;
+  shown = null;
+  showNote(null);
+  draw();
+  if (Object.keys(notes).length < 3) {
+    stopMeasuring();
+    say('Preciso de pelo menos três notas para conhecer o seu sax.', 'bad');
+    return;
+  }
+  tuned = { notes, date: new Date().toISOString() };
+  save('sax-trainer.tuning.v1', tuned);
+  useTuning();
+  tuningLabel();
+  title('Assim soa o seu sax', true);
+  say();
+  $('measure-notes').replaceChildren(...Object.entries(notes).map(([midi, cents]) => {
+    const row = document.createElement('li');
+    row.classList.toggle('fine', Math.abs(cents) <= 12);
+    const label = document.createElement('span');
+    label.textContent = fullName(BY_MIDI.get(Number(midi)));
+    const gauge = document.createElement('div');
+    gauge.className = 'gauge';
+    const dot = document.createElement('i');
+    dot.style.left = `${50 + Math.max(-46, Math.min(46, cents * 0.58))}%`;
+    gauge.append(dot);
+    const value = document.createElement('span');
+    value.className = 'cents';
+    value.textContent = signed(cents);
+    row.append(label, gauge, value);
+    return row;
+  }));
+  $('measure-advice').replaceChildren(...[...advice(notes), 'A partir de agora o site reconhece as notas contando com isto.'].map((text) => Object.assign(document.createElement('p'), { textContent: text })));
+  $('measure-live').hidden = true;
+  $('measure-result').hidden = false;
+}
+
+function advice(notes) {
+  const { millimetres, odd } = diagnose(notes);
+  const values = Object.values(notes);
+  if (values.every((c) => Math.abs(c) <= 12)) return ['Seu sax está afinado. Não precisa mexer na boquilha.'];
+  const out = [];
+  const step = Math.min(5, Math.round(Math.abs(millimetres)));
+  if (step >= 2) {
+    out.push(millimetres > 0 ? `No geral ele está alto. Puxe a boquilha uns ${step} mm para fora e meça de novo.`
+      : `No geral ele está baixo. Empurre a boquilha uns ${step} mm para dentro e meça de novo.`);
+    if (millimetres > 15) out.push('É muito para ser só isso. Tire a boquilha com a palheta e sopre nela sozinha: deve soar Lá, 880 Hz. Se soar mais alto, você está mordendo demais.');
+    else if (millimetres > 8) out.push('É bastante: morder forte a boquilha também sobe as notas. Solte um pouco a mordida.');
+  }
+  const [worst] = odd;
+  if (worst) {
+    const which = fullName(BY_MIDI.get(worst.midi));
+    out.push(worst.cents > 0 ? `${which} sai alto mesmo descontando a boquilha. Veja se as chaves desta nota fecham até o fim e se nenhum outro dedo encosta em uma chave.`
+      : `${which} sai baixo mesmo descontando a boquilha. Sopre com o ar mais firme e veja se as chaves que deviam ficar abertas estão abertas.`);
+  }
+  if (!out.length) out.push('Ele está perto do certo; o resto se ajusta tocando.');
+  return out;
+}
+
+for (const id of ['tuning-measure', 'tuner-guided']) $(id).addEventListener('click', startMeasuring);
+
+// ---------------------------------------------------------------- afinador
+const tunerPage = new TunerPage({
+  notes: NOTES,
+  short: (n) => name(n.pitch),
+  full: fullName,
+  advise: (known) => advice(known).slice(0, 2),
+  reference: prefs.a4,
+  onReference: (hertz) => setPref('a4', hertz),
+  onTone: (midi) => playTone(midiToFrequency(midi + ALTO_TRANSPOSITION) * (prefs.a4 / 440)),
+  calm,
+});
+let lent = false;             // o microfone foi ligado pelo afinador, e sai com ele
+
+// Com a permissão já dada, abrir o afinador é pedir para ele ouvir.
+async function openTuner() {
+  tunerPage.learn(tuned.notes);
+  tunerPage.open();
+  if (ear) return;
+  lent = true;
+  let allowed = false;
+  try { allowed = (await navigator.permissions.query({ name: 'microphone' })).state === 'granted'; } catch { /* navegador sem essa pergunta: espera o botão */ }
+  if (allowed && mode === 'tuner' && !ear) toggleEar();
+}
+
+function closeTuner() {
+  tunerPage.close();
+  if (lent && ear) toggleEar();
+  lent = false;
+}
+$('measure-again').addEventListener('click', startMeasuring);
+$('measure-skip').addEventListener('click', nextToMeasure);
+$('measure-cancel').addEventListener('click', quit);
+$('measure-done').addEventListener('click', quit);
+$('tuning-forget').addEventListener('click', () => {
+  tuned = { notes: {}, date: '' };
+  save('sax-trainer.tuning.v1', tuned);
+  useTuning();
+  tuningLabel();
+});
 
 // ---------------------------------------------------------------- teclas
 function press(key) {
+  if (measuring) quit();
   if (listening || working) { stopAll(); mechanisms.phase('home'); }
   shown = null;
   if (key && run && !run.locked && isSlip(run.note, key)) {
@@ -1042,6 +1292,7 @@ function stopAll() {
   keepAwake(false);
   if (listening || working) { listening = working = false; shown = null; }
   if (run) { run = null; renderScore(); }
+  stopMeasuring();
   controls();
 }
 
@@ -1055,10 +1306,11 @@ window.addEventListener('keydown', (event) => {
     if (panel.open) panel.toggle(panel.opener, false);
     else if (settingsOpen) openSettings(false);
     else if (mode === 'mechanisms') closeMechanism();
-    else if (run || listening || marking) quit();
+    else if (run || listening || marking || !$('measure').hidden) quit();
     else if (expanded) expand(false);
     return;
   }
+  if (mode === 'tuner') return;     // aqui quem toca é o sax
   if (event.code === 'KeyP' && mode === 'songs' && !event.repeat) { expand(!expanded); return; }
   if (event.code === 'KeyO' && expanded && !event.repeat) { setPeek(!peek); return; }
   if (settingsOpen && !event.repeat && event.code === 'KeyH') { stage.toggleDebug(); return; }
@@ -1103,7 +1355,7 @@ document.addEventListener('click', (event) => { if (event.detail) event.target.c
 
 // ---------------------------------------------------------------- pauta e botões
 function renderScore() {
-  if (mode === 'mechanisms') return;
+  if (mode === 'mechanisms' || mode === 'tuner') return;
   const style = prefs.names;
   if (isSheet()) {
     score.page = expanded;
@@ -1188,7 +1440,9 @@ function setMode(next) {
   mechanisms.close();
   stopAll();
   release();
+  if (mode === 'tuner') closeTuner();
   mode = next;
+  if (next === 'tuner') openTuner();
   stage.parts.open(next === 'mechanisms');
   if (next !== 'songs') expand(false, { animate: false });
   app.dataset.mode = next;
@@ -1619,6 +1873,9 @@ pitch();
 $('instrument').value = prefs.instrument;
 if (prefs.instrument === 'synth') setInstrument('synth');
 $('instrument').addEventListener('change', (event) => { setPref('instrument', event.target.value); setInstrument(prefs.instrument); });
+$('room').value = prefs.room;
+setRoom(prefs.room);
+$('room').addEventListener('change', (event) => { setPref('room', event.target.value); setRoom(prefs.room); });
 $('volume').value = prefs.volume;
 $('volume').addEventListener('input', (event) => { setPref('volume', Number(event.target.value)); setVolume(prefs.volume / 100); });
 setVolume(prefs.volume / 100);

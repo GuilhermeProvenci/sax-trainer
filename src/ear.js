@@ -46,7 +46,7 @@ export function hear(input, inputRate) {
       best = Math.max(best, alike[lag]);
     }
   }
-  const lag = peaks.find((p) => alike[p] >= best * 0.93);
+  const lag = peaks.find((p) => alike[p] >= best * 0.84);
   if (!lag) return silent;
   const [a, b, c] = [alike[lag - 1], alike[lag], alike[lag + 1]];
   const curve = a - 2 * b + c;
@@ -54,18 +54,23 @@ export function hear(input, inputRate) {
 }
 
 // Das escutas soltas para notas: só vale o que se mantém firme por uns instantes.
-// Eventos: { type: 'note', midi, cents, steady } (uma vez ao firmar e de novo ao
-// completar `steady` ms), { type: 'tune', cents }, { type: 'attack', midi } quando a
-// mesma nota é atacada outra vez, e { type: 'off' }.
+// Eventos: { type: 'note', midi, cents, exact, steady } (uma vez ao firmar e de novo ao
+// completar `steady` ms), { type: 'tune', midi, cents, exact }, { type: 'attack', midi }
+// quando a mesma nota é atacada outra vez, e { type: 'off' }.
+// `cents` é sempre a distância até a nota afinada; `exact`, a altura que soou.
 export class NoteTracker {
   constructor({ firm = 45, steady = 170 } = {}) {
     Object.assign(this, { firm, steady });
-    this.noise = 0.002;
+    this.noise = 0.0008;
+    this.offset = () => 0;      // midi -> cents que este sax costuma errar nesta nota
+    this.expected = null;       // a nota que a música pede agora
     this.reset();
   }
 
   reset() {
     this.midi = null;           // nota firme
+    this.at = 0;                // a altura dela, alisada
+    this.leaning = false;       // foi escolhida por ser a pedida
     this.maybe = null;          // candidata: { midi, since }
     this.told = false;
     this.lost = 0;
@@ -74,9 +79,26 @@ export class NoteTracker {
     this.cents = 0;
   }
 
+  // Que nota é esta altura. Um sax fora de afinação cai entre duas: vale o que se sabe
+  // dele, depois a nota pedida e, por fim, a mais próxima.
+  _choose(exact, fresh = this.midi == null) {
+    const far = (midi) => Math.abs(exact - midi - this.offset(midi) / 100);
+    let best = Math.round(exact);
+    for (const step of [-2, -1, 1, 2]) if (far(Math.round(exact) + step) < far(best)) best = Math.round(exact) + step;
+    const same = !fresh && Math.abs(exact - this.at) < 0.3;
+    if (!fresh) {
+      if (this.leaning && same && far(this.midi) < 0.8) return this.midi;
+      // perto da divisa entre duas notas, fica na que já estava
+      if (!this.leaning && far(this.midi) - far(best) < 0.2) return this.midi;
+    }
+    // a música andou com a nota velha ainda soando: ela não vira a nova
+    if (!same && this.expected != null && far(this.expected) < 0.65) return this.expected;
+    return best;
+  }
+
   feed({ frequency, clarity, level }, time) {
     const out = [];
-    const sounding = level > Math.max(0.004, this.noise * 3) && clarity > 0.82;
+    const sounding = level > Math.max(0.0015, this.noise * 3) && clarity > 0.82;
     if (!sounding) {
       if (this.midi == null) this.noise += (Math.min(level, 0.02) - this.noise) * 0.03;
       this.dip = Math.min(this.dip, level);
@@ -85,38 +107,51 @@ export class NoteTracker {
       return out;
     }
     const exact = 69 + 12 * Math.log2(frequency / 440);
-    // perto da divisa entre duas notas, fica na que já estava
-    const midi = this.midi != null && Math.abs(exact - this.midi) < 0.6 ? this.midi : Math.round(exact);
+    const midi = this._choose(exact);
     const cents = (exact - midi) * 100;
     if (midi !== this.maybe?.midi) this.maybe = { midi, since: time };
     if (midi !== this.midi) {
       if (time - this.maybe.since < this.firm) return out;
+      this.leaning = midi === this.expected;
       this.midi = midi;
+      this.at = exact;
       this.told = false;
       this.cents = cents;
       this.peak = level;
       this.dip = Infinity;
       this.lost = 0;
-      out.push({ type: 'note', midi, cents, steady: false });
+      out.push({ type: 'note', midi, cents, exact, steady: false });
       return out;
     }
     // a língua abre um vale no som: caiu bem e voltou
     this.dip = Math.min(this.dip, level);
     if (this.dip < this.peak * 0.5 && level > this.dip * 1.7 && level > this.peak * 0.45) {
-      out.push({ type: 'attack', midi });
+      const again = this._choose(exact, true);
+      if (again !== this.midi) {
+        this.midi = again;
+        this.maybe = { midi: again, since: time };
+        this.cents = (exact - again) * 100;
+        this.told = false;
+      }
+      this.leaning = again === this.expected;
+      out.push({ type: 'attack', midi: again });
       this.peak = level;
       this.dip = Infinity;
     }
     this.lost = 0;
     this.peak = Math.max(level, this.peak * 0.985);
-    this.cents += (cents - this.cents) * 0.2;
+    this.at += (exact - this.at) * 0.2;
+    this.cents += ((exact - this.midi) * 100 - this.cents) * 0.2;
     if (!this.told && time - this.maybe.since >= this.steady) {
       this.told = true;
-      out.push({ type: 'note', midi, cents: this.cents, steady: true });
-    } else if (this.told) out.push({ type: 'tune', midi, cents: this.cents });
+      out.push({ type: 'note', midi: this.midi, cents: this.cents, exact, steady: true });
+    } else if (this.told) out.push({ type: 'tune', midi: this.midi, cents: this.cents, exact });
     return out;
   }
 }
+
+// Tira ventilador, zumbido da tomada e batidas na mesa, que ficam abaixo do Si♭ grave.
+export const RUMBLE = { frequency: 105, steps: [0.541, 1.307] };
 
 const TROUBLE = {
   NotAllowedError: 'O navegador não liberou o microfone. Clique no ícone ao lado do endereço da página e permita.',
@@ -124,26 +159,54 @@ const TROUBLE = {
   NotReadableError: 'Outro programa está usando o microfone.',
 };
 
-// Liga o microfone. onEvent recebe os eventos acima. Devolve a função que desliga.
-export async function openEar(onEvent, onLost = () => {}) {
+export async function microphones() {
+  const all = await navigator.mediaDevices?.enumerateDevices?.() ?? [];
+  // 'default' e 'communications' são apelidos de outro da lista
+  return all.filter((d) => d.kind === 'audioinput' && d.deviceId && !['default', 'communications'].includes(d.deviceId))
+    .map((d, i) => ({ id: d.deviceId, name: d.label || `Microfone ${i + 1}` }));
+}
+
+// Liga o microfone. onEvent recebe os eventos acima e, a cada escuta, { type: 'level',
+// level, clipped }. Devolve { tracker, close }.
+export async function openEar(onEvent, { onLost = () => {}, device = '' } = {}) {
   if (!navigator.mediaDevices?.getUserMedia) throw new Error('Este navegador não dá acesso ao microfone.');
   let stream;
   try {
     // os filtros de voz do navegador apagam notas longas de sax
-    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, ...(device && { deviceId: { exact: device } }) } });
   } catch (error) {
+    // o microfone escolhido não está mais ligado: serve o do computador
+    if (device && error?.name === 'OverconstrainedError') return openEar(onEvent, { onLost });
     throw new Error(TROUBLE[error?.name] ?? 'Não consegui ligar o microfone.', { cause: error });
   }
   const ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
   await ctx.resume();
   const analyser = ctx.createAnalyser();
   analyser.fftSize = WINDOW;
-  ctx.createMediaStreamSource(stream).connect(analyser);
+  const raw = ctx.createAnalyser();
+  raw.fftSize = WINDOW;
+  const source = ctx.createMediaStreamSource(stream);
+  source.connect(raw);
+  let last = source;
+  for (const q of RUMBLE.steps) {
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'highpass';
+    filter.frequency.value = RUMBLE.frequency;
+    filter.Q.value = 20 * Math.log10(q);     // no passa-altas o Q é em decibéis
+    last = last.connect(filter);
+  }
+  last.connect(analyser);
   const wave = new Float32Array(WINDOW);
   const tracker = new NoteTracker();
+  let clippedAt = -Infinity;
   const timer = setInterval(() => {
+    const now = performance.now();
+    raw.getFloatTimeDomainData(wave);
+    if (wave.some((x) => Math.abs(x) > 0.985)) clippedAt = now;
     analyser.getFloatTimeDomainData(wave);
-    for (const event of tracker.feed(hear(wave, ctx.sampleRate), performance.now())) onEvent(event);
+    const heard = hear(wave, ctx.sampleRate);
+    onEvent({ type: 'level', level: heard.level, clipped: now - clippedAt < 700 });
+    for (const event of tracker.feed(heard, now)) onEvent(event);
   }, EVERY);
   const close = () => {
     clearInterval(timer);
@@ -151,5 +214,5 @@ export async function openEar(onEvent, onLost = () => {}) {
     ctx.close();
   };
   for (const track of stream.getTracks()) track.addEventListener('ended', () => { close(); onLost(); });
-  return close;
+  return { tracker, close };
 }
