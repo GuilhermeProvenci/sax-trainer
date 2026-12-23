@@ -17,6 +17,12 @@ const JOINTS = [
   { min: -0.3, max: 1.1, cost: 0.2 },    // ponta: dobrar
 ];
 const over = (value, limit) => Math.max(0, value - limit);
+// Jeito de pousar: `ease`, a pose em que cada junta descansa (rad); `firm`, quanto cada uma
+// puxa de volta; `tilt`, quanto o dedo pode vir inclinado em relação à superfície;
+// `side`, quanto a polpa pode virar e encostar de lado (rad);
+// `pull`, a força que leva a polpa ao ponto; `avoid`, um ponto do sax que não pode
+// entrar no dedo (a ponta do gancho), no espaço da mão.
+const FLAT = { ease: JOINTS.map(() => 0), firm: JOINTS.map(() => 1), tilt: 0.25, side: 0.6, pull: 1 };
 
 const about = (q, x, z, y) => {
   const r = v3(x, y, z);
@@ -36,31 +42,41 @@ function forward(rest, x) {
   const p1 = rest.p1.clone().sub(rest.p0).applyQuaternion(R0).add(rest.p0);
   const p2 = rest.p2.clone().sub(rest.p1).applyQuaternion(R1).add(p1);
   const core = rest.core.clone().applyQuaternion(w2).add(p2);
-  return { turns: [w0, w1, w2], core, axis: v3(0, 1, 0).applyQuaternion(w2), pad: v3(0, 0, 1).applyQuaternion(w2) };
+  return { turns: [w0, w1, w2], p1, p2, core, axis: v3(0, 1, 0).applyQuaternion(w2), pad: v3(0, 0, 1).applyQuaternion(w2) };
 }
 
 // O miolo do dedo fica a um raio da superfície; a polpa pode encostar meio de
 // lado (como no sax de verdade), mas nunca a unha.
-function residuals(rest, x, target, normal, size) {
+function residuals(rest, x, target, normal, size, hold) {
   const f = forward(rest, x);
-  const gap = f.core.clone().addScaledVector(normal, -rest.radius).sub(target).divideScalar(0.012 * size);
+  const gap = f.core.clone().addScaledVector(normal, -rest.radius).sub(target).multiplyScalar(hold.pull / (0.012 * size));
   const facing = f.pad.angleTo(normal.clone().negate());
   const out = [
     gap.x, gap.y, gap.z,
-    facing * 0.35, over(facing, 0.6) * 5,
-    over(Math.abs(f.axis.dot(normal)), 0.25) * 4,
+    facing * 0.35, over(facing, hold.side) * 5,
+    over(Math.abs(f.axis.dot(normal)), hold.tilt) * 4,
   ];
-  JOINTS.forEach(({ min, max, cost }, i) => out.push(x[i] * cost, (over(x[i], max) - over(min, x[i])) * 6));
+  if (hold.avoid) {
+    const near = Math.min(toSegment(hold.avoid, f.p1, f.p2), toSegment(hold.avoid, f.p2, f.core));
+    out.push(over(rest.radius * hold.girth, near) * hold.pull * 2 / (0.012 * size));
+  }
+  JOINTS.forEach(({ min, max, cost }, i) => out.push((x[i] - hold.ease[i]) * cost * hold.firm[i], (over(x[i], max) - over(min, x[i])) * 6));
   return out;
+}
+
+function toSegment(p, a, b) {
+  const ab = b.clone().sub(a);
+  const t = THREE.MathUtils.clamp(p.clone().sub(a).dot(ab) / ab.lengthSq(), 0, 1);
+  return ab.multiplyScalar(t).add(a).distanceTo(p);
 }
 
 const total = (r) => r.reduce((sum, v) => sum + v * v, 0);
 
 // Levenberg-Marquardt a partir de `start` (a pose anterior: o dedo não pula).
-function refine(rest, start, target, normal, size, steps) {
+function refine(rest, start, target, normal, size, hold, steps) {
   const N = start.length;
   let x = [...start];
-  let r = residuals(rest, x, target, normal, size);
+  let r = residuals(rest, x, target, normal, size, hold);
   let c = total(r);
   let damping = 0.05;
   for (let step = 0; step < steps; step++) {
@@ -68,7 +84,7 @@ function refine(rest, start, target, normal, size, steps) {
     for (let j = 0; j < N; j++) {
       const moved = [...x];
       moved[j] += 1e-4;
-      const rj = residuals(rest, moved, target, normal, size);
+      const rj = residuals(rest, moved, target, normal, size, hold);
       J.push(rj.map((v, i) => (v - r[i]) / 1e-4));
     }
     const A = J.map((a, i) => J.map((b, j) => a.reduce((s, v, k) => s + v * b[k], 0) + (i === j ? damping : 0)));
@@ -85,7 +101,7 @@ function refine(rest, start, target, normal, size, steps) {
       g[i] /= A[i][i];
     }
     const next = x.map((v, i) => v + THREE.MathUtils.clamp(g[i], -0.4, 0.4));
-    const rn = residuals(rest, next, target, normal, size);
+    const rn = residuals(rest, next, target, normal, size, hold);
     const cn = total(rn);
     if (cn < c) {
       const done = c - cn < 1e-5;
@@ -101,16 +117,16 @@ function refine(rest, start, target, normal, size, steps) {
 
 // -> { x, cost, turns }. Sem pose anterior, tenta vários começos e fica com o melhor;
 // com ela, nenhuma junta gira mais que `step` rad de uma vez.
-export function solveThumb(rest, target, normal, size, previous = null, step = Infinity) {
+export function solveThumb(rest, target, normal, size, previous = null, step = Infinity, hold = FLAT) {
   let best;
   if (previous) {
-    best = refine(rest, previous, target, normal, size, 4);
+    best = refine(rest, previous, target, normal, size, hold, 4);
     const most = Math.max(...best.x.map((v, i) => Math.abs(v - previous[i])));
     if (most > step) best.x = best.x.map((v, i) => previous[i] + (v - previous[i]) * step / most);
   } else {
     for (const open of [-0.3, 0.3]) {
       for (const flex of [0, 0.5]) {
-        const found = refine(rest, [0, open, 0, flex / 2, 0, 0, flex], target, normal, size, 30);
+        const found = refine(rest, [0, open, 0, flex / 2, 0, 0, flex], target, normal, size, hold, 30);
         if (!best || found.cost < best.cost) best = found;
       }
     }

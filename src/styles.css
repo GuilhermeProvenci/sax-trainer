@@ -81,7 +81,7 @@ button:disabled { opacity: .6; cursor: default; }
 .primary { background: var(--brass); border-color: var(--brass); color: var(--ink); font-weight: 650; }
 .primary:hover { background: #ffd57d; border-color: #ffd57d; }
 .quiet { background: transparent; border-color: transparent; }
-.quiet[aria-pressed='true'], .quiet[aria-expanded='true'] { background: var(--field); border-color: var(--line); }
+.quiet:is([aria-pressed='true'], [aria-pressed='mixed'], [aria-expanded='true']) { background: var(--field); border-color: var(--line); }
 #hands-toggle[aria-pressed='false'], #labels-toggle[aria-pressed='false'] { color: var(--dim); text-decoration: line-through; }
 
 #modes { display: flex; gap: 4px; }

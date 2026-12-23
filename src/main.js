@@ -40,7 +40,7 @@ const load = (name, fallback) => {
 const save = (name, value) => { try { localStorage.setItem(name, JSON.stringify(value)); } catch { /* modo privado */ } };
 
 const prefs = load('sax-trainer.settings.v1', {
-  names: 'solfege', pitch: 'alto', instrument: 'recorded', volume: 70, latch: false, hands: true, labels: true, tempo: 80, guide: true, hideNames: false, level: 'first', song: 'ode', original: false,
+  names: 'solfege', pitch: 'alto', instrument: 'recorded', volume: 70, latch: false, hands: 'on', labels: true, tempo: 80, guide: true, hideNames: false, level: 'first', song: 'ode', original: false,
   parts: {}, band: {}, own: true, bandVolume: 70, metronome: false, faster: false,
 });
 const setPref = (key, value) => { prefs[key] = value; save('sax-trainer.settings.v1', prefs); };
@@ -1500,8 +1500,19 @@ tempo();
 
 // ---------------------------------------------------------------- vista e ajustes
 $('view').addEventListener('change', (event) => { stage.look(event.target.value); event.target.blur(); });
-const hands = () => { $('hands-toggle').setAttribute('aria-pressed', String(prefs.hands)); stage.setHandsVisible(prefs.hands); };
-$('hands-toggle').addEventListener('click', () => { setPref('hands', !prefs.hands); hands(); });
+// Mãos: inteiras, com os braços apagados, sem mãos. Cada clique passa para a próxima.
+const HANDS = {
+  on: { next: 'dim', pressed: 'true', name: 'Mãos', title: 'Clique para apagar os braços e deixar só as mãos' },
+  dim: { next: 'off', pressed: 'mixed', name: 'Só as mãos', title: 'Clique para esconder as mãos' },
+  off: { next: 'on', pressed: 'false', name: 'Mãos', title: 'Clique para mostrar as mãos e os braços' },
+};
+const handsLook = () => ({ true: 'on', false: 'off' })[prefs.hands] ?? (HANDS[prefs.hands] ? prefs.hands : 'on'); // antes era só sim ou não
+const hands = () => {
+  const { pressed, name, title } = HANDS[handsLook()];
+  Object.assign($('hands-toggle'), { textContent: name, title }).setAttribute('aria-pressed', pressed);
+  stage.setHands(handsLook());
+};
+$('hands-toggle').addEventListener('click', () => { setPref('hands', HANDS[handsLook()].next); hands(); });
 hands();
 const labels = () => { $('labels-toggle').setAttribute('aria-pressed', String(prefs.labels)); stage.setLabelsVisible(prefs.labels); };
 $('labels-toggle').addEventListener('click', () => { setPref('labels', !prefs.labels); labels(); });

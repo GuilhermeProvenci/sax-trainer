@@ -72,9 +72,13 @@ const TUNE = {
   // direction, + takes the pinky knuckle away from the tube.
   grip: {
     L: { side: 0.051, front: 0.034, along: 0.023, turn: 0.64, drop: 0.29, roll: 0.515 },
-    R: { side: 0.067, front: -0.058, along: 0.035, turn: -0.243, drop: 0.373, roll: 0.73 },
+    R: { side: 0.0589, front: -0.0643, along: 0.038, turn: -0.2925, drop: 0.3437, roll: 0.69 },
   },
   hover: { index: 0.012, middle: 0.012, ring: 0.012, pinky: 0.006 }, // released fingers float this far above their home key
+  letGo: { L: 0, R: 0.7 },       // how fast a leaning hand goes back to its grip when the keys change
+  follow: { L: false, R: true }, // released fingers keep their shape when the hand leans to a side key
+  curlBack: { R: { index: 0.004, middle: 0.004, ring: 0.009 } }, // metres
+  curlBase: { L: 0, R: 0.03 },
   // DIP angle = this * PIP angle; the pinky keeps its last joint firm, so its tip
   // meets the key instead of folding past it
   dipCoupling: { index: 0.7, middle: 0.7, ring: 0.7, pinky: 0.35 },
@@ -88,7 +92,16 @@ const TUNE = {
   flankRadius: { L: 0.0095, R: 0.0095 }, // half the thickness of a finger's first segment
   thumbBack: 0.008,      // thumb pad distance behind the tube surface
   thumbPadAt: 0.6,       // where the pad touches, from the last joint (0) to the tip (1)
-  underHook: 0.006,      // the right thumb sits this far below its mark, clear of the hook
+  // The right thumb lies under the hook, which rests on it near the last joint:
+  // `rise` above (or below) its mark, `across` past it, `press` toward the tube.
+  // When the hand goes up to a side key the thumb slides down by `dip` of that.
+  // `tip`: the end of the hook, from the mark; the thumb keeps clear of it. Its joints stay a little bent (see
+  // FLAT in thumb-rig.js for the fields of `hold`).
+  hook: { rise: -0.0025, across: 0.002, press: -0.001, dip: 0.25, tip: { out: 0.0243, up: 0.0047, side: 0.005 } },
+  thumbHold: { R: { ease: [0, 0, 0, 0.2, 0, 0, 0.15], firm: [3, 1.5, 1.5, 10, 8, 1, 12], tilt: 0.65, side: 0.95, pull: 5, girth: 0.85 } },
+  // Where along a tall key the finger lands: metres `up` from its middle and `out` of it. The right
+  // pinky stays by the rollers between E flat and C and slides from one to the other.
+  keyAt: { RPEb: { up: -0.003, out: 0.0011 }, RPC: { up: 0.004, out: 0.0011 } },
   squash: 0.0008,        // how far the flesh gives on contact
   // Direction elbow -> shoulder (upper arm), in the tube frame.
   shoulder: { up: 0.8, back: 0.55, out: 0.3 },
@@ -716,7 +729,12 @@ export class HandPlacement {
         }
       }
     }
-    hand.lean.multiplyScalar(1 - amount * (gaps.length ? 0.03 : 0.5));
+    // On a new set of keys the hand first lets go of the old lean, so a note looks
+    // the same whichever note it comes from.
+    const held = [...this.active].filter((key) => this.keysMeta[key]?.hand === hand.side).join();
+    if (hand.held !== held) { hand.held = held; hand.letGo = this.tune.letGo[hand.side]; }
+    hand.lean.multiplyScalar(1 - amount * Math.max(gaps.length ? 0.03 : 0.5, hand.letGo));
+    hand.letGo *= 1 - amount * 0.25;
     for (const gap of gaps) hand.lean.addScaledVector(gap, amount * 0.7 / gaps.length);
     return hand.lean.clampLength(0, this.tune.palmPush[hand.side]).clone();
   }
@@ -1025,6 +1043,7 @@ export class HandPlacement {
     const normals = new Map();
     const spotsNow = new Map();
     const marked = this.restPoints?.[hand.side] ?? {};
+    const based = new Set([...this.active].filter((key) => this.keysMeta[key]?.hand === hand.side).map((key) => HAND_KEYS.get(key)?.finger));
     for (const finger of FINGERS) {
       const keys = byFinger.get(finger) ?? [];
       if (finger === 'thumb') {
@@ -1032,7 +1051,11 @@ export class HandPlacement {
         const contact = (keys.includes('OCT') && this._surfaceOf('OCT', rest.n)) || rest;
         normals.set(finger, contact.n);
         spotsNow.set(finger, contact.p);
-        targets.set(finger, hand.side === 'R' ? contact.p.clone().addScaledVector(axis, -this.tune.underHook) : contact.p);
+        const { rise, across, press, dip } = this.tune.hook;
+        const lift = Math.max(0, hand.palmOffset?.dot(axis) ?? 0); // the hand goes up to a side key
+        targets.set(finger, hand.side === 'R'
+          ? contact.p.clone().addScaledVector(axis, rise - dip * lift).addScaledVector(hand.tube.side, -across).addScaledVector(contact.n, -press)
+          : contact.p);
         continue;
       }
       // One finger covers two keys only when they touch (B and bis): press
@@ -1046,7 +1069,14 @@ export class HandPlacement {
       if (!at) continue;
       normals.set(finger, at.n);
       spotsNow.set(finger, at.p);
-      targets.set(finger, at.p.clone().addScaledVector(at.n, hand.ball[finger] + (spot ? -this.tune.squash : this.tune.hover[finger])));
+      const target = at.p.clone().addScaledVector(at.n, hand.ball[finger] + (spot ? -this.tune.squash : this.tune.hover[finger]));
+      // a free finger goes along when the hand leans, instead of stretching back
+      if (!spot && this.tune.follow[hand.side] && hand.palmOffset) target.add(hand.palmOffset);
+      // and it curls back a little toward the hand instead of staying stretched over the key
+      // more so while its base presses a side key, or the tip would run into the F key
+      const back = !spot && (based.has(finger) ? this.tune.curlBase[hand.side] : this.tune.curlBack[hand.side]?.[finger]);
+      if (back) target.addScaledVector(this.bone(hand, `${finger}_1`).getWorldPosition(v3()).sub(target).normalize(), back);
+      targets.set(finger, target);
     }
     hand.thumbNormal = normals.get('thumb');
     hand.normals = normals;
@@ -1169,8 +1199,12 @@ export class HandPlacement {
   _keySpot(key, hand) {
     const contact = this.contacts(key);
     if (!contact) return null;
+    const at = this.tune.keyAt[key];
+    if (at) contact.addScaledVector(hand.tube.axis, at.up);
     const facing = this.restPoints?.[hand.side]?.[FACES_LIKE[key]]?.n ?? this._frontOf(key, hand.tube.axis) ?? hand.tube.front;
-    return this._surfaceOf(key, facing, contact, 0.009) ?? { p: contact, n: facing.clone() };
+    const spot = this._surfaceOf(key, facing, contact, 0.009) ?? { p: contact, n: facing.clone() };
+    if (at) spot.p.addScaledVector(spot.n, at.out);
+    return spot;
   }
 
   // The fingers holding a key right now: where each one presses, and the way
@@ -1196,7 +1230,13 @@ export class HandPlacement {
     const size = 1 / palm.getWorldScale(v3()).x; // world metres -> hand units
     const point = palm.worldToLocal(target.clone().addScaledVector(normal, -this.tune.squash));
     const n = normal.clone().applyQuaternion(palm.getWorldQuaternion(new THREE.Quaternion()).invert()).normalize();
-    const pose = solveThumb(thumb.rest, point, n, size, thumb.x, step);
+    let hold = this.tune.thumbHold[hand.side];
+    const mark = this.restPoints?.[hand.side]?.thumb;
+    if (hold && mark) {
+      const { out, up, side } = this.tune.hook.tip;
+      hold = { ...hold, avoid: palm.worldToLocal(mark.p.clone().addScaledVector(mark.n, out).addScaledVector(hand.tube.axis, up).addScaledVector(hand.tube.side, side)) };
+    }
+    const pose = solveThumb(thumb.rest, point, n, size, thumb.x, step, hold);
     thumb.x = pose.x;
     thumb.cost = pose.cost;
     let parent = new THREE.Quaternion();

@@ -10,6 +10,7 @@ import { SaxMechanism } from './sax-mechanism.js';
 import { HandPlacement } from './hand-placement.js';
 import { FingerPicker } from './finger-picker.js';
 import { FingerLabels } from './finger-labels.js';
+import { ArmFade } from './arm-fade.js';
 
 const MODEL_URL = './assets/sax-mechanism.glb';
 // One file per arm, named after the player's side (bones L_* / R_*).
@@ -28,7 +29,7 @@ const VIEWS = {
 
 // Sem WebGL o resto da página continua funcionando: diagrama, pauta e som.
 const OFFLINE = {
-  placement: null, setKeys() {}, setHandsVisible() {}, setLabelsVisible() {}, look() {}, wake() {}, toggleDebug() {}, turnHand: () => '',
+  placement: null, setKeys() {}, setHands() {}, setLabelsVisible() {}, look() {}, wake() {}, toggleDebug() {}, turnHand: () => '',
 };
 
 export function createStage({ viewport, onLoading, onError, onHands }) {
@@ -103,6 +104,7 @@ export function createStage({ viewport, onLoading, onError, onHands }) {
 
   const handsRoot = new THREE.Group();
   scene.add(handsRoot);
+  const fade = new ArmFade();
   const placement = new HandPlacement({
     handsRoot,
     contacts: keyContactPoint,
@@ -181,6 +183,7 @@ export function createStage({ viewport, onLoading, onError, onHands }) {
     model.root = root;
     new THREE.Box3().setFromObject(root).getCenter(model.center);
     handsRoot.position.copy(model.center);
+    fade.around(root.position);
     camera.near = 0.0035;
     camera.far = 35;
     camera.updateProjectionMatrix();
@@ -216,6 +219,7 @@ export function createStage({ viewport, onLoading, onError, onHands }) {
       handsRoot.add(gltf.scene);
       handsRoot.updateMatrixWorld(true);
       placement.register(side, gltf.scene);
+      fade.add(gltf.scene);
       onHands(++arms === 2 ? 'Os dois braços estão carregados.' : `Braço ${label} carregado.`);
       wake();
     }, undefined, (error) => {
@@ -230,6 +234,7 @@ export function createStage({ viewport, onLoading, onError, onHands }) {
     if (mechanism && mechanism.activeKeys !== seenKeys) { seenKeys = mechanism.activeKeys; wake(); }
     if (performance.now() > awakeUntil) return;
     if (flight) fly(dt);
+    if (fade.step(dt)) wake(200);
     mechanism?.update(dt);
     if (handsRoot.visible || labels.visible) placement.update(1 - Math.exp(-dt * 13));
     controls.update();
@@ -251,7 +256,13 @@ export function createStage({ viewport, onLoading, onError, onHands }) {
       highlighted = new Set(light);
       apply();
     },
-    setHandsVisible(visible) { handsRoot.visible = visible; wake(); },
+    // 'on': braços inteiros; 'dim': só as mãos, os braços se apagam; 'off': sem mãos
+    setHands(look) {
+      const instant = !handsRoot.visible || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      handsRoot.visible = look !== 'off';
+      if (look !== 'off') fade.set(look === 'dim', instant);
+      wake();
+    },
     setLabelsVisible(visible) { labels.setVisible(visible); wake(); },
     toggleDebug() { debug = !debug; placement.setDebug(scene, debug); wake(); },
     // gira a mão entre as 4 orientações possíveis
