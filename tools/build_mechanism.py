@@ -230,16 +230,22 @@ def slice_at(island, y):
     return top
 
 
-def land(P, n, T):
-    """Quanto cada ponto anda por -n ate' pousar nos triangulos T (na face virada para ele)."""
+def reach(P, n, T, start=-4):
+    """Quanto cada ponto anda por -n, a partir de start, ate' o primeiro dos triangulos T (inf: nao encontra)."""
     a = T[:, 0]; e, f = T[:, 1] - a, T[:, 2] - a; m = np.cross(e, f); det = m @ n; ok = abs(det) > 1e-9
-    a, e, f, m, det = a[ok], e[ok], f[ok], m[ok], det[ok]; out = np.full(len(P), np.inf)
-    for i, p in enumerate(P):
-        q = p - a; t = (q * m).sum(1) / det; r = q - t[:, None] * n
-        u, v = (np.cross(r, f) * m).sum(1) / (m * m).sum(1), (np.cross(e, r) * m).sum(1) / (m * m).sum(1)
-        k = (u > -1e-6) & (v > -1e-6) & (u + v < 1 + 1e-6) & (t > -4)
-        if k.any(): out[i] = t[k].min()
-    assert np.isfinite(out).all(), 'pe\' fora do tubo'
+    a, e, f, m, det = a[ok], e[ok], f[ok], m[ok], det[ok]; mm = (m * m).sum(1); U, V = np.cross(f, m) / mm[:, None], np.cross(m, e) / mm[:, None]; out = np.full(len(P), np.inf)
+    for i in range(0, len(P), 256):
+        p = P[i:i + 256]; t = (p @ m.T - (a * m).sum(1)) / det
+        u, v = p @ U.T - (a * U).sum(1) - t * (U @ n), p @ V.T - (a * V).sum(1) - t * (V @ n)
+        out[i:i + 256] = np.where((u > -1e-6) & (v > -1e-6) & (u + v < 1 + 1e-6) & (t > start), t, np.inf).min(1)
+    return out
+
+
+def land(P, n, T):
+    """Quanto cada ponto anda por -n ate' pousar no tubo."""
+    out = reach(P, n, T)
+    lost = ~np.isfinite(out); assert lost.mean() < .4, f"pe' fora do tubo: {lost.sum()} de {len(P)}"
+    for i in np.flatnonzero(lost): out[i] = out[~lost][np.linalg.norm(P[~lost] - P[i], axis=1).argmin()]     # sobre um furo da chapa: vale o vizinho
     return out
 
 
@@ -664,6 +670,53 @@ def build():
     slot = np.array([(-.17, 128.6 - b_mid[1]), (.17, 128.6 - b_mid[1]), (.17, 4), (-.17, 4)]) * (1, hy); slot = slot if hy > 0 else slot[::-1]
     for i in (wall, next(i for i in isl.values() if i.src == 'Encaixe do tudel')): drill(i, b_mid, o, slot, 4.5)
 
+    # 13. Pes dos suportes: a base era reta e so' um canto tocava o tubo. Agora ela segue a curva, com uma chapinha soldada.
+    ON_TUBE = len(wall.p) // 3
+    SKIN = np.concatenate([i.p.reshape(-1, 3, 3) for i in (wall, *(i for i in isl.values() if i.src.startswith('valves_')))])      # onde um pe' pode pousar
+    m = np.cross(SKIN[:, 1] - SKIN[:, 0], SKIN[:, 2] - SKIN[:, 0]); s = np.linalg.norm(m, axis=1); TUBE = (np.arange(len(SKIN)) < ON_TUBE)[s > 1e-9]; SKIN, m = SKIN[s > 1e-9], (m / np.maximum(s, 1e-12)[:, None])[s > 1e-9]
+    SKIN_N = m * np.where((m * bore.depth(SKIN.mean(1))[1]).sum(1) < 0, -1, 1)[:, None]
+    def seat(k, thin=False):
+        i = isl[k]; pos = i.attrs['POSITION'].copy(); ids = np.unique(i.f); q = pos[ids].astype(float)
+        near_ = (SKIN.max(1) > q.min(0) - 7).all(1) & (SKIN.min(1) < q.max(0) + 7).all(1); T, W, OUT = SKIN[near_], SKIN[near_ & TUBE], SKIN_N[near_ & TUBE]
+        S = np.concatenate([W.mean(1), W.reshape(-1, 3)]); d = np.linalg.norm(q[:, None] - S[None], axis=2); a, b_ = np.unravel_index(d.argmin(), d.shape)
+        n0 = OUT[b_ if b_ < len(W) else (b_ - len(W)) // 3]
+        F = i.p.reshape(-1, 3, 3); fn = np.cross(F[:, 1] - F[:, 0], F[:, 2] - F[:, 0]); area = np.linalg.norm(fn, axis=1); fn = fn / np.maximum(area, 1e-12)[:, None]; fn = fn * np.where(fn @ n0 > 0, -1, 1)[:, None]
+        depth = F.mean(1) @ n0; m = (fn @ n0 < -.75) & (depth < depth.min() + 1.6)      # as faces da base
+        n = -(fn[m] * area[m][:, None]).sum(0); n /= np.linalg.norm(n); h = (q - i.c) @ n; low = h < h.min() + .3
+        if thin:                                # chapa que ja' e' curva: so' a face de baixo desce
+            low = np.isfinite(reach(q, -n, F, .05)); d = reach(q, n, T); low &= d < 1.6; gap = d[low]; q[low] -= np.maximum(gap + .06, 0)[:, None] * n
+        else: gap = land(q[low] - (h[low] - h.min())[:, None] * n, n, T); q[low] -= (gap + .06)[:, None] * n
+        pos[ids] = q; i.attrs['POSITION'] = pos; i.p = pos[i.f.ravel()].astype(float)
+        if not thin:
+            x = np.cross(Y, n); x /= np.linalg.norm(x); y = np.cross(n, x); L = q[h < h.min() + .1] - i.c; ex, ey = L @ x, L @ y
+            c = i.c + x * (ex.max() + ex.min()) / 2 + y * (ey.max() + ey.min()) / 2 + n * h.min(); sx, sy = np.ptp(ex) / 2 + .45, np.ptp(ey) / 2 + .45
+            def sheet(d):
+                s = box(d, x, y, sx, sy); R = [s * f for f in (0, .35, .7, .9, .97, 1, 1.01)]
+                return np.array(R), np.array([up_ - land(c + r[:, None] * d, n, T) for r, up_ in zip(R, (.24, .24, .24, .24, .19, .06, -.15))])
+            piece('Bases dos suportes', lathe(c, n, sheet, 48, (5, 1)), BRASS)
+        return np.ptp(gap)
+    FEET = [*range(147, 151), 155, 156, 157, 161, *range(164, 168), 169, 171, 172, *range(174, 182), 183, 184, 185, 187, 188, 189, 193, 195, *range(197, 207), *range(209, 213)]
+    gaps = {k: seat(k) for k in FEET} | {k: seat(k, True) for k in (144, 145, *range(233, 244))}
+    print(f'  pes: {len(gaps)} assentados na curva; ficavam ate {max(gaps.values()) / MM:.1f} mm no ar (peca {max(gaps, key=gaps.get)})')
+    # a ponte entre as hastes do Do# grave ficava solta: presa na travessa logo atras
+    piece('Bases dos suportes', tube([(20.4, -155.9, 4.2), (21.5, -155.9, 8.4)], 1.15), BRASS)
+
+    # 14. Tubos de articulacao: botao e copo da mesma chave giram juntos no eixo, mas nada ligava um ao outro.
+    def sleeve(name, top, low, r=1.5):
+        x, z = rod(111)[[0, 2]]; y = [(isl[k].p[np.hypot(isl[k].p[:, 0] - x, isl[k].p[:, 2] - z) < 2.2][:, 1]) for k in (top, low)]
+        a, b = y[0].min() + .3, y[1].max() - .3
+        return new_part(isl, name, lathe(np.array([x, 0, z]), Y, [(1.0, a), (r - .1, a), (r, a - .1), (r, (a + b) / 2), (r, b + .1), (r - .1, b), (1.0, b)], 32, (3, 1)), ROD)
+    tube_g, tube_gs = sleeve('Tubo da chave do Sol', 102, 105), sleeve('Tubo da chave do Sol♯', 190, 104)
+    # o do La' cruzaria o do Sol: vai por fora, numa barra paralela, do lado mais livre
+    x, z = rod(111)[[0, 2]]; off = 3.05; ys = 23.9, 2.9; best = (-1, 0)
+    Q = np.concatenate([np.concatenate([j.p, j.p.reshape(-1, 3, 3).mean(1)]) for k, j in isl.items() if k not in (103, 106, 111, 65, 60, 40, *pad_of[40])])
+    rods = [isl[k].c[[0, 2]] for k in (94, 96, 97, 100, 101)]; Q = Q[(Q[:, 1] > 1) & (Q[:, 1] < 26)][:, [0, 2]]
+    for a in np.arange(0, 2 * np.pi, .05):
+        p = np.array([x + off * np.cos(a), z + off * np.sin(a)]); best = max(best, (min(np.linalg.norm(Q - p, axis=1).min(), min(np.linalg.norm(r - p) - 1.1 for r in rods)), a))
+    a = best[1]; at = lambda r, y: (x + r * np.cos(a), y, z + r * np.sin(a)); print(f'  barra do La: folga de {(best[0] - .7) / MM:.1f} mm a {np.degrees(a):.0f} graus')
+    bar_a = [new_part(isl, f'Barra da chave do Lá {n}', tube(p, r), ROD) for n, p, r in
+             ((1, [at(off, ys[0] + .3), at(off, ys[1] - .3)], .7), (2, [at(1.2, ys[0]), at(off, ys[0])], .75), (3, [at(1.2, ys[1]), at(off, ys[1])], .75))]
+
     # --- conjuntos ----------------------------------------------------------
     ASM = {}
 
@@ -697,9 +750,9 @@ def build():
     cup('C_SMALL', 'Copo pequeno (dó médio)', 38, [108], S, 5, True)
     cup('B', 'Si', 35, [107, 63, 58], S, 6, True, touch=[63, 58])
     cup('BIS', 'Bis (Si♭)', 36, [98, 99, 100, 64, 59], rod(100), 5.5, True, touch=[64, 59])
-    cup('A', 'Lá', 40, [106, 103, 65, 60], S, 6, True, touch=[65, 60])
-    cup('G', 'Sol', 39, [105, 102, 66, 61], S, 6, True, touch=[66, 61])
-    gs = cup('GS_CUP', 'Copo do Sol♯', 33, [104, 190], S, 4.8, False)
+    cup('A', 'Lá', 40, [106, 103, 65, 60, *bar_a], S, 6, True, touch=[65, 60])
+    cup('G', 'Sol', 39, [105, 102, 66, 61, tube_g], S, 6, True, touch=[66, 61])
+    gs = cup('GS_CUP', 'Copo do Sol♯', 33, [104, 190, tube_gs], S, 4.8, False)
     gt = asm('GS_TOUCH', 'Tecla Sol♯', [134, 126, 256, 248, 253, 191, 112], rod(134), touch=[256, 248])
     follow(gt, 'act', gs, 'act', isl[112].c)
     K = rod(136)                                   # eixo comum do empilhamento inferior
