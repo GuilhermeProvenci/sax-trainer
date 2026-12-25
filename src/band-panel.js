@@ -6,11 +6,18 @@ const make = (tag, props = {}, ...children) => {
 };
 
 export class BandPanel {
-  // onPick(ids): mudou a escolha; onOwn(ligado): a parte da pessoa soa ou não
-  constructor(el, { onPick, onOwn }) {
+  // onMix(id, vezes): volume de uma voz; onPick(ids): mudou a escolha; onOwn(ligado): a parte da pessoa soa ou não
+  constructor(el, { onPick, onOwn, onMix }) {
     this.el = el;
     this.opener = null;
     Object.assign(this, { onPick, onOwn });
+    el.addEventListener('input', ({ target }) => { if (target.dataset.mix) onMix(target.dataset.mix, Number(target.value) / 100); });
+    el.querySelector('.mixes').addEventListener('click', ({ target }) => {
+      if (!target.dataset.mixes) return;
+      this.picked = new Set(target.dataset.mixes.split(' '));
+      this.mark();
+      this.onPick([...this.picked]);
+    });
     el.addEventListener('change', ({ target }) => {
       if (target.dataset.own) { this.onOwn(target.checked); return; }
       if (!target.dataset.voices) return;
@@ -25,12 +32,23 @@ export class BandPanel {
 
   get open() { return !this.el.hidden; }
 
-  render({ voices, part, picked, own }) {
+  render({ voices, part, picked, own, mixes = [], mix = {} }) {
     this.picked = new Set(picked);
     const check = (ids, label, className = '') => {
       const input = make('input', { type: 'checkbox' });
       input.dataset.voices = ids.join(' ');
       return make('label', { className: `check ${className}` }, input, label);
+    };
+    this.el.querySelector('.mixes').replaceChildren(...mixes.map(({ name, voices: ids }) => {
+      const button = make('button', { textContent: name });
+      button.dataset.mixes = ids.join(' ');
+      return button;
+    }));
+    const row = (v) => {
+      const range = make('input', { type: 'range', min: 0, max: 200, step: 10, value: Math.round((mix[v.id] ?? 1) * 100), title: `Volume: ${v.name}` });
+      range.dataset.mix = v.id;
+      range.setAttribute('aria-label', `Volume: ${v.name}`);
+      return make('div', { className: 'voice' }, check([v.id], v.name), range);
     };
     const mine = voices.find((v) => v.id === part);
     const self = make('input', { type: 'checkbox', checked: own });
@@ -42,7 +60,7 @@ export class BandPanel {
       const box = make('div', { role: 'group' });
       box.setAttribute('aria-label', group);
       if (inside.length > 1) box.append(check(inside.map((v) => v.id), group, 'section'));
-      box.append(...inside.map((v) => check([v.id], v.name)));
+      box.append(...inside.map(row));
       list.append(box);
     }
     this.el.querySelector('.band-list').replaceChildren(
@@ -63,6 +81,10 @@ export class BandPanel {
       const on = ids.filter((id) => this.picked.has(id)).length;
       input.checked = on === ids.length;
       input.indeterminate = on > 0 && on < ids.length;
+    }
+    for (const button of this.el.querySelectorAll('[data-mixes]')) {
+      const ids = button.dataset.mixes.split(' ');
+      button.setAttribute('aria-pressed', String(ids.length === this.picked.size && ids.every((id) => this.picked.has(id))));
     }
   }
 

@@ -99,10 +99,17 @@ function readNote(note, divisions) {
   if (!value) value = !pitch && kid(note, 'rest')?.getAttribute('measure') === 'yes' ? 'w' : Object.keys(BEATS).find((v) => BEATS[v] <= beats + 1e-6) ?? 't';
   const modification = kid(note, 'time-modification');
   return {
-    pitch, beats, value, dotted: !!kid(note, 'dot'),
+    pitch, beats, value, dotted: !!kid(note, 'dot'), dots: kids(note, 'dot').length,
     triplet: modification ? text(modification, 'actual-notes') === '3' : false,
     tied: !!pitch && kids(note, 'tie').some((t) => t.getAttribute('type') === 'stop'),
   };
+}
+
+// Dois pontos de aumento viram duas figuras ligadas: q.. = q.~ s, que é como as músicas são guardadas.
+function undouble({ dots, ...note }) {
+  const small = 'whqest'['whqest'.indexOf(note.value) + 2];
+  if (dots !== 2 || !small) return [note];
+  return [{ ...note, beats: (note.beats * 6) / 7 }, { ...note, beats: note.beats / 7, value: small, dotted: false, tied: !!note.pitch }];
 }
 
 // Timbre e naipe do "Ouvir junto", pelo nome da parte.
@@ -151,7 +158,7 @@ function readPart(measures) {
     }
     const full = meter ? meter.split('/').reduce((a, b) => (a * 4) / b) : 4;
     if (!notes.length) notes.push({ pitch: null, beats: full, value: 'w', dotted: false, triplet: false, tied: false });
-    return { notes, meter: meter ?? '4/4', key };
+    return { notes: notes.flatMap(undouble), meter: meter ?? '4/4', key };
   });
   return { read, bpm, shift };
 }
@@ -235,7 +242,8 @@ const singleLine = (s) => s?.replace(/\s+/g, ' ').trim();
 
 // xml -> { title, by, meter, key, bpm, items, changes, parts, part, shift, moved, skipped, voices }
 // A parte escolhida vem escrita para o sax alto; voices é o que cada parte toca.
-export function parseMusicXML(xml, wanted = null) {
+// alone: o transporte de uma melodia sozinha, quando o arquivo não o diz
+export function parseMusicXML(xml, wanted = null, alone = ALTO_TRANSPOSITION) {
   const doc = new DOMParser().parseFromString(xml, 'application/xml');
   const root = doc.documentElement;
   if (doc.querySelector('parsererror') || root?.tagName !== 'score-partwise') {
@@ -251,7 +259,7 @@ export function parseMusicXML(xml, wanted = null) {
   const all = partNodes.map((node, i) => {
     const part = readPart(kids(node, 'measure'));
     // sem transposição no arquivo: o alto, ou uma melodia sozinha, já está escrito para o sax
-    const shift = part.shift ?? (isAlto(parts[i]) || parts.length === 1 ? ALTO_TRANSPOSITION : 0);
+    const shift = part.shift ?? (isAlto(parts[i]) ? ALTO_TRANSPOSITION : parts.length === 1 ? alone : 0);
     return { ...play(part, order), bpm: part.bpm, shift };
   });
   const own = all[parts.indexOf(chosen)];

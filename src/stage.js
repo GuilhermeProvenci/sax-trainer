@@ -33,6 +33,7 @@ const VIEWS = {
 
 // Sem WebGL o resto da página continua funcionando: diagrama, pauta e som.
 const OFFLINE = {
+  film: async () => null,
   placement: null, setKeys() {}, setHands() {}, setLabelsVisible() {}, look() {}, wake() {}, toggleDebug() {}, turnHand: () => '',
   parts: { open() {}, spread() {}, focus() {}, glow() {} },
 };
@@ -101,6 +102,7 @@ export function createStage({ viewport, onLoading, onError, onHands, onPart = ()
   // Se a placa não acompanha o movimento, desenha com menos pontos até parar.
   const full = () => Math.min(window.devicePixelRatio, 2);
   const COARSEST = 0.5;
+  let filming = null;           // a tela de vídeo, enquanto usa a cena
   let share = 1;                // fração da nitidez em uso
   let bearable = 1;             // a que esta placa aguentou da última vez
   let slow = 0;
@@ -129,7 +131,7 @@ export function createStage({ viewport, onLoading, onError, onHands, onPart = ()
   const extent = { w: 0, h: 0 };
   function fit() {
     const { clientWidth: w, clientHeight: h } = viewport;
-    if (!w || !h) return;
+    if (!w || !h || filming) return;
     Object.assign(extent, { w, h });
     renderer.setPixelRatio(full() * share);
     camera.aspect = w / h;
@@ -512,6 +514,7 @@ export function createStage({ viewport, onLoading, onError, onHands, onPart = ()
   renderer.setAnimationLoop((now) => {
     const dt = Math.min((now - lastFrame) / 1000, 0.1);
     lastFrame = now;
+    if (filming) return;          // quem desenha agora é a tela de vídeo
     if (mechanism && mechanism.activeKeys !== seenKeys) { seenKeys = mechanism.activeKeys; stir(); }
     if (performance.now() > awakeUntil) {
       if (share === 1) return;
@@ -542,6 +545,30 @@ export function createStage({ viewport, onLoading, onError, onHands, onPart = ()
 
   let debug = false;
   return {
+    // Filmar: { render(plano, w, h, t), pose(dt), close() }, ou null se o sax ainda não carregou.
+    async film() {
+      if (!model.root || !mechanism) return null;
+      const { createFilm } = await import('./film.js');
+      if (opened || filming) return null;
+      const film = createFilm({ renderer, scene, scale: model.scale, handsRoot });
+      filming = film;
+      return {
+        render: film.render,
+        pose(dt) {
+          mechanism.update(dt);
+          fade.step(dt);
+          if (handsRoot.visible) placement.update(1 - Math.exp(-dt * 13));
+        },
+        close() {
+          if (filming !== film) return;
+          filming = null;
+          film.dispose();
+          share = 1;
+          fit();
+          stir();
+        },
+      };
+    },
     placement,
     parts,
     wake: stir,

@@ -42,16 +42,18 @@ if (fs.existsSync(new URL('lista.json', FOLDER))) {
     for (const part of list) {
       parts++;
       const data = JSON.parse(fs.readFileSync(new URL(part.notes, FOLDER)));
+      const [top, bottom] = data.meter.split('/').map(Number);
+      const full = (top * 4) / bottom;
       if (part.band) {
         // todo compasso (e toda voz dele) fecha a conta; toda batida e toda altura têm gravação perto
         const bank = Object.keys(SOUNDS[part.sound]);
         data.measures.forEach((bar, i) => bar.split(' & ').forEach((layer) => {
           const [total] = [ensemble({ measures: [`${layer} zq`] }, 0).at(-1).start];
-          check(total === 4, `${title}, ${part.name}, compasso ${i + 1}: ${total} tempos`);
+          check(total === full, `${title}, ${part.name}, compasso ${i + 1}: ${total} tempos`);
         }));
         const notes = ensemble(data, part.shift);
         check(notes.every((n) => bank.some((k) => (n.hit ? k[0] === n.hit : Math.abs(k - n.midi) <= 4))), `${title}, ${part.name}: som sem gravação perto`);
-        sizes.add(roadmap(data.order).length * 4);
+        sizes.add(roadmap(data.order).length * full);
         continue;
       }
       const song = arrange(data);
@@ -60,10 +62,12 @@ if (fs.existsSync(new URL('lista.json', FOLDER))) {
         sizes.add(played.items.reduce((sum, i) => sum + i.beats, 0));
       }
       const mine = forAlto(song, part.shift);
+      // escrita à mão, sem página para comparar: cada compasso tem de fechar a conta
+      if (!part.files) pulse(song).bars.forEach((b, i) => check(b.length === b.full, `${title}, ${part.name}, compasso ${i + 1}: ${b.length} tempos`));
       sizes.add(song.items.reduce((sum, i) => sum + i.beats, 0));
       check(mine.items.every((i) => !i.pitch || noteFor(i.pitch)), `${title}, ${part.name}: nota sem digitação`);
       check(song.items.every((i, k) => !i.pitch || (pitchToMidi(i.pitch) + part.shift - pitchToMidi(mine.items[k].pitch) + 9) % 12 === 0), `${title}, ${part.name}: altura trocada`);
-      check(part.files.every((f) => fs.existsSync(new URL(f, FOLDER))), `${title}, ${part.name}: falta página`);
+      check((part.files ?? []).every((f) => fs.existsSync(new URL(f, FOLDER))), `${title}, ${part.name}: falta página`);
     }
     check(sizes.size <= 1, `${title}: partes de tamanhos diferentes`);
   }

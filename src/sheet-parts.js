@@ -62,7 +62,7 @@ export function newPart(s, instrument, pages) {
   return { id, instrument, name: same ? `${name} (${same + 1})` : name, group, sound, shift, pages };
 }
 
-const READ = ['items', 'meter', 'key', 'changes', 'numbers', 'marks', 'range', 'moved', 'octave', 'doubts', 'repeats'];
+const READ = ['items', 'meter', 'key', 'changes', 'numbers', 'marks', 'range', 'dynamics', 'tempos', 'mode', 'moved', 'octave', 'doubts', 'repeats'];
 // Guardada antes de haver partes: vira a primeira. As notas que já tinha continuam
 // valendo (frozen) até a página ser lida de novo; se a pessoa corrigiu, para sempre.
 export function adopt(s, reader) {
@@ -83,6 +83,8 @@ export function voicesOf(s) {
     id: p.id, name: p.name, group: p.group, sound: p.sound,
     notes: p.data ? timeline(written(p).items, p.shift) : timeline(p.frozen.items),
   }));
+  // extra: quem tocava junto na música de onde esta foi copiada
+  voices.push(...s.extra ?? []);
   return voices.length > 1 ? voices : [];
 }
 
@@ -105,16 +107,29 @@ export function locate(s, i) {
 
 // Desfazer: guarda como a parte estava antes de cada correção.
 const past = new WeakMap();
+const future = new WeakMap();
 export function remember(part) {
+  future.delete(part);
   if (!past.has(part)) past.set(part, []);
-  const { measures, places, marks, doubts } = part.data;
-  past.get(part).push(JSON.stringify({ measures, places, marks, doubts }));
+  past.get(part).push(JSON.stringify(part.data));
   if (past.get(part).length > 60) past.get(part).shift();
 }
 export const canUndo = (s) => !!past.get(partOf(s))?.length;
+export const canRedo = (s) => !!future.get(partOf(s))?.length;
 export function undo(s) {
-  const before = past.get(partOf(s))?.pop();
-  if (before) Object.assign(partOf(s).data, JSON.parse(before));
+  const part = partOf(s);
+  const before = past.get(part)?.pop();
+  if (before) {
+    if (!future.has(part)) future.set(part, []);
+    future.get(part).push(JSON.stringify(part.data));
+    part.data = JSON.parse(before);
+  }
+  return compose(s);
+}
+export function redo(s) {
+  const part = partOf(s);
+  const after = future.get(part)?.pop();
+  if (after) { past.get(part).push(JSON.stringify(part.data)); part.data = JSON.parse(after); }
   return compose(s);
 }
 

@@ -2,6 +2,7 @@
 // Mexe no que está impresso (o compasso guardado), então vale também nas repetições.
 // Sem DOM.
 import { partOf, compose, remember, locate } from './sheet-parts.js';
+import { meterAt } from './arrangement.js';
 import { parsePitch } from './notes.js';
 
 export const FIGURES = [['w', 'Semibreve'], ['h', 'Mínima'], ['q', 'Semínima'], ['e', 'Colcheia'], ['s', 'Semicolcheia'], ['t', 'Fusa']];
@@ -19,7 +20,7 @@ const fullOf = (meter) => { const [top, bottom] = meter.split('/').map(Number); 
 const wholeRest = (full) => ({ pitch: null, tie: false, triplet: false, ...({ 4: { value: 'w' }, 3: { value: 'h', dot: true }, 2: { value: 'h' }, 1.5: { value: 'q', dot: true } }[full] ?? { value: 'w' }) });
 
 // O acidente que a armadura dá a esta letra.
-function signOf(letter, keys, n) {
+export function signOf(letter, keys, n) {
   let key = 0;
   for (const [from, k] of Object.entries(keys ?? {})) if (Number(from) <= n) key = k;
   if (key > 0 && 'FCGDAEB'.slice(0, key).includes(letter)) return '#';
@@ -32,7 +33,7 @@ export const canEdit = (s) => !!s.sheets && !!partOf(s).data && s.items.length >
 export function barState(s, i) {
   const { data } = partOf(s);
   const { n } = locate(s, i);
-  return { number: n + 1, beats: beatsOf(read(data.measures[n])), full: fullOf(data.meter), doubt: data.doubts.includes(n + 1) };
+  return { number: n + 1, beats: beatsOf(read(data.measures[n])), full: fullOf(meterAt(data, n + 1)), doubt: data.doubts.includes(n + 1) };
 }
 
 // O próximo compasso marcado “conferir”, dando a volta no fim. -> índice da nota, ou -1
@@ -51,7 +52,7 @@ export function edit(s, i, action, value) {
   const { n, k } = locate(s, i);
   const tokens = read(data.measures[n]);
   const row = data.places?.[n];
-  const full = fullOf(data.meter);
+  const full = fullOf(meterAt(data, n + 1));
   const wasFull = near(beatsOf(tokens), full);
   const it = tokens[k];
   const more = [];              // outros compassos mudados: [número, notas]

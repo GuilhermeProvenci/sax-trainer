@@ -44,6 +44,8 @@ http.createServer(async (req, res) => {
       return;
     }
     if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); res.end(); return; }
+    // No index.html at the root: send straight to the game.
+    if (urlPath === '/') { res.writeHead(302, { location: '/sax-trainer/' }); res.end(); return; }
     let filePath = normalize(join(ROOT, urlPath));
     if (!filePath.startsWith(ROOT)) { res.writeHead(403); res.end(); return; }
     let info = await stat(filePath).catch(() => null);

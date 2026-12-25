@@ -83,7 +83,7 @@ const SOURCES = [
     })(),
   },
   {
-    id: 'preludio', title: 'Prelúdio da suíte nº 1 (abertura)', by: 'Bach', meter: '4/4', bpm: 66, key: -1, hard: true,
+    id: 'preludio', title: 'Prelúdio da suíte nº 1 (abertura)', by: 'Bach', meter: '4/4', bpm: 66, key: -1, mode: 'maior', hard: true,
     score: [
       twice(run('s', 'F4 C5 A5 G5 A5 C5 A5 C5')), twice(run('s', 'F4 D5 Bb5 A5 Bb5 D5 Bb5 D5')), twice(run('s', 'F4 E5 Bb5 A5 Bb5 E5 Bb5 E5')),
       run('s', 'F4 F5 A5 G5 A5 F5 A5 F5 F4 F5 A5 G5 A5 F5 A5 E5'), run('s', 'F4 D5 A5 G5 A5 F5 E5 F5 D5 F5 E5 F5 A4 C5 B4 A4'),

@@ -29,6 +29,7 @@
       <button data-mode="explore" aria-pressed="true">Explorar</button>
       <button data-mode="practice" aria-pressed="false">Praticar</button>
       <button data-mode="songs" aria-pressed="false">Músicas</button>
+      <button data-mode="write" aria-pressed="false">Partitura</button>
       <button data-mode="mechanisms" aria-pressed="false">Mecanismos</button>
       <button data-mode="tuner" aria-pressed="false">Afinador</button>
     </nav>
@@ -95,15 +96,18 @@
         <button id="song-add" class="quiet" hidden>Adicionar outra parte do PDF</button>
         <button id="song-part-remove" class="quiet" hidden>Remover só esta parte</button>
         <button id="song-remove" class="quiet" hidden>Remover esta partitura</button>
-        <button id="song-open">Abrir partitura sua</button>
+        <button id="song-new" title="Buscar na internet, escrever ou abrir um arquivo">Adicionar partitura</button>
         <input type="file" id="song-file" accept=".pdf,.musicxml,.mxl,.xml" hidden>
-        <p class="small">PDF: o site lê as notas da página e toca com você. Funciona melhor com partitura impressa de uma pauta só. Escolha o instrumento que está na página: o site reescreve para o sax alto, e dá para juntar outras partes do mesmo PDF. MusicXML (.mxl, do MuseScore) é exato e traz as outras partes junto. O arquivo não sai deste navegador.</p>
       </div>
       <p id="sheet-hint" class="small" hidden>Expanda a partitura e clique numa nota para ver como ela se faz no sax.</p>
-      <label class="select" id="song-part-row" hidden><span>Parte</span><select id="song-part"></select></label>
+      <div class="twin">
+      <label id="song-part-row" hidden><span>Parte</span><select id="song-part"></select></label>
+      <label id="song-tone-row" title="Muda a música toda, com quem toca junto. O nome é o do tom escrito para o sax alto" hidden><span>Tom</span><select id="song-tone"></select></label>
+      </div>
       <div class="pair" id="song-extras">
         <button id="song-original" aria-pressed="false" hidden>Página original</button>
         <button id="song-band" aria-expanded="false" aria-controls="band" hidden>Ouvir junto</button>
+        <button id="song-video">Gerar vídeo</button>
       </div>
       <div id="song-controls">
         <label class="range"><span>Andamento <output id="tempo-value"></output></span><input type="range" id="tempo" min="50" max="130" step="5"></label>
@@ -164,6 +168,53 @@
     </div>
   </section>
 
+  <aside id="shelf" aria-label="Suas partituras">
+    <div id="shelf-start">
+      <button data-start="new" class="primary">Escrever do zero</button>
+      <button data-start="find">Buscar na internet</button>
+      <button data-start="file">Abrir arquivo</button>
+    </div>
+    <div id="shelf-list" role="group" aria-label="Escolher partitura"></div>
+    <div id="shelf-about" hidden>
+      <label class="switch"><span>Guardar em Músicas</span><input type="checkbox" role="switch" id="desk-listed"></label>
+      <label>Tom<select id="desk-key"></select></label>
+      <label>Compasso<select id="desk-meter"></select></label>
+      <label>Semínimas por minuto<input type="number" id="desk-bpm" min="30" max="300" inputmode="numeric"></label>
+      <button id="desk-remove" class="quiet">Apagar esta partitura</button>
+    </div>
+  </aside>
+  <div id="desk-tools" role="toolbar" aria-label="Partitura">
+    <button id="desk-undo" title="Desfazer (Ctrl Z)">Desfazer</button>
+    <button id="desk-redo" title="Refazer (Ctrl Y)">Refazer</button>
+    <button id="desk-pick" title="Ou arraste o mouse por cima das notas">Marcar compasso</button>
+    <button id="desk-paste" title="Colar a partir da nota marcada (Ctrl V)" hidden>Colar</button>
+    <button id="desk-bar-add" title="Um compasso vazio depois deste">Novo compasso</button>
+    <button id="desk-bar-cut" title="Apagar este compasso inteiro">Tirar compasso</button>
+    <button id="desk-ideas" title="Três ideias que combinam com a música, para este compasso ou para os marcados">Gerar compasso</button>
+  </div>
+  <p id="desk-say" role="status"></p>
+  <div id="tray">
+    <p id="tray-copy" hidden>Esta veio pronta de um arquivo. <button id="desk-copy">Editar uma cópia</button></p>
+    <div id="tray-tools"></div>
+    <div id="pick" role="group" aria-label="Trecho marcado" hidden>
+      <span id="pick-about" role="status"></span>
+      <button data-pick="copy" title="Ctrl C">Copiar</button>
+      <button data-pick="cut" title="Ctrl X">Recortar</button>
+      <button data-pick="duplicate" title="Repetir logo depois (Ctrl D)">Repetir</button>
+      <button data-pick="up" title="Uma nota acima na escala (seta para cima)">Subir</button>
+      <button data-pick="down" title="Uma nota abaixo na escala (seta para baixo)">Descer</button>
+      <select id="pick-more" aria-label="Mudar o trecho"><option value="">Transformar</option><option value="octave-up">Oitava acima</option><option value="octave-down">Oitava abaixo</option><option value="half-up">Meio tom acima</option><option value="half-down">Meio tom abaixo</option><option value="mirror">Espelhar: o que sobe desce</option><option value="backwards">De trás para a frente</option></select>
+      <button data-pick="clear" title="Trocar por pausas (Delete)">Apagar notas</button>
+      <button data-pick="remove" title="Tirar estes compassos da música">Tirar compassos</button>
+      <button data-pick="none" title="Esc">Desmarcar</button>
+    </div>
+    <div id="ideas" role="group" aria-label="Gerar compasso" hidden>
+      <div id="ideas-head"><strong id="ideas-about"></strong><div id="ideas-kinds" role="group" aria-label="Que tipo de ideia"></div><button id="ideas-more">Outras ideias</button><button id="ideas-next">Próximo compasso</button><button id="ideas-close" class="quiet">Pronto</button></div>
+      <div id="ideas-list"></div>
+    </div>
+    <div id="tray-play"><button id="desk-listen" class="primary">Ouvir</button><button id="desk-practice">Praticar</button><button id="desk-video">Gerar vídeo</button></div>
+  </div>
+
   <section id="chart" aria-label="Diagrama de digitação"></section>
 
   <article id="piece" aria-labelledby="piece-name" hidden>
@@ -206,13 +257,28 @@
       <button data-edit="remove" title="Apagar (Delete)">Apagar</button>
       <button id="edit-undo" title="Desfazer (Ctrl Z)">Desfazer</button>
       <button id="edit-next">Próximo a conferir</button>
+      <div id="write" role="group" aria-label="Escrever notas novas">
+        <button id="write-on" aria-pressed="false" title="Cada nota escolhida entra logo depois da marcada">Escrever</button>
+        <div id="pen" role="group" aria-label="Figura da próxima nota"></div>
+        <div id="pen-notes" role="group" aria-label="Escrever nota"></div>
+        <button id="pen-rest" title="Escrever pausa (tecla 0)">Pausa</button>
+        <button id="pen-up" title="Uma oitava acima (Shift e seta para cima)">Oitava acima</button>
+        <button id="pen-down" title="Uma oitava abaixo (Shift e seta para baixo)">Oitava abaixo</button>
+        <select id="edit-mark" aria-label="Dinâmica a partir desta nota" title="Dinâmica a partir desta nota"><option value="">Dinâmica</option><option value="pp">pp, muito baixo</option><option value="p">p, baixo</option><option value="mp">mp</option><option value="mf">mf</option><option value="f">f, forte</option><option value="ff">ff, muito forte</option><option value="&lt;">Crescendo</option><option value="&gt;">Diminuindo</option><option value="none">Tirar a dinâmica daqui</option></select>
+        <button id="bar-add" title="Um compasso vazio depois deste">Novo compasso</button>
+        <button id="bar-cut" title="Apagar este compasso inteiro">Tirar compasso</button>
+      </div>
     </div>
-    <label class="select" id="bar-part-row" hidden><span>Parte</span><select id="bar-part"></select></label>
+    <div class="twin">
+    <label id="bar-part-row" hidden><span>Parte</span><select id="bar-part"></select></label>
+    <label id="bar-tone-row" title="Muda a música toda, com quem toca junto. O nome é o do tom escrito para o sax alto" hidden><span>Tom</span><select id="bar-tone"></select></label>
+    </div>
     <label class="range"><span>Andamento <output id="bar-tempo-value"></output></span><input type="range" id="bar-tempo" min="50" max="130" step="5"></label>
     <button id="bar-time" aria-pressed="false" title="A música anda sozinha e o site marca na partitura o que saiu no tempo">No tempo</button>
     <button id="bar-play" class="primary">Tocar</button>
     <button id="bar-listen">Ouvir</button>
     <button id="bar-band" aria-expanded="false" aria-controls="band" hidden>Ouvir junto</button>
+    <button id="bar-group" aria-expanded="false" aria-controls="group" title="Ver a pauta de mais de um músico ao mesmo tempo" hidden>Ver em grupo</button>
     <button id="bar-loop" aria-pressed="false" title="Tocar ou ouvir um pedaço em laço">Repetir trecho</button>
     <button id="bar-faster" aria-pressed="false" title="Ouvir cada volta 5% mais rápido, até o andamento da música" hidden>Acelerar</button>
     <button id="bar-original" aria-pressed="false" title="Trocar entre a pauta do site e a página da sua partitura" hidden>Página original</button>
@@ -245,9 +311,51 @@
       <button id="band-all">Todas</button>
       <button id="band-none">Nenhuma</button>
     </div>
+    <div class="mixes" role="group" aria-label="Formações prontas"></div>
     <div class="band-list"></div>
     <label class="range"><span>Volume das outras vozes</span><input type="range" id="band-volume" min="0" max="100"></label>
     <p id="band-status" class="small" role="status"></p>
+  </section>
+
+  <section id="group" class="float" role="dialog" aria-labelledby="group-title" hidden>
+    <h2 id="group-title">Ver em grupo</h2>
+    <div class="mixes" id="group-sizes" role="group" aria-label="Tamanho do grupo"></div>
+    <div id="group-list"></div>
+    <label class="check"><input type="checkbox" id="group-alto"> Escrever todas para sax alto</label>
+    <label class="check"><input type="checkbox" id="group-hear"> Ouvir junto quem está na tela</label>
+  </section>
+
+  <section id="add" role="dialog" aria-modal="true" aria-labelledby="add-title" hidden>
+    <div id="add-card">
+      <header><h2 id="add-title">Adicionar partitura</h2><button id="add-close" title="Fechar (Esc)">Fechar</button></header>
+      <div id="add-tabs" role="tablist">
+        <button role="tab" data-tab="find">Buscar na internet</button><button role="tab" data-tab="new">Escrever do zero</button><button role="tab" data-tab="file">Abrir arquivo</button>
+      </div>
+      <div id="add-find">
+        <form id="find-form" role="search"><input type="search" id="find" placeholder="Nome da música ou do autor" aria-label="Nome da música ou do autor" autocomplete="off" spellcheck="false"></form>
+        <p id="find-ideas">Por exemplo: <button type="button">Summertime</button> <button type="button">Danny Boy</button> <button type="button">Ave Maria</button> <button type="button">Greensleeves</button></p>
+        <p id="find-status" class="small" role="status"></p>
+        <div id="find-list"></div>
+        <p class="small">Acervos abertos: <a href="https://github.com/00sapo/OpenEWLD" target="_blank" rel="noopener">OpenEWLD</a>, <a href="https://github.com/OpenScore/Lieder" target="_blank" rel="noopener">OpenScore Lieder</a>, <a href="https://musetrainer.github.io/library" target="_blank" rel="noopener">MuseTrainer</a> e <a href="https://thesession.org" target="_blank" rel="noopener">TheSession</a>. O site passa a música para o sax alto sozinho.</p>
+      </div>
+      <form id="add-new" hidden>
+        <label class="wide">Nome<input id="new-title" autocomplete="off" maxlength="80" placeholder="Minha partitura"></label>
+        <label>Escrita para<select id="new-instrument"></select></label>
+        <label>Tom escrito<select id="new-key"></select></label>
+        <label>Compasso<select id="new-meter"></select></label>
+        <label>Semínimas por minuto<input type="number" id="new-bpm" min="30" max="300" value="100" inputmode="numeric"></label>
+        <label>Compassos para começar<input type="number" id="new-bars" min="1" max="200" value="8" inputmode="numeric"></label>
+        <button class="primary">Criar</button>
+        <button type="button" id="new-copy" class="quiet wide"></button>
+      </form>
+      <div id="add-file" hidden>
+        <p>PDF: o site lê as notas da página. Funciona melhor com partitura impressa, de uma pauta só. Depois você escolhe as páginas e o instrumento delas.</p>
+        <p>MusicXML (.mxl ou .musicxml, que o MuseScore exporta) é exato e traz as outras partes junto.</p>
+        <label>Se o MusicXML não disser o instrumento, ele está escrito para<select id="file-instrument"></select></label>
+        <button id="song-open" class="primary">Escolher arquivo</button>
+        <p class="small">O arquivo não sai deste navegador.</p>
+      </div>
+    </div>
   </section>
 
   <section id="pages" role="dialog" aria-modal="true" aria-labelledby="pages-title" hidden>
@@ -266,18 +374,49 @@
   <aside id="settings" aria-label="Ajustes" hidden>
     <div class="settings-head"><h2>Ajustes</h2><button id="settings-close" class="quiet">Fechar</button></div>
 
-    <label class="select wide"><span>Nomes das notas</span>
-      <select id="names"><option value="solfege">Dó, Ré, Mi</option><option value="letters">C, D, E</option></select></label>
-    <label class="select wide"><span>Som do sax</span>
-      <select id="instrument"><option value="recorded">Sax alto, toque cheio</option><option value="soft">Sax alto, toque suave</option><option value="synth">Sintetizado</option></select></label>
-    <label class="select wide"><span>Ambiente</span>
-      <select id="room"><option value="seco">Sem eco</option><option value="sala">Sala</option><option value="palco">Palco</option></select></label>
-    <label class="select wide"><span>Altura do som</span>
-      <select id="pitch"><option value="alto">Como o sax alto soa (Mi♭)</option><option value="written">Como está escrito</option></select></label>
-    <label class="range"><span>Volume</span><input type="range" id="volume" min="0" max="100"></label>
-    <label class="check"><input type="checkbox" id="latch"> Um toque prende a tecla, outro solta</label>
-    <p class="small">Ligue se o teclado do computador não aceita muitas teclas ao mesmo tempo. O Si♭ grave usa oito.</p>
-    <button id="reset-progress">Apagar meu progresso</button>
+    <details open>
+      <summary>Som do sax</summary>
+      <div class="group">
+        <button id="sound-try">Ouvir uma amostra</button>
+        <label class="select wide"><span>Estilo</span><select id="flavor"></select></label>
+        <label class="select wide"><span>Gravação</span>
+          <select id="instrument"><option value="recorded">Sax alto, toque cheio</option><option value="soft">Sax alto, toque suave</option><option value="synth">Sintetizado</option></select></label>
+        <label class="select wide"><span>Vibrato</span>
+          <select id="vibrato"><option value="nenhum">Sem vibrato</option><option value="natural">Natural, conforme o estilo</option><option value="expressivo">Expressivo, de balada</option></select></label>
+        <label class="range knob"><span>Brilho</span><output id="bright-value"></output><input type="range" id="bright" min="-6" max="6" step="1" title="Boquilha mais fechada e escura, ou mais aberta e brilhante"></label>
+        <label class="range knob"><span>Ruído das chaves</span><output id="keys-value"></output><input type="range" id="keys" min="0" max="100" step="5"></label>
+        <label class="select wide"><span>Ambiente</span>
+          <select id="room"><option value="seco">Sem eco</option><option value="quarto">Quarto</option><option value="sala">Sala</option><option value="palco">Palco</option><option value="igreja">Igreja</option></select></label>
+        <label class="range knob"><span>Eco</span><output id="echo-value"></output><input type="range" id="echo" min="0" max="200" step="10"></label>
+        <label class="range knob"><span>Volume</span><output id="volume-value"></output><input type="range" id="volume" min="0" max="100"></label>
+        <label class="select wide"><span>Altura do som</span>
+          <select id="pitch"><option value="alto">Como o sax alto soa (Mi♭)</option><option value="written">Como está escrito</option></select></label>
+        <button id="sound-reset" class="quiet">Voltar ao som de fábrica</button>
+      </div>
+    </details>
+
+    <details>
+      <summary>Partitura</summary>
+      <div class="group">
+        <label class="select wide"><span>Nomes das notas</span>
+          <select id="names"><option value="solfege">Dó, Ré, Mi</option><option value="letters">C, D, E</option></select></label>
+        <label class="check"><input type="checkbox" id="score-names"> Escrever o nome embaixo de cada nota</label>
+        <label class="select wide"><span>Tamanho em tela cheia</span>
+          <select id="score-size"><option value="small">Pequena, mais compassos por linha</option><option value="normal">Normal</option><option value="big">Grande</option></select></label>
+      </div>
+    </details>
+
+    <details>
+      <summary>Ao tocar</summary>
+      <div class="group">
+        <label class="select wide"><span>Dinâmica escrita (p, f, crescendo)</span>
+          <select id="depth"><option value="0">Tocar tudo na mesma força</option><option value="1">Como está escrita</option><option value="1.45">Bem marcada</option></select></label>
+        <label class="check"><input type="checkbox" id="count-in"> Contar um compasso antes de ouvir</label>
+        <label class="check"><input type="checkbox" id="latch"> Um toque prende a tecla, outro solta</label>
+        <p class="small">Ligue se o teclado do computador não aceita muitas teclas ao mesmo tempo. O Si♭ grave usa oito.</p>
+        <button id="reset-progress">Apagar meu progresso</button>
+      </div>
+    </details>
 
     <details id="mic-settings">
       <summary>Microfone e afinação</summary>
@@ -313,7 +452,32 @@
       <summary>Mapear peças</summary>
       <div id="mapper"></div>
     </details>
+    <details>
+      <summary>Créditos</summary>
+      <p class="small">Sax em 3D: feito a partir de <a href="https://sketchfab.com/3d-models/alto-saxophone-05fdf0f392af413189afb260821fcc22" target="_blank" rel="noopener">Alto Saxophone</a>, de Tesseract, licença <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, com chaves, furos e materiais refeitos.</p>
+      <p class="small">Mãos e braços: modelo gerado no Meshy, ajustado para este site.</p>
+      <p class="small">Sons: Weresax, baixo e guitarra da Karoryfer Samples, bateria Virtuosity Drums, metais VSCO 2 Community Edition e piano VCSL, todos CC0.</p>
+    </details>
   </aside>
+  <section id="video" role="dialog" aria-modal="true" aria-labelledby="video-title" data-state="idle" hidden>
+    <header><h2 id="video-title"></h2><button id="video-close">Fechar</button></header>
+    <div id="video-screen"><canvas id="video-canvas" width="1920" height="1080"></canvas><video id="video-result" controls playsinline></video></div>
+    <div id="video-foot">
+      <div id="video-track"><i id="video-bar"></i></div>
+      <p><span id="video-time"></span><span id="video-say" role="status"></span></p>
+      <div id="video-go"><button id="video-again">Mudar e gravar de novo</button><a id="video-save" class="primary">Baixar</a><button id="video-preview">Ver prévia</button><button id="video-record">Gravar vídeo</button></div>
+    </div>
+    <div id="video-options">
+      <section><h3>O que aparece</h3><div id="video-layouts" class="choices"></div>
+        <label id="video-every-row" class="line"><span>Trocar a cada</span><select id="video-every"><option value="2">2 compassos</option><option value="4">4 compassos</option><option value="8">8 compassos</option></select></label>
+        <label id="video-names-row" class="check"><input type="checkbox" id="video-names"> Nome das notas na partitura</label></section>
+      <section><h3>Formato</h3><div id="video-formats" class="choices three"></div>
+        <label class="line"><span>Nitidez</span><select id="video-height"><option value="1080">1080p</option><option value="720">720p, mais leve</option></select></label></section>
+      <section id="video-camera-row"><h3>Câmera</h3><div id="video-cameras" class="choices"></div></section>
+      <section><h3>Trecho</h3><div class="line"><span>Compassos</span><input type="number" id="video-from" min="1" aria-label="Do compasso"><span>ao</span><input type="number" id="video-to" min="1" aria-label="Até o compasso"><button id="video-whole">Todos</button></div>
+        <p class="small">O som é o que você deixou no site: estilo, andamento e quem toca em Ouvir junto. A gravação leva o tempo da música.</p></section>
+    </div>
+  </section>
 </div>
 <script type="module" src="./src/main.js"></script>
 </body>

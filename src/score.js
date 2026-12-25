@@ -1,5 +1,6 @@
 // A pauta: a escala inteira do sax ou uma melodia, com notas clicáveis.
 import { parsePitch, noteName, staffStep } from './notes.js';
+import { isHairpin } from './dynamics.js';
 import { glide, stopGlide } from './glide.js';
 
 // Desenhos da Noto Music (licença OFL): 250 unidades = um espaço da pauta.
@@ -50,9 +51,10 @@ function head(x, step, hollow, wide) {
 
 const spoken = (pitch, style) => `${noteName(pitch, style)}${parsePitch(pitch).octave}`.replace('♯', ' sustenido ').replace('♭', ' bemol ');
 
-function column(i, x, width, pitch, inner, label, style, height = HEIGHT) {
-  return `<g class="note" data-i="${i}" role="button" tabindex="-1" aria-label="${pitch ? spoken(pitch, style) : 'Pausa'}">
-    <rect class="column" x="${f(x - width / 2)}" y="3" width="${f(width)}" height="${height - 6}" rx="7"/>
+// tall: até onde vai o fundo da nota; em grupo, atravessa as pautas de todos
+function column(i, x, width, pitch, inner, label, style, height = HEIGHT, tall = height) {
+  return `<g class="note" data-i="${i}" data-step="${pitch ? staffStep(pitch) : ''}" role="button" tabindex="-1" aria-label="${pitch ? spoken(pitch, style) : 'Pausa'}">
+    <rect class="column" x="${f(x - width / 2)}" y="3" width="${f(width)}" height="${tall - 6}" rx="7"/>
     ${inner}${label ? `<text class="name" x="${x}" y="${height - 11}">${noteName(pitch, style)}</text>` : ''}</g>`;
 }
 
@@ -75,13 +77,14 @@ export function scaleMarkup(notes, { style, mastered = () => false }) {
 
 // ---------------------------------------------------------------- melodia
 const SYSTEM = 160;            // altura de cada linha de música
+const LOUDNESS = 26;           // espaço a mais, embaixo da pauta, para p, f e crescendos
 const TAILS = { e: 1, s: 2, t: 3 };
 const SHARPS = [['F', 8], ['C', 5], ['G', 9], ['D', 6], ['A', 3], ['E', 7], ['B', 4]];
 const FLATS = [['B', 4], ['E', 7], ['A', 3], ['D', 6], ['G', 2], ['C', 5], ['F', 1]];
 const signature = (key) => (key > 0 ? SHARPS.slice(0, key).map((s) => [...s, '♯']) : FLATS.slice(0, -key).map((s) => [...s, '♭']));
 
 // Junta as notas em compassos e decide acidentes, larguras e grupos de colcheias.
-function measure(items, { meter, key, changes, marks, editing }) {
+function measure(items, { meter, key, changes, marks, editing, group = false }) {
   let bars = [];
   items.forEach((item, i) => {
     let bar = bars.at(-1);
@@ -110,7 +113,7 @@ function measure(items, { meter, key, changes, marks, editing }) {
   bars = bars.reduce((out, bar) => {
     const last = out.at(-1);
     bar.empty = bar.notes.every((n) => !n.pitch) ? 1 : 0;
-    if (!editing && bar.empty && last?.empty && bar.newKey == null && !bar.newMeter && !marks?.[bar.id]) last.empty++;
+    if (!editing && !group && bar.empty && last?.empty && bar.newKey == null && !bar.newMeter && !marks?.[bar.id]) last.empty++;
     else out.push(bar);
     return out;
   }, []);
@@ -144,10 +147,43 @@ function measure(items, { meter, key, changes, marks, editing }) {
   return bars;
 }
 
+// Pautas em grupo: a mesma batida cai no mesmo lugar em todas. Cada intervalo entre
+// dois ataques tem a largura de quem mais precisa. all: os compassos de cada pauta.
+function align(all, marks) {
+  const count = Math.max(...all.map((bars) => bars.length));
+  for (const bars of all) while (bars.length < count) bars.push({ id: bars.length, notes: [], key: bars.at(-1)?.key ?? 0, meter: bars.at(-1)?.meter, time: 0, empty: 1, width: 10, beams: [], triplets: [] });
+  for (let b = 0; b < count; b++) {
+    const row = all.map((bars) => bars[b]);
+    const spot = (t) => Math.round(t * 1000);
+    const times = [...new Set(row.flatMap(({ notes, time }) => [...notes.map((n) => spot(n.at)), spot(time)]))].sort((x, y) => x - y);
+    const wide = times.slice(1).map((end, k) => Math.max(8, ...row.flatMap(({ notes }) => notes.filter((n) => spot(n.at) <= times[k] && spot(n.at + n.beats) >= end)
+      .map((n) => (n.width * (end - times[k])) / Math.max(1, spot(n.at + n.beats) - spot(n.at))))));
+    const signs = new Set(row.flatMap(({ notes }) => notes.filter((n) => n.sign).map((n) => spot(n.at))));
+    for (const bar of row) {
+      for (const n of bar.notes) {
+        n.width = wide.reduce((sum, w, k) => (times[k] >= spot(n.at) && times[k + 1] <= spot(n.at + n.beats) ? sum + w : sum), 0);
+        n.nudge = signs.has(spot(n.at));
+      }
+      bar.width = 10 + wide.reduce((sum, w) => sum + w, 0);
+    }
+  }
+  // pausa de todos ao mesmo tempo vira um número só
+  let first = null;
+  const drop = new Set();
+  for (let b = 0; b < count; b++) {
+    const row = all.map((bars) => bars[b]);
+    const quiet = row.every((bar) => bar.empty);
+    if (quiet && first != null && !marks?.[row[0].id] && row.every((bar) => bar.newKey == null && !bar.newMeter)) { drop.add(b); for (const bars of all) Object.assign(bars[first], { empty: bars[first].empty + 1, notes: [], beams: [], width: 120 }); } else first = quiet ? b : null;
+  }
+  return all.map((bars) => bars.filter((_, b) => !drop.has(b)));
+}
+
 function signatureMarkup(key, x) {
   return signature(key).map(([, step, sign], i) => accidental(sign, x + i * 9, step)).join('');
 }
 
+// 12/8 é mais largo que 4/4: sem isto encosta na armadura
+const meterWidth = (meter) => (/\d\d/.test(meter) ? 38 : 26);
 function meterMarkup(meter, x) {
   const [top, bottom] = meter.split('/');
   return `<text class="meter" x="${x}" y="${yOf(4) - 1}">${top}</text><text class="meter" x="${x}" y="${yOf(0) - 1}">${bottom}</text>`;
@@ -196,7 +232,7 @@ function beam(notes) {
   return out;
 }
 
-function noteMarkup(n, { style, names }) {
+function noteMarkup(n, { style, names, height, tall, mate = false }) {
   const { x, step } = n;
   let inner = ledgers(x, step) + head(x, step, 'wh'.includes(n.value), n.value === 'w');
   if (n.sign) inner += accidental(n.sign, x - 18, step);
@@ -213,7 +249,8 @@ function noteMarkup(n, { style, names }) {
     }
     inner += `<line class="stem" x1="${f(n.sx)}" x2="${f(n.sx)}" y1="${yOf(step) + (n.up ? -1.5 : 1.5)}" y2="${f(n.end)}"/>`;
   }
-  return column(n.i, x, Math.min(32, n.space - 1), n.pitch, inner, names && !n.tied, style, SYSTEM);
+  if (mate) return inner;
+  return column(n.i, x, Math.min(32, n.space - 1), n.pitch, inner, names && !n.tied, style, height, tall);
 }
 
 function tie(x1, x2, step, up) {
@@ -224,13 +261,63 @@ function tie(x1, x2, step, up) {
   return `<path class="ink" d="M${f(x1)} ${y}Q${c} ${f(y + bow + side * 1.4)} ${f(x2)} ${y}Q${c} ${f(y + bow - side * 1.4)} ${f(x1)} ${y}Z"/>`;
 }
 
+// Níveis e hairpins, por linha. spots: compasso -> { row, end, notes: [[tempo, x], …] }
+function loudness(dynamics, spots, rows) {
+  const out = rows.map(() => '');
+  const y = FLOOR + 45;
+  const place = ({ bar, at }) => {
+    const { row, end, length, notes } = spots.get(bar);
+    const k = notes.findLastIndex(([t]) => t <= at + 1e-6);
+    const [t0, x0] = notes[Math.max(0, k)];
+    const [t1, x1] = notes[k + 1] ?? [length, end];
+    return { row, x: x0 + ((x1 - x0) * Math.max(0, at - t0)) / Math.max(1e-6, t1 - t0) };
+  };
+  dynamics.forEach((d, i) => {
+    if (!spots.has(d.bar)) return;
+    const from = place(d);
+    if (!isHairpin(d.mark)) { out[from.row] += `<text class="loudness" x="${f(from.x)}" y="${y}">${d.mark}</text>`; return; }
+    const before = dynamics[i - 1];
+    const next = dynamics[i + 1];
+    const to = next && spots.has(next.bar) ? place(next) : { row: rows.length - 1, x: rows.at(-1).right };
+    // não encosta nas letras das pontas
+    let x1 = from.x - 4;
+    if (before && !isHairpin(before.mark)) { const b = place(before); if (b.row === from.row) x1 = Math.max(x1, b.x + 7 + 5.5 * before.mark.length); }
+    const pieces = [];
+    for (let row = from.row; row <= to.row; row++) {
+      const a = row === from.row ? x1 : rows[row].left;
+      const b = row === to.row ? to.x - 5 - 5.5 * (next?.mark.length ?? 0) : rows[row].right - 6;
+      if (b - a > 6) pieces.push({ row, a, b });
+    }
+    const total = pieces.reduce((sum, p) => sum + p.b - p.a, 0);
+    let done = 0;
+    for (const { row, a, b } of pieces) {
+      const open = (x) => 5 * (d.mark === '<' ? x / total : 1 - x / total);
+      const [h1, h2] = [open(done), open(done += b - a)];
+      out[row] += `<path class="hairpin" d="M${f(a)} ${f(y - 5 - h1)}L${f(b)} ${f(y - 5 - h2)}M${f(a)} ${f(y - 5 + h1)}L${f(b)} ${f(y - 5 + h2)}"/>`;
+    }
+  });
+  return out;
+}
+
+const MATE = 112;             // altura da pauta de quem toca junto
+// mates: outras pautas embaixo da principal, [{ label, items, key, changes }]
 // lineWidth: largura de cada linha; sem ela a música vai numa linha só.
 // loop: { from, to }, compassos que se repetem, com fundo marcado.
 // editing: as pausas também são clicáveis, e as compridas aparecem compasso a compasso.
-export function melodyMarkup(items, { style, meter = null, key = 0, changes = null, names = true, lineWidth = 0, numbers = null, marks = null, loop = null, editing = false }) {
-  const bars = measure(items, { meter, key, changes, marks, editing });
-  const opening = (bar, first) => LEFT - 6 + Math.abs(bar.key) * 9 + (bar.meter && (first || bar.newMeter) ? 26 : 0);
-  const inline = (bar) => (bar.newKey != null ? Math.abs(bar.key) * 9 + 4 : 0) + (bar.newMeter ? 26 : 0);
+export function melodyMarkup(items, { style, meter = null, key = 0, changes = null, names = true, lineWidth = 0, numbers = null, marks = null, dynamics = null, loop = null, editing = false, mates = [], label = '' }) {
+  const height = SYSTEM + (dynamics?.length ? LOUDNESS : 0);
+  const all = [measure(items, { meter, key, changes, marks, editing, group: mates.length > 0 }), ...mates.map((m) => measure(m.items, { meter, key: m.key, changes: m.changes, group: true }))];
+  const [bars, ...parts] = mates.length ? align(all, marks) : all;
+  // o mesmo espaço em todas para armadura e compasso, que podem ser diferentes
+  bars.forEach((bar, b) => {
+    const row = [bar, ...parts.map((list) => list[b])];
+    bar.keyRoom = Math.max(...row.map((one) => Math.abs(one.key))) * 9;
+    bar.turn = row.some((one) => one.newKey != null);
+    for (const one of row) Object.assign(one, { keyRoom: bar.keyRoom, turn: bar.turn });
+  });
+  const tall = height + mates.length * MATE + (mates.length ? 24 : 0);
+  const opening = (bar, first) => LEFT - 6 + bar.keyRoom + (bar.meter && (first || bar.newMeter) ? meterWidth(bar.meter) : 0);
+  const inline = (bar) => (bar.turn ? bar.keyRoom + 4 : 0) + (bar.newMeter ? meterWidth(bar.newMeter) : 0);
   const systems = [];
   if (lineWidth) lineWidth = Math.max(lineWidth, ...bars.map((bar, i) => opening(bar, !i) + bar.width + 16));
   for (const bar of bars) {
@@ -247,7 +334,9 @@ export function melodyMarkup(items, { style, meter = null, key = 0, changes = nu
   }
 
   const last = bars.at(-1);
-  let body = '';
+  const rows = [];
+  const spots = new Map();
+  const places = [];             // onde fica cada compasso desenhado, para a marca andar no tempo
   let width = lineWidth;
   let pending = null;            // ligadura que passa para a linha seguinte
   systems.forEach((line, row) => {
@@ -264,20 +353,22 @@ export function melodyMarkup(items, { style, meter = null, key = 0, changes = nu
       const inLoop = loop && bar.id <= loop.to && bar.id + Math.max(1, bar.empty) > loop.from;
       if (inLoop) shade ??= [b ? x : 6];
       if (b) out += barLine(x);
-      if (b ? bar.newKey != null : bar.key) { out += signatureMarkup(bar.key, x + (b ? 5 : 0)); x += Math.abs(bar.key) * 9 + (b ? 4 : 0); }
-      if (bar.meter && (bar.newMeter || (!b && !row))) { out += meterMarkup(bar.meter, x + 13); x += 26; }
-      if (numbers) out += `<text class="bar-number" x="${f((b ? x : LEFT - 6) + 2)}" y="${yOf(0) + 15}">${numbers[bar.id]}</text>`;
+      if (b ? bar.turn : bar.keyRoom) { if (!b || bar.newKey != null) out += signatureMarkup(bar.key, x + (b ? 5 : 0)); x += bar.keyRoom + (b ? 4 : 0); }
+      if (bar.meter && (bar.newMeter || (!b && !row))) { const wide = meterWidth(bar.meter); out += meterMarkup(bar.meter, x + wide / 2); x += wide; }
+      if (numbers) out += `<text class="bar-number" data-bar="${bar.id}" x="${f((b ? x : LEFT - 6) + 2)}" y="${yOf(0) + 15}">${numbers[bar.id]}</text>`;
       if (marks?.[bar.id]) out += `<text class="bar-mark" x="${f(x + 4)}" y="16">${marks[bar.id]}</text>`;
       if (bar.empty > 1) out += longRest(x, bar.width * stretch, bar.empty);
       let at = x + 8 * stretch;
       for (const n of bar.notes) {
         n.space = n.width * stretch;
-        n.x = f(at + (n.sign ? 8 : 0) + 13 * Math.min(stretch, 1.4));
+        n.x = f(at + (n.sign || n.nudge ? 8 : 0) + 13 * Math.min(stretch, 1.4));
         at += n.space;
       }
       // pausa do compasso inteiro fica no meio dele
       if (bar.empty && bar.notes.length === 1) bar.notes[0].x = f(x + (bar.width * stretch) / 2);
+      places.push({ bar, row, left: x, right: x + bar.width * stretch, mates: parts.map((list) => list[bars.indexOf(bar)]) });
       x += bar.width * stretch;
+      spots.set(bar.id, { row, end: x, length: bar.time, notes: bar.notes.length ? bar.notes.map((n) => [n.at, n.x]) : [[0, x - bar.width * stretch + 20]] });
       if (inLoop) shade[1] = x;
       for (const group of bar.beams) over += beam(group);
       for (const n of bar.notes) {
@@ -285,11 +376,11 @@ export function melodyMarkup(items, { style, meter = null, key = 0, changes = nu
           const [d, half] = REST[n.value];
           const sign = `<path class="ink" d="${d}" transform="translate(${f(n.x - half * UNIT)} ${FLOOR}) scale(${UNIT})"/>${n.dotted ? `<circle class="ink" cx="${f(n.x + 9)}" cy="${yOf(5)}" r="1.7"/>` : ''}`;
           // corrigindo, a pausa também se escolhe
-          out += editing ? column(n.i, n.x, Math.min(32, n.space - 1), null, sign, false, style, SYSTEM) : sign;
+          out += editing ? column(n.i, n.x, Math.min(32, n.space - 1), null, sign, false, style, height, tall) : sign;
           pending = null;
           continue;
         }
-        out += noteMarkup(n, { style, names });
+        out += noteMarkup(n, { style, names, height, tall });
         if (n.tied && pending) {
           over += pending.row === row ? tie(pending.x + 5, n.x - 5, n.step, n.up ?? true) : tie(n.x - 20, n.x - 5, n.step, n.up ?? true);
         }
@@ -308,9 +399,102 @@ export function melodyMarkup(items, { style, meter = null, key = 0, changes = nu
     out += line.bars.at(-1) === last
       ? `${barLine(right - 1)}<rect class="ink" x="${f(right + 2)}" y="${yOf(8)}" width="3.5" height="${yOf(0) - yOf(8)}"/>`
       : barLine(right);
-    body += `<g class="system" transform="translate(0 ${row * SYSTEM})">${shade ? `<rect class="loop" x="${f(shade[0])}" y="20" width="${f(shade[1] - shade[0])}" height="${SYSTEM - 24}"/>` : ''}${lines(right + 11.5)}${out}${over}</g>`;
+    let below = '';
+    if (mates.length) {
+      const from = bars.indexOf(line.bars[0]);
+      mates.forEach((mate, m) => { below += `<g class="mate" transform="translate(0 ${height + m * MATE - 6})">${mateRow(parts[m].slice(from, from + line.bars.length), { items: mate.items, label: mate.label, stretch, right, first: !row, end: line.bars.at(-1) === last })}</g>`; });
+      below += `<path class="bar" d="M6 ${yOf(8)}V${height + (mates.length - 1) * MATE - 6 + yOf(0)}"/><text class="staff-name" x="8" y="36">${label}</text>`;
+    }
+    rows.push({ left: LEFT, right, below, svg: `${shade ? `<rect class="loop" x="${f(shade[0])}" y="20" width="${f(shade[1] - shade[0])}" height="${tall - 24}"/>` : ''}${lines(right + 11.5)}${out}${over}` });
   });
-  return { width, height: systems.length * SYSTEM, svg: body };
+  const extra = dynamics?.length ? loudness(dynamics, spots, rows) : [];
+  const svg = rows.map((r, row) => `<g class="system" transform="translate(0 ${row * tall})">${r.svg}${extra[row] ?? ''}${r.below}</g>`).join('');
+  // edges: onde a música começa e acaba em cada linha, fora a clave; keep: muda de tom ou compasso ali
+  const edges = systems.map((_, row) => { const mine = places.filter((p) => p.row === row); return { left: mine[0].left, right: mine.at(-1).right, keep: !!row && (mine[0].bar.newKey != null || !!mine[0].bar.newMeter) }; });
+  return { width, height: systems.length * tall, svg, tall, track: trackOf(items, places), edges };
+}
+
+// Onde a marca passa em cada item: [{ t: tempos depois do começo dele, x, row }]. Numa pausa ela
+// anda a cada batida e a cada entrada de quem toca junto.
+function trackOf(items, places) {
+  const starts = [];
+  const byBar = new Map();
+  items.reduce((time, item, i) => { starts[i] = time; if (!byBar.has(item.bar)) byBar.set(item.bar, []); byBar.get(item.bar).push(i); return time + item.beats; }, 0);
+  const track = new Map();
+  for (const { bar, row, left, right, mates } of places) {
+    const [top, bottom] = (bar.meter ?? '4/4').split('/').map(Number);
+    const beat = bottom === 8 && top % 3 === 0 && top > 3 ? 1.5 : 1;
+    const many = Math.max(1, bar.empty);
+    const inside = Array.from({ length: many }, (_, k) => byBar.get(bar.id + k) ?? []).flat();
+    if (!inside.length) continue;
+    const start = starts[inside[0]];
+    const length = starts[inside.at(-1)] + items[inside.at(-1)].beats - start;
+    // lugares certos: as notas de todas as pautas; a pausa de compasso inteiro, no meio, não conta
+    const known = new Map([[Math.round(length * 1000), right - (many > 1 ? 18 : 8)]]);
+    for (const one of [bar, ...mates]) if (one && !(one.empty && one.notes.length < 2)) for (const n of one.notes) known.set(Math.round(n.at * 1000), n.x);
+    if (!known.has(0)) known.set(0, left + (many > 1 ? 24 : 21));
+    const fixed = [...known].sort((a, b) => a[0] - b[0]);
+    const xAt = (t) => {
+      const k = Math.max(0, fixed.findLastIndex(([at]) => at <= t * 1000 + 1));
+      const [t0, x0] = fixed[k];
+      const [t1, x1] = fixed[k + 1] ?? fixed[k];
+      return x0 + (t1 > t0 ? ((x1 - x0) * (t * 1000 - t0)) / (t1 - t0) : 0);
+    };
+    const entries = mates.flatMap((m) => m?.notes.filter((n) => n.pitch).map((n) => n.at) ?? []);
+    for (const i of inside) {
+      const from = starts[i] - start;
+      const to = from + items[i].beats;
+      const stops = new Set([Math.round(from * 1000)]);
+      if (!items[i].pitch) {
+        for (let t = Math.ceil(from / beat + 1e-6) * beat; t < to - 1e-3; t += beat) stops.add(Math.round(t * 1000));
+        for (const t of entries) if (t > from + 1e-3 && t < to - 1e-3) stops.add(Math.round(t * 1000));
+      }
+      track.set(i, [...stops].sort((a, b) => a - b).map((at) => ({ t: at / 1000 - from, x: xAt(at / 1000), row })));
+    }
+  }
+  return track;
+}
+
+// A linha de uma das pautas de baixo: só o desenho, nas mesmas posições da principal.
+function mateRow(bars, { items, label, stretch, right, first, end }) {
+  let x = LEFT - 6;
+  let out = `<text class="staff-name" x="8" y="36">${label}</text>`;
+  let over = '';
+  let pending = null;
+  bars.forEach((bar, b) => {
+    if (b) out += barLine(x);
+    if (b ? bar.turn : bar.keyRoom) { if (!b || bar.newKey != null) out += signatureMarkup(bar.key, x + (b ? 5 : 0)); x += bar.keyRoom + (b ? 4 : 0); }
+    if (bar.meter && (bar.newMeter || (!b && first))) { const wide = meterWidth(bar.meter); out += meterMarkup(bar.meter, x + wide / 2); x += wide; }
+    if (bar.empty > 1) out += longRest(x, bar.width * stretch, bar.empty);
+    let at = x + 8 * stretch;
+    for (const n of bar.notes) {
+      n.space = n.width * stretch;
+      n.x = f(at + (n.nudge ? 8 : 0) + 13 * Math.min(stretch, 1.4));
+      at += n.space;
+    }
+    if (bar.empty && bar.notes.length === 1) bar.notes[0].x = f(x + (bar.width * stretch) / 2);
+    x += bar.width * stretch;
+    for (const group of bar.beams) over += beam(group);
+    for (const n of bar.notes) {
+      if (!n.pitch) {
+        const [d, half] = REST[n.value];
+        out += `<path class="ink" d="${d}" transform="translate(${f(n.x - half * UNIT)} ${FLOOR}) scale(${UNIT})"/>${n.dotted ? `<circle class="ink" cx="${f(n.x + 9)}" cy="${yOf(5)}" r="1.7"/>` : ''}`;
+        pending = null;
+        continue;
+      }
+      out += noteMarkup(n, { mate: true });
+      if (n.tied) over += tie(pending == null ? n.x - 20 : pending + 5, n.x - 5, n.step, n.up ?? true);
+      const next = items[n.i + 1];
+      pending = next?.tied ? n.x : null;
+      if (pending != null && next.bar !== bar.id && bar === bars.at(-1)) over += tie(n.x + 5, x - 1, n.step, n.up ?? true);
+    }
+    for (const group of bar.triplets) {
+      const y = Math.min(yOf(8), ...group.map((n) => (n.pitch ? Math.min(yOf(n.step), n.end ?? 999) : 999))) - 5;
+      over += `<text class="triplet" x="${f((group[0].x + group.at(-1).x) / 2)}" y="${y}">3</text>`;
+    }
+  });
+  out += end ? `${barLine(right - 1)}<rect class="ink" x="${f(right + 2)}" y="${yOf(8)}" width="3.5" height="${yOf(0) - yOf(8)}"/>` : barLine(right);
+  return `${lines(right + 11.5)}${out}${over}`;
 }
 
 export const VERDICTS = { on: '', early: '‹', behind: '›', joined: '=', wrong: '×', missed: '–' };
@@ -321,7 +505,7 @@ export class Score {
     this.current = -1;
     const pick = (event) => {
       const note = event.target.closest?.('.note');
-      if (note) onPick(Number(note.dataset.i));
+      if (note?.dataset.i) onPick(Number(note.dataset.i));
     };
     el.addEventListener('click', pick);
     el.addEventListener('keydown', (event) => {
@@ -331,11 +515,15 @@ export class Score {
 
   // fill: a pauta ocupa a largura toda; senão mantém o tamanho e rola de lado
   // page: várias linhas, que rolam para baixo
-  render({ width, height, svg }, { fill = false, page = false, label }) {
+  // head: o alto da folha, na mesa de escrever
+  render({ width, height, svg, tall, track = null }, { fill = false, page = false, label, head = null }) {
+    this.tall = tall;
+    this.track = track;
     this.page = page;
     this.el.classList.toggle('fill', fill);
     this.el.classList.toggle('page', page);
-    this.el.innerHTML = `<svg viewBox="0 0 ${width} ${height}" style="--w:${width};--h:${height}" role="group" aria-label="${label}">${svg}</svg>`;
+    const drawing = `<svg viewBox="0 0 ${width} ${height}" style="--w:${width};--h:${height}" role="group" aria-label="${label}">${svg}</svg>`;
+    this.el.innerHTML = head == null ? drawing : `<div class="leaf">${head}${drawing}</div>`;
     this.current = -1;
     stopGlide(this.el);
     this.line = null;
@@ -348,13 +536,38 @@ export class Score {
   // follow: tocando. A cada linha nova a folha desce uma linha, devagar, e a que
   // acabou de passar continua à vista logo acima.
   setCurrent(i, { follow = false } = {}) {
-    this.note(this.current)?.classList.remove('current');
+    this.unmark();
     this.current = i;
     const note = this.note(i);
     if (!note) return;
     this.el.querySelector('.note[tabindex="0"]')?.setAttribute('tabindex', '-1');
     note.setAttribute('tabindex', '0');
     note.classList.add('current');
+    this.bring(note, follow);
+  }
+
+  unmark() {
+    this.el.querySelector('.note.current')?.classList.remove('current');
+    this.el.querySelector('.wait')?.remove();
+  }
+
+  // Tocando, a marca segue também a ligadura e as pausas; `current` continua na última nota.
+  // k: qual das paradas da pausa (ver trackOf).
+  pass(i, k = 0) {
+    const note = this.note(i);
+    if (note?.dataset.step) { this.unmark(); note.classList.add('current'); this.bring(note, true); return; }
+    const stop = this.track?.get(i)?.[k];
+    const system = stop && this.el.querySelectorAll('.system')[stop.row];
+    if (!system) return;
+    this.unmark();
+    const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+    for (const [name, value] of Object.entries({ class: 'wait', x: stop.x - 11, y: 3, width: 22, height: this.tall - 6, rx: 7 })) rect.setAttribute(name, value);
+    system.prepend(rect);
+    this.bring(rect, true);
+  }
+
+  // Traz para a vista o que está sendo tocado ou escolhido.
+  bring(note, follow) {
     const box = note.getBoundingClientRect();
     const view = this.el.getBoundingClientRect();
     const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
@@ -369,6 +582,70 @@ export class Score {
     if (box.left < view.left + 40 || box.right > view.left + view.width * 0.7) {
       this.el.scrollTo({ left: this.el.scrollLeft + box.left - view.left - view.width * 0.3, behavior });
     }
+  }
+
+  // A nota mais perto deste ponto da folha, mesmo fora da pauta: para arrastar uma seleção.
+  near({ clientX, clientY }) {
+    let best = null;
+    for (const system of this.el.querySelectorAll('.system')) {
+      const row = system.getBoundingClientRect();
+      const down = Math.max(row.top - clientY, clientY - row.bottom, 0);
+      if (!best || down < best.down) best = { down, system };
+    }
+    let found = null;
+    for (const note of best?.system.querySelectorAll('.note[data-i]') ?? []) {
+      const box = note.querySelector('.column').getBoundingClientRect();
+      const far = Math.abs((box.left + box.right) / 2 - clientX);
+      if (!found || far < found.far) found = { far, i: Number(note.dataset.i) };
+    }
+    return found?.i ?? null;
+  }
+
+  // Fundo do trecho marcado, das notas a até b; sem a, some.
+  area(a, b) {
+    for (const old of this.el.querySelectorAll('.area')) old.remove();
+    if (a == null) return;
+    for (const system of this.el.querySelectorAll('.system')) {
+      const boxes = [...system.querySelectorAll('.note[data-i]')].filter((n) => Number(n.dataset.i) >= a && Number(n.dataset.i) <= b).map((n) => n.querySelector('.column'));
+      if (!boxes.length) continue;
+      const at = (box, name) => Number(box.getAttribute(name));
+      const left = Math.min(...boxes.map((x) => at(x, 'x'))) - 2;
+      const right = Math.max(...boxes.map((x) => at(x, 'x') + at(x, 'width'))) + 2;
+      const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      for (const [name, value] of Object.entries({ class: 'area', x: left, y: 8, width: right - left, height: this.tall - 14, rx: 8 })) rect.setAttribute(name, value);
+      system.prepend(rect);
+    }
+  }
+
+  // Que nota se escreveria aqui: { i, step, on }. on: o ponto cai em cima da nota que já existe.
+  spot(event) {
+    const svg = this.el.querySelector('svg');
+    if (!svg || !this.tall || !svg.contains(event.target)) return null;
+    const at = new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.getScreenCTM().inverse());
+    const row = Math.floor(at.y / this.tall);
+    const step = Math.round(((FLOOR - (at.y - row * this.tall)) * 2) / SPACE);
+    const system = svg.querySelectorAll('.system')[row];
+    if (!system || step < -7 || step > 15) return null;
+    let best = null;
+    for (const note of system.querySelectorAll('.note')) {
+      const box = note.querySelector('.column');
+      const x = Number(box.getAttribute('x')) + Number(box.getAttribute('width')) / 2;
+      const far = Math.abs(x - at.x);
+      if (!best || far < best.far) best = { far, x, note };
+    }
+    if (!best || best.far > 70) return null;
+    const own = best.note.dataset.step;
+    return { i: Number(best.note.dataset.i), step, x: best.x, system, on: own !== '' && Math.abs(Number(own) - step) < 2 };
+  }
+
+  // A nota fantasma, onde o clique vai escrever.
+  ghost(spot, hollow = false) {
+    this.el.querySelector('.ghost')?.remove();
+    if (!spot || spot.on) return;
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    g.setAttribute('class', 'ghost');
+    g.innerHTML = ledgers(spot.x, spot.step) + head(spot.x, spot.step, hollow, false);
+    spot.system.append(g);
   }
 
   mark(i, kind) { this.note(i)?.classList.add(kind); }

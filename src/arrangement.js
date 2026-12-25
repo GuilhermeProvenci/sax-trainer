@@ -2,10 +2,11 @@
 // (ritornelos, casas). Vira a mesma lista de notas das outras músicas. Também leva a
 // parte de outro instrumento para o sax alto e monta a linha do tempo de cada voz.
 import { parseScore, finish } from './songs.js';
+import { placeDynamics } from './dynamics.js';
 import { pitchToMidi, midiToPitch, parsePitch, ALTO_TRANSPOSITION } from './notes.js';
 
-const LOW = pitchToMidi('Bb3');
-const HIGH = pitchToMidi('F#6');
+export const LOW = pitchToMidi('Bb3');
+export const HIGH = pitchToMidi('F#6');
 const LETTERS = 'CDEFGAB';
 
 // "1-32 9-21" -> [1, …, 32, 9, …, 21]
@@ -20,8 +21,11 @@ const at = (table, bar) => {       // último valor marcado até este compasso
   return value;
 };
 
+// O compasso (4/4, 6/8…) que vale no compasso n. data.meters: { 9: '3/4' }, onde muda.
+export const meterAt = (data, n) => at(data.meters, n) ?? data.meter;
+
 // data: { meter, bpm, keys: { 1: 1, 105: -4 }, measures: ['rw', …], order,
-//         marks: { 62: 'Solos' }, places, first: { 9: 'rw' } }
+//         marks: { 62: 'Solos' }, dynamics: { 7: '<@0' } (ver dynamics.js), places, first: { 9: 'rw' } }
 // first: o que vale só na primeira passagem ("2nd time only" nas outras)
 export function arrange(data) {
   const numbers = roadmap(data.order ?? `1-${data.measures.length}`);
@@ -30,6 +34,7 @@ export function arrange(data) {
   const changes = {};
   numbers.forEach((n, bar) => {
     if (bar && at(data.keys, n) !== at(data.keys, numbers[bar - 1])) changes[bar] = { key: at(data.keys, n) };
+    if (bar && meterAt(data, n) !== meterAt(data, numbers[bar - 1])) changes[bar] = { ...changes[bar], meter: meterAt(data, n) };
   });
   const marks = {};
   numbers.forEach((n, bar) => { if (data.marks?.[n]) marks[bar] = data.marks[n]; });
@@ -45,7 +50,7 @@ export function arrange(data) {
     const place = row?.[fresh[item.bar] ? k + row.length - size[item.bar] : k];
     if (place && item.pitch) item.place = { page: place[0], x: place[1], y: place[2] };
   });
-  return finish({ meter: data.meter, bpm: data.bpm, key: at(data.keys, numbers[0]) ?? 0, items, changes, numbers, marks });
+  return finish({ meter: data.meter, bpm: data.bpm, mode: data.mode, tempos: data.tempos, key: at(data.keys, numbers[0]) ?? 0, items, changes, numbers, marks, dynamics: placeDynamics(data.dynamics, numbers, items) });
 }
 
 // Sobe `steps` nomes de nota e `semitones` semitons: Dó4 +5 +9 = Lá4.
@@ -80,7 +85,11 @@ export function fitRange(items) {
 // Parte de outro instrumento, reescrita para o sax alto tocar na mesma altura.
 // shift: semitons do escrito para o que soa (tenor -14, trompete -2, trombone 0…)
 export function forAlto(song, shift) {
-  const semitones = shift - ALTO_TRANSPOSITION;
+  return rekey(song, shift - ALTO_TRANSPOSITION);
+}
+
+// A mesma música tantos semitons acima (ou abaixo), na armadura do tom novo.
+export function rekey(song, semitones) {
   if (!semitones) return { ...song, ...pick(fitRange(song.items)) };
   const fifths = ((((semitones * 7) % 12) + 18) % 12) - 6;
   // tom com armadura longa demais vira o vizinho de mesmo som: Sol♯ maior -> Lá♭ maior
