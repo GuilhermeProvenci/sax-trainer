@@ -143,3 +143,8 @@ antes e entre as notas, não só a nota.
 `node tools/test_<nome>.mjs`: `arrangement`, `tone`, `dynamics`, `writing`, `parts`, `edit`, `timing`,
 `practice`, `ear`, `sheet`. Não dependem uns dos outros: rode ao mesmo tempo.
 Para ver a página sem o 3D (que pesa muito no PC), troque `stage.js` por um falso e use `--mute-audio`.
+
+## Publicar o site
+
+`bash tools/publicar.sh "o que mudou"`: copia o último commit, só os arquivos que a página usa, para o
+repositório público `sax` (GitHub Pages). O histórico e as partituras particulares não vão.
