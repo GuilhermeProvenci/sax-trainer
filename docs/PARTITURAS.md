@@ -146,5 +146,5 @@ Para ver a página sem o 3D (que pesa muito no PC), troque `stage.js` por um fal
 
 ## Publicar o site
 
-`bash tools/publicar.sh "o que mudou"`: copia o último commit, só os arquivos que a página usa, para o
-repositório público `sax` (GitHub Pages). O histórico e as partituras particulares não vão.
+O GitHub Pages serve a branch `main` deste repositório, que é público: todo `git push` publica.
+Nada de `minhas-partituras` pode entrar aqui.

@@ -2,7 +2,7 @@
 
 Sax alto em 3D para estudar no navegador: digitação, músicas, criador de partituras e vídeos.
 
-Site: https://guilhermeprovenci.github.io/sax/
+Site: https://guilhermeprovenci.github.io/sax-trainer/
 
 ## Créditos
 
