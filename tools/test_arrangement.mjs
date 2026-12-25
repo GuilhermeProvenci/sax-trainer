@@ -59,12 +59,12 @@ if (fs.existsSync(new URL('lista.json', FOLDER))) {
       const song = arrange(data);
       if (data.fill) {
         const played = arrange({ ...data, measures: data.measures.map((bar, i) => data.fill[i + 1] ?? bar) });
-        sizes.add(played.items.reduce((sum, i) => sum + i.beats, 0));
+        sizes.add(Math.round(played.items.reduce((sum, i) => sum + i.beats, 0) * 1e6) / 1e6);
       }
       const mine = forAlto(song, part.shift);
       // escrita à mão, sem página para comparar: cada compasso tem de fechar a conta
       if (!part.files) pulse(song).bars.forEach((b, i) => check(b.length === b.full, `${title}, ${part.name}, compasso ${i + 1}: ${b.length} tempos`));
-      sizes.add(song.items.reduce((sum, i) => sum + i.beats, 0));
+      sizes.add(Math.round(song.items.reduce((sum, i) => sum + i.beats, 0) * 1e6) / 1e6);
       check(mine.items.every((i) => !i.pitch || noteFor(i.pitch)), `${title}, ${part.name}: nota sem digitação`);
       check(song.items.every((i, k) => !i.pitch || (pitchToMidi(i.pitch) + part.shift - pitchToMidi(mine.items[k].pitch) + 9) % 12 === 0), `${title}, ${part.name}: altura trocada`);
       check((part.files ?? []).every((f) => fs.existsSync(new URL(f, FOLDER))), `${title}, ${part.name}: falta página`);
