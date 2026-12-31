@@ -1,7 +1,7 @@
 // "Gerar compasso": ideias que combinam com a música. Olha o tom, o acorde de cada compasso
 // (pelas vozes que tocam junto ou pela melodia), os ritmos e os saltos que a música já usa,
 // e as notas vizinhas. São regras de melodia e sorteio, feitos aqui mesmo. Sem DOM.
-import { meterAt, LOW, HIGH } from './arrangement.js';
+import { meterAt, LOW, HIGH, isDrums } from './arrangement.js';
 import { beatsIn, figures } from './writing.js';
 import { partOf } from './sheet-parts.js';
 import { toneOf } from './tone.js';
@@ -63,7 +63,7 @@ function harmony(s, bars, tone) {
   const inside = (index, chord) => [0, 2, 4].includes((((index - tone.root - chord) % 7) + 7) % 7);
   // as vozes soam em alturas reais: passam para a escrita do alto
   const scale = (key) => new Map(Array.from({ length: 7 }, (_, i) => [pitchToMidi(pitchAt(28 + i, key)) % 12, i]));
-  const others = (s.voices ?? []).filter((v) => v.id !== s.part && v.sound !== 'bateria');
+  const others = (s.voices ?? []).filter((v) => v.id !== s.part && !isDrums(v.sound));
   return bars.map((b) => {
     const table = scale(b.key);
     const joint = others.flatMap((v) => v.notes.filter((n) => n.midi != null && n.start < b.start + b.full - 0.01 && n.start + n.beats > b.start + 0.01)

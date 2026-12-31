@@ -19,10 +19,10 @@ export function figures(beats) {
 
 const BEATS = { w: 4, h: 2, q: 1, e: 0.5, s: 0.25, t: 0.125 };
 export const read = (bar) => bar.trim().split(/\s+/).map((token) => {
-  const [, head, value, dot, triplet, tie] = /^(r|[A-G][#b]?\d)([whqest])(\.?)(3?)(~?)$/.exec(token);
-  return { head, figure: value + dot, triplet, tie: !!tie, beats: BEATS[value] * (dot ? 1.5 : 1) * (triplet ? 2 / 3 : 1) };
+  const [, head, value, dot, triplet, tie, marks] = /^(r|[A-G][#b]?\d)([whqest])(\.?)(3?)(~?)(?::([a-z,]+))?$/.exec(token);
+  return { head, figure: value + dot, triplet, tie: !!tie, marks, beats: BEATS[value] * (dot ? 1.5 : 1) * (triplet ? 2 / 3 : 1) };
 });
-export const show = (tokens) => tokens.map((t) => `${t.head}${t.figure}${t.triplet ?? ''}${t.tie && t.head !== 'r' ? '~' : ''}`).join(' ');
+export const show = (tokens) => tokens.map((t) => `${t.head}${t.figure}${t.triplet ?? ''}${t.tie && t.head !== 'r' ? '~' : ''}${t.marks && t.head !== 'r' ? `:${t.marks}` : ''}`).join(' ');
 const rests = (beats) => figures(beats).map((figure) => ({ head: 'r', figure }));
 export const emptyBar = (meter) => show(rests(beatsIn(meter)));
 
@@ -84,11 +84,11 @@ export function overwrite(s, i, list, { clean = false, marks = [] } = {}) {
       const t = queue[0];
       const part = Math.min(t.beats, room);
       const whole = near(part, t.beats);
-      if (whole && t.figure) fresh.push({ head: t.head, figure: t.figure, triplet: t.triplet ? '3' : '', tie: !!t.tie && t.head !== 'r' });
+      if (whole && t.figure) fresh.push({ head: t.head, marks: t.marks, figure: t.figure, triplet: t.triplet ? '3' : '', tie: !!t.tie && t.head !== 'r' });
       else {
         const pieces = t.triplet ? [] : figures(part);
         if (!pieces.length) return { error: 'Uma tercina ficaria cortada pela barra do compasso.' };
-        pieces.forEach((figure, j) => fresh.push({ head: t.head, figure, tie: t.head !== 'r' && (!whole || j < pieces.length - 1 || !!t.tie) }));
+        pieces.forEach((figure, j) => fresh.push({ head: t.head, marks: j ? undefined : t.marks, figure, tie: t.head !== 'r' && (!whole || j < pieces.length - 1 || !!t.tie) }));
       }
       room -= part;
       if (whole) queue.shift(); else queue[0] = { ...t, figure: null, beats: t.beats - part };
@@ -196,7 +196,7 @@ export function toData(song) {
   const measures = [];
   song.items.forEach((item, i) => {
     const next = song.items[i + 1];
-    (measures[item.bar] ??= []).push(`${item.pitch ?? 'r'}${item.value}${item.dotted ? '.' : ''}${item.triplet ? '3' : ''}${item.pitch && next?.tied ? '~' : ''}`);
+    (measures[item.bar] ??= []).push(`${item.pitch ?? 'r'}${item.value}${item.dotted ? '.' : ''}${item.triplet ? '3' : ''}${item.pitch && next?.tied ? '~' : ''}${item.marks ? `:${item.marks}` : ''}`);
   });
   const keys = { 1: song.key ?? 0 };
   const meters = {};

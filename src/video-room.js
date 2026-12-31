@@ -1,21 +1,25 @@
 // A tela "Gerar vídeo": prévia, escolhas e gravação.
-import { FORMATS, LAYOUTS, FPS, prepare, drawFrame, fadeOut, record, recordingType } from './video.js';
+import { CASTS, FORMATS, LAYOUTS, FPS, prepare, drawFrame, fadeOut, record, recordingType } from './video.js';
+import { kitCameras, duoCameras, KIT_CAMERAS, DUO_CAMERAS } from './film-kit.js';
 
 const $ = (id) => document.getElementById(id);
 const clockText = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const TAIL = 1.9;             // segundos de eco depois da última nota
 const CAMERAS = { cinema: ['Como o promocional', 'Troca de plano: sax, mãos, rubis e campana'], calm: ['Sax inteiro', 'Uma volta lenta, sem cortes'], hands: ['Mãos', 'De perto, para ver a digitação'], detail: ['Detalhes', 'Rubis, campana e chaves bem de perto'] };
+// quem aparece -> as câmeras dele e onde a escolhida fica guardada
+const VIEWS = { sax: ['camera', CAMERAS], drums: ['kitCamera', KIT_CAMERAS], duo: ['duoCamera', DUO_CAMERAS] };
 
 export class VideoRoom {
   // site: { stage, music(from, to) -> dados da partitura, bars(), play({ from, to, onClock }) -> Promise,
-  //         stop(), sound() -> MediaStream, prefs, save(prefs), title() }
+  //         stop(), sound() -> MediaStream, prefs, save(prefs), title(), casts() -> quem pode aparecer,
+  //         kit() -> Promise da bateria emprestada (drums.js, film), closed() }
   constructor(site) {
     this.site = site;
     this.state = 'closed';      // closed, idle, preview, record, done
     this.canvas = $('video-canvas');
     this.ink = this.canvas.getContext('2d', { alpha: false });
-    const pick = (id, options, key) => {
-      $(id).append(...Object.entries(options).map(([value, o]) => {
+    const fill = this.fill = (id, options) => {
+      $(id).replaceChildren(...Object.entries(options).map(([value, o]) => {
         const button = document.createElement('button');
         button.type = 'button';
         button.dataset.value = value;
@@ -25,11 +29,16 @@ export class VideoRoom {
         if (id === 'video-layouts' || id === 'video-formats') button.prepend(Object.assign(document.createElement('i'), { className: `is-${value}` }));
         return button;
       }));
-      $(id).addEventListener('click', (event) => { const button = event.target.closest('button'); if (button) this.choose({ [key]: button.dataset.value }); });
     };
+    const pick = (id, options, key) => {
+      if (options) fill(id, options);
+      $(id).addEventListener('click', (event) => { const button = event.target.closest('button'); if (button) this.choose({ [key ?? VIEWS[this.cast][0]]: button.dataset.value }); });
+    };
+    pick('video-casts', Object.fromEntries(Object.entries(CASTS).map(([id, { name }]) => [id, { name }])), 'cast');
     pick('video-layouts', LAYOUTS, 'layout');
     pick('video-formats', FORMATS, 'format');
-    pick('video-cameras', CAMERAS, 'camera');
+    pick('video-cameras');
+    $('video-staff').addEventListener('change', ({ target }) => this.choose({ staff: target.value }));
     $('video-every').addEventListener('change', ({ target }) => this.choose({ every: Number(target.value) }));
     $('video-height').addEventListener('change', ({ target }) => this.choose({ height: Number(target.value) }));
     $('video-names').addEventListener('change', ({ target }) => this.choose({ names: target.checked }));
@@ -53,8 +62,11 @@ export class VideoRoom {
     $('video-to').value = this.bars.to + 1;
   }
 
-  async show(bars = null) {
+  // cast: quem aparece ao abrir
+  async show(bars = null, cast = 'sax') {
     this.state = 'idle';
+    this.cast = cast;
+    this.shown = this.warmed = null;
     this.hidden = false;
     $('video').hidden = false;
     $('video-title').textContent = this.site.title();
@@ -65,7 +77,7 @@ export class VideoRoom {
     this.film ??= await this.site.stage.film().catch((error) => { console.error(error); return null; });
     if (!this.open) { this.film?.close(); this.film = null; return; }
     this.cameras ??= (await import('./film.js').catch(() => null))?.CAMERAS ?? { cinema: { shots: null }, calm: { shots: null }, hands: { shots: null }, detail: { shots: null } };
-    if (!this.film) this.say('O sax em 3D não está disponível agora. Dá para gravar só a partitura.', 'bad'); else this.say();
+    if (!this.film) this.say('O 3D não está disponível agora. Dá para gravar só a partitura.', 'bad'); else this.say();
     this.last = performance.now();
     this.loop();
     this.refresh();
@@ -77,21 +89,61 @@ export class VideoRoom {
     this.halt();
     this.state = 'closed';
     cancelAnimationFrame(this.frame);
+    this.giveBack();
     this.film?.close();
     this.film = null;
     this.sheet = null;
     this.discard();
     $('video').hidden = true;
+    this.site.closed?.();
+  }
+
+  // a bateria volta para a tela dela
+  giveBack() {
+    this.film?.kit(null);
+    this.kit?.close();
+    this.kit = null;
+    this.views = null;
+  }
+
+  // Traz a bateria para a cena. Diz se deu.
+  async seat() {
+    if (this.cast === 'sax' || !this.film || this.kit) return true;
+    this.say('Montando a bateria…');
+    this.seating ??= this.site.kit().catch((error) => { console.error(error); return null; }).finally(() => { this.seating = null; });
+    const kit = await this.seating;
+    if (!this.open || !this.film) { kit?.close(); return false; }
+    if (kit && !this.kit) { this.kit = kit; this.film.kit(kit.group); }
+    this.say(kit ? '' : 'A bateria não carregou. Recarregue a página para tentar de novo.', kit ? '' : 'bad');
+    return !!kit;
+  }
+
+  // as câmeras de quem aparece; as da bateria seguem a montagem dela
+  get camera() {
+    const c = this.choice, [key] = VIEWS[this.cast];
+    if (this.cast === 'sax' || !this.kit) return this.cameras[c.camera] ?? this.cameras.cinema;
+    const { layout } = this.kit;
+    if (this.views?.layout !== layout || this.views.cast !== this.cast) this.views = { layout, cast: this.cast, all: this.cast === 'duo' ? duoCameras(layout, this.cameras) : kitCameras(layout) };
+    return this.views.all[c[key]] ?? this.views.all.cinema;
+  }
+
+  // Um quadro de cada tipo antes de valer: a placa prepara os materiais agora, e não no meio da gravação.
+  warm() {
+    const id = `${this.cast} ${this.choice.height} ${this.choice.format}`;
+    if (!this.kit || this.cast === 'sax' || this.warmed === id) return;
+    this.warmed = id;
+    for (const see of this.cast === 'duo' ? ['sax', 'kit', 'both'] : ['kit']) this.film.render({ at: [0, 0, 0], meters: true, az: 0, el: 5, dist: 4, see }, this.sheet.w, this.sheet.h, 0);
   }
 
   get choice() {
-    const c = { layout: 'both', format: 'wide', camera: 'cinema', every: 4, height: 1080, names: false, ...this.site.prefs() };
+    const c = { layout: 'both', format: 'wide', camera: 'cinema', kitCamera: 'cinema', duoCamera: 'cinema', staff: 'sax', every: 4, height: 1080, names: false, ...this.site.prefs() };
+    if (this.cast !== 'duo') c.staff = this.cast;
     return this.film || !this.open ? c : { ...c, layout: 'score' };
   }
 
   choose(change) {
     if (this.state === 'record') return;
-    this.site.save({ ...this.site.prefs(), ...change });
+    if (change.cast) this.cast = change.cast; else this.site.save({ ...this.site.prefs(), ...change });
     this.refresh();
   }
 
@@ -102,20 +154,33 @@ export class VideoRoom {
     if (this.state === 'preview') this.halt();
     if (this.url) { this.discard(); this.say(); }
     const mine = this.job = (this.job ?? 0) + 1;
-    const c = this.choice;
-    for (const [id, key] of [['video-layouts', 'layout'], ['video-formats', 'format'], ['video-cameras', 'camera']]) for (const b of $(id).children) b.setAttribute('aria-pressed', String(b.dataset.value === c[key]));
+    const c = this.choice, { cast } = this, [key, cameras] = VIEWS[cast];
+    if (this.shown !== cast) {
+      this.shown = cast;
+      this.fill('video-cameras', cameras);
+      for (const [layout, name] of [['both', CASTS[cast].both], ['sax', CASTS[cast].alone]]) $('video-layouts').querySelector(`[data-value="${layout}"] b`).textContent = name;
+    }
+    const casts = this.site.casts();
+    $('video-cast-row').hidden = casts.length < 2;
+    for (const b of $('video-casts').children) b.hidden = !casts.includes(b.dataset.value);
+    for (const [id, chosen] of [['video-casts', cast], ['video-layouts', c.layout], ['video-formats', c.format], ['video-cameras', c[key]]]) for (const b of $(id).children) b.setAttribute('aria-pressed', String(b.dataset.value === chosen));
     for (const b of $('video-layouts').children) b.disabled = !this.film && b.dataset.value !== 'score';
     $('video-every').value = c.every;
     $('video-height').value = c.height;
     $('video-names').checked = c.names;
     $('video-every-row').hidden = c.layout !== 'turns';
     $('video-camera-row').hidden = c.layout === 'score';
-    $('video-names-row').hidden = c.layout === 'sax';
+    $('video-staff').value = c.staff;
+    $('video-staff-row').hidden = c.layout === 'sax' || cast !== 'duo';
+    $('video-names-row').hidden = c.layout === 'sax' || c.staff === 'drums';
     const type = recordingType();
     $('video-record').disabled = !type;
     if (!type) this.say('Este navegador não grava vídeo. Use o Chrome ou o Edge.', 'bad');
     try {
-      const music = this.site.music(this.bars.from, this.bars.to);
+      const seated = await this.seat();
+      if (mine !== this.job || !this.open) return;
+      if (!seated && casts.includes('sax')) { this.cast = 'sax'; this.refresh(); return; }
+      const music = this.site.music(this.bars.from, this.bars.to, cast);
       this.beat = music.beat / 1000;
       const sheet = await prepare(music, c);
       if (mine !== this.job || !this.open) return;
@@ -125,6 +190,7 @@ export class VideoRoom {
       this.still = sheet.from + Math.min((sheet.to - sheet.from) * 0.35, 6 / this.beat);
       this.length = (sheet.to - sheet.from) * this.beat + 0.9 + TAIL;
       $('video-time').textContent = `${clockText(this.length)}, ${sheet.w} × ${sheet.h}`;
+      this.warm();
       this.dirty = 3;
     } catch (error) {
       console.error(error);
@@ -144,13 +210,14 @@ export class VideoRoom {
       const going = this.state === 'preview' || this.state === 'record';
       if (!going && !this.dirty) return;
       if (this.dirty) this.dirty--;
-      this.film?.pose(dt);
+      if (this.cast !== 'drums') this.film?.pose(dt);
+      this.kit?.pose(this.state === 'record');
       const c = this.choice;
       const seconds = this.beat;
       const t = going ? (this.clock ? this.clock.begin + (this.state === 'record' ? this.clock.raw() : this.clock.elapsed()) / this.clock.beat : sheet.from - 0.01) : this.still;
       const passed = going ? (now - this.began) / 1000 : 9;
       try {
-        drawFrame(this.ink, sheet, { layout: c.layout, camera: this.cameras[c.camera] ?? this.cameras.cinema, every: c.every, film: this.film, t: Math.min(t, sheet.to), clock: passed, seconds });
+        drawFrame(this.ink, sheet, { layout: c.layout, camera: this.camera, every: c.every, film: this.film, t: Math.min(t, sheet.to), clock: passed, seconds });
         if (going && t > sheet.to) fadeOut(this.ink, sheet.w, sheet.h, ((t - sheet.to) * seconds - 0.5) / (TAIL - 0.7));
       } catch (error) {
         console.error(error);
@@ -196,7 +263,7 @@ export class VideoRoom {
       if (turn !== this.turn) return;
       this.began = performance.now();
       const done = new Promise((r) => { this.cut = r; });
-      const played = this.site.play({ ...this.bars, onClock: (clock) => {
+      const played = this.site.play({ ...this.bars, cast: this.cast, onClock: (clock) => {
         this.clock = clock;
         this.began = performance.now();
         if (recording) tape = this.tape = record(this.canvas, sound, this.choice);

@@ -13,7 +13,7 @@ import { isPdf, openPdf, toBlob, savePages, removePages, loadPages, openSheet, r
 import { SheetView } from './sheet-view.js';
 import { INSTRUMENTS, adopt, newPart, compose, correct, voicesOf, partOf, pagesKey, findPart, undo, canUndo, redo, canRedo, remember } from './sheet-parts.js';
 import { FIGURES, canEdit, barState, nextDoubt, edit } from './sheet-edit.js';
-import { arrange, ensemble, forAlto, rekey, timeline, pulse, tempoMap } from './arrangement.js';
+import { arrange, ensemble, forAlto, rekey, timeline, pulse, tempoMap, isDrums } from './arrangement.js';
 import { TONES, toneOf, inTone } from './tone.js';
 import { writeNote, addBar, removeBar, setDynamic, dynamicAt, toData, emptyBar, rebar, overwrite } from './writing.js';
 import * as area from './selection.js';
@@ -28,12 +28,19 @@ import { phrase } from './expression.js';
 import { forceCurve, forceAt } from './dynamics.js';
 import { Judge, KINDS } from './timing.js';
 import { TunerPage } from './tuner-page.js';
-import { loadBand, startBand, stopBand, setActive, setBandVolume, setMix, isPlaying } from './band.js';
+import { loadBand, startBand, stopBand, setActive, setBandVolume, setMix, isPlaying, setOwnGuitar } from './band.js';
 import { BandPanel } from './band-panel.js';
 import { VideoRoom } from './video-room.js';
 import { cutBars } from './video.js';
 import { MechanismPanel } from './mechanism-panel.js';
 import { MECHANISMS, PIECES, mechanismOf } from './mechanisms.js';
+import { createDrums } from './drums.js';
+import { createDrumDesk } from './drum-desk.js';
+import { createDrumPlugin } from './drum-plugin.js';
+import { createGuitar } from './guitar3d.js';
+import { createGuitarDesk } from './guitar-desk.js';
+import { MODELS as GUITARS, modelFor } from './guitar-models.js';
+import { TONES as AMPS } from './guitar.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -89,9 +96,15 @@ const chart = new FingeringChart($('chart'), { letters: LETTERS, onToggle: toggl
 const score = new Score($('score'), pickOnScore);
 const sheet = new SheetView($('score'), pickOnSheet);
 const panel = new BandPanel($('band'), {
-  onPick: (ids) => { setPref('band', { ...prefs.band, [song().id]: ids }); bandChanged(); },
-  onOwn: (on) => { setPref('own', on); bandChanged(); },
-  onMix: (id, times) => { const s = song().id; setPref('mix', { ...prefs.mix, [s]: { ...prefs.mix[s], [id]: times } }); setMix(prefs.mix[s]); },
+  // na Bateria o quadro é o da música que está na mesa de lá
+  onPick: (ids) => {
+    if (mode === 'guitar') { setPref('guitarBand', { ...prefs.guitarBand, [guitarDesk.band().song]: ids }); guitarDesk.bandChanged(); return; }
+    if (mode === 'drums') { setPref('drumBand', { ...prefs.drumBand, [drumDesk.band().song]: ids }); drumDesk.bandChanged(); return; }
+    setPref('band', { ...prefs.band, [song().id]: ids });
+    bandChanged();
+  },
+  onOwn: (on) => { if (mode === 'guitar') { setPref('guitarOwn', on); guitarDesk.bandChanged(); return; } if (mode === 'drums') { setPref('drumOwn', on); drumPart(); return; } setPref('own', on); bandChanged(); },
+  onMix: (id, times) => { const s = mode === 'guitar' ? guitarDesk.band().song : mode === 'drums' ? drumDesk.band().song : song().id; setPref('mix', { ...prefs.mix, [s]: { ...prefs.mix[s], [id]: times } }); setMix(prefs.mix[s]); drumPart(); },
 });
 
 const mechanisms = new MechanismPanel({
@@ -112,6 +125,7 @@ let note = null;              // nota mostrada
 let shown = null;             // digitação que o app está mostrando (null: quem manda são as teclas)
 let run = null;               // exercício ou música em andamento
 let listening = false;
+let songClock = null;         // ouvindo uma música: em que tempo dela está a hora t do áudio
 let take = null;              // tocando no tempo: { judge, clock, note, lap, … }
 let working = false;          // um mecanismo está se mexendo sozinho
 let ear = null;               // microfone ligado: { note: a que está soando, used, tracker, close }
@@ -121,6 +135,12 @@ let settle = 0;
 let touchedAt = 0;            // última vez que uma tecla desceu ou subiu
 let expanded = false;         // a partitura ocupa a tela
 let loop = null;              // { song, from, to }: compassos que se repetem
+let drums = null;             // cena 3D da bateria (modo Bateria)
+let drumDesk = null;          // o que se toca e escreve no modo Bateria
+let drumPlugin = null;
+let guitar = null;            // cena 3D da guitarra (modo Guitarra)
+let guitarDesk = null;
+let guitarShown = null;       // a parte aberta nela: o modelo pode combinar com o som
 let marking = null;           // escolhendo o trecho: { first } depois do primeiro clique
 let picked = null;            // trecho marcado na mesa: { a, b }, as notas da primeira à última
 let idea = null;              // o painel de gerar compasso aberto
@@ -307,8 +327,6 @@ function pickOnScore(i) {
   } else if (mode === 'songs') {
     if (marking) { markLoop(i); return; }
     if (editing) { chooseToEdit(i); return; }
-    // clicar numa nota da partitura expandida é perguntar como ela se faz
-    if (expanded) setPeek(true);
     while (song().items[i].tied) i--;
     if (run) { say(); target(i); return; }
     const { pitch } = song().items[i];
@@ -592,7 +610,6 @@ function pickOnSheet(found) {
     // na página de outro instrumento, o que está impresso não é o que o alto toca
     if (song().shift % 12 !== ALTO_TRANSPOSITION) return;
   }
-  if (expanded) setPeek(true);
   offerSigns(found.accidental);
   const pitch = pitchOf(found);
   const next = noteFor(pitch);
@@ -633,13 +650,13 @@ async function findLocal() {
       const data = p.notes && await fetch(new URL(p.notes, FOLDER).href).then((r) => (r.ok ? r.json() : null)).catch(() => null);
       const row = { shift: ALTO_TRANSPOSITION, sound: 'sax', group: 'Outros', ...p };
       if (!data) return row;
-      if (p.band) return { ...row, notes: ensemble(data, row.shift), made: !!data.made };
+      if (p.band) return { ...row, notes: ensemble(data, row.shift), tuning: data.tuning, made: !!data.made };
       const read = arrange(data);
       // compassos só de cifra: a página fica como é, mas na banda o instrumento toca algo
       const played = data.fill ? arrange({ ...data, measures: data.measures.map((bar, i) => data.fill[i + 1] ?? bar) }) : read;
       return { ...row, read, notes: timeline(played.items, row.shift), made: !!data.fill };
     }));
-    const voices = rows.filter((r) => Array.isArray(r.notes)).map(({ id, name, group, sound, notes, made, level }) => ({ id, name, group, sound, notes, made, level }));
+    const voices = rows.filter((r) => Array.isArray(r.notes)).map(({ id, name, group, sound, pan, notes, made, level, tuning }) => ({ id, name, group, sound, pan, notes, made, level, tuning }));
     const sheets = rows.filter((r) => !r.band);      // guitarra, piano e bateria só acompanham
     // a parte escolhida, escrita para o sax alto
     const choose = (id) => {
@@ -657,7 +674,10 @@ async function findLocal() {
     };
     return choose(prefs.parts[s.id]);
   };
-  local.push(...await Promise.all(list.map(read)));
+  // uma música com defeito fica de fora sozinha, sem esconder as outras
+  const done = await Promise.allSettled(list.map(read));
+  for (const [i, r] of done.entries()) if (r.status === 'rejected') console.warn(`Partitura ${list[i].id}:`, r.reason);
+  local.push(...done.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : [])));
   if (!local.length) return;
   // antes o site abria sozinho na primeira da pasta e a deixava escolhida: desfaz, uma vez só
   if (prefs.seen) {
@@ -665,6 +685,8 @@ async function findLocal() {
     setPref('seen', undefined);
   }
   renderSongs();
+  drumDesk?.refresh();
+  guitarDesk?.refresh();
   if (mode === 'songs') setMode('songs');
 }
 
@@ -693,7 +715,7 @@ async function learn(s) {
     renderSongs();
     if (mode !== 'songs' || base() !== s) continue;
     if (data && front) setMode('songs'); else bandLabels();
-    const news = data ? (front ? aboutReading(s) : aboutVoice(s, part)) : `Não consegui ler as notas ${s.sheets.length > 1 ? `da parte “${part.name}”` : 'desta partitura'} para tocar.${front ? ' Clique numa nota da página para ver no sax.' : ''}`;
+    const news = data ? (front ? aboutReading(s) : aboutVoice(s, part)) : `Não consegui ler as notas ${s.sheets.length > 1 ? `da parte “${part.name}”` : 'desta partitura'} para tocar.${front ? ' Dê um duplo clique numa nota da página para ver no sax.' : ''}`;
     say(`${news}${kept ? '' : ` ${LOOSE}`}`);
   }
 }
@@ -828,14 +850,22 @@ $('group-alto').addEventListener('change', ({ target }) => { setPref('groupAlto'
 $('group-hear').addEventListener('change', ({ target }) => { setPref('groupHear', target.checked); if (target.checked) hearGroup(); });
 
 // ---------------------------------------------------------------- ouvir junto
-const voicesNow = () => song().voices ?? [];
+const voicesNow = () => [...song().voices ?? [], ...drumDesk?.voicesFor(song().id) ?? []];
 const others = () => { const ids = prefs.band[song().id] ?? []; return voicesNow().filter((v) => v.id !== song().part && ids.includes(v.id)); };
 const ownSounds = () => prefs.own || !voicesNow().length;
+const hasCompany = () => voicesNow().some((v) => v.id !== song().part);
 // no tempo quem faz a parte principal é a pessoa; sem banda, a batida guia
-const activeVoices = () => (video.playing ? [...(ownSounds() ? ['lead'] : []), ...others().map((v) => v.id)] : [...(ownSounds() && !take ? ['lead'] : []), ...(prefs.metronome || (take && !others().length) ? ['click'] : []), ...(prefs.metronome || prefs.countIn || take ? ['count'] : []), ...others().map((v) => v.id)]);
+const activeVoices = () => (video.playing ? filmVoices() : [...(ownSounds() && !take ? ['lead'] : []), ...(prefs.metronome || (take && !others().length) ? ['click'] : []), ...(prefs.metronome || prefs.countIn || take ? ['count'] : []), ...others().map((v) => v.id)]);
+// Quem soa num vídeo: o que se ouve na tela de onde ele foi aberto. Aparecendo a bateria, quem a toca é o kit dela.
+const filmBand = () => {
+  const { company, voice } = reel;
+  const band = company ? voicesNow().filter((v) => v.id !== song().part && (company.includes(v.id) || v.id === voice)) : others();
+  return video.playing === 'sax' ? band : band.filter((v) => v.id !== voice);
+};
+const filmVoices = () => [...((reel.company ? reel.company.includes(song().part) || reel.company.includes('melodia') : ownSounds()) ? ['lead'] : []), ...filmBand().map((v) => v.id)];
 const needsBand = () => mode === 'songs' && (prefs.flavor !== 'natural' || prefs.metronome || prefs.countIn || !ownSounds() || others().length > 0);
 const songBeat = () => 60000 / (song().bpm * prefs.tempo / 100);
-const loadVoices = () => loadBand(['sax', ...others().map((v) => v.sound)]).then(() => true, () => false);
+const loadVoices = () => loadBand(['sax', ...(video.playing ? filmBand() : others()).map((v) => v.sound)]).then(() => true, () => false);
 
 // Começo e duração de cada nota no relógio, já com as mudanças de andamento.
 function timing(items) {
@@ -851,7 +881,8 @@ function timing(items) {
 }
 
 // Monta a banda a partir do compasso (ou da nota) pedido e devolve o relógio dela.
-function openBand(items, from, beat, countIn, region, soon) {
+// at(t): ela já vinha tocando na Bateria; em que tempo está a hora t do áudio.
+function openBand(items, from, beat, countIn, region, soon, at = null) {
   const { starts, lengths, warp } = timing(items);
   const span = (n) => { const start = warp(n.start); return { ...n, start, beats: warp(n.start + (n.beats ?? 0)) - start, swell: n.swell?.map(([at, times]) => [warp(n.start + at) - start, times]) }; };
   const written = pulse(song());
@@ -876,43 +907,49 @@ function openBand(items, from, beat, countIn, region, soon) {
   const touches = phrase(line, written.bars, song().dynamics, prefs.depth);
   // quem acompanha segue a dinâmica do sax, sem ir tão longe
   const curve = song().dynamics?.length && prefs.depth ? forceCurve(song().dynamics, prefs.depth) : null;
-  const along = (notes) => (curve ? notes.map((n) => ({ ...n, loud: (n.loud ?? 1) * (forceAt(curve, n.start) / 0.56) ** 0.6 })) : notes);
+  const along = (notes) => (curve ? notes.map((n) => (n.hit ? n : { ...n, loud: (n.loud ?? 1) * (forceAt(curve, n.start) / 0.56) ** 0.6 })) : notes);
   const lead = { id: 'lead', lead: true, sound: 'sax', notes: cut(line.map((n, i) => ({ ...span({ ...n, swell: touches[i].swell }), loud: touches[i].force / 0.6 }))) };
-  const voices = [lead, ...voicesNow().filter((v) => v.id !== song().part).map((v) => ({ ...v, notes: cut(song().tempos ? v.notes.map(span) : along(v.notes)) }))];
+  const voices = [lead, ...voicesNow().filter((v) => v.id !== song().part).map((v) => ({ ...v, notes: cut(song().tempos ? along(v.notes).map(span) : along(v.notes)) }))];
   const active = activeVoices();
   // pula o silêncio do começo, mas só até o compasso em que alguém entra
-  let begin = starts[from] ?? 0;
+  const { ctx } = studio();
+  const when = ctx.currentTime + soon;
+  let begin = at ? Math.max(0, at(when)) : starts[from] ?? 0;
   const first = Math.min(...voices.filter((v) => active.includes(v.id) || (take && v.lead)).map((v) => v.notes.find((n) => n.start >= begin - 1e-6)?.start ?? Infinity));
   const entry = bars.findLast((b) => b.start <= first + 1e-6);
-  if (!region && Number.isFinite(first) && entry.start > begin) begin = entry.start;
+  if (!region && !at && Number.isFinite(first) && entry.start > begin) begin = entry.start;
   const bar = bars.findLast((b) => b.start <= begin + 1e-6);
   const count = [];
   // voz à parte: tocando no tempo ela se ouve mesmo sem metrônomo
   if (countIn) for (let t = bar.full; t > 1e-6; t -= bar.beat) count.push({ start: begin - t, strong: t === bar.full });
   const lost = countIn ? bar.full : 0;
-  const { ctx } = studio();
-  const when = ctx.currentTime + soon;
   setMix(prefs.mix[song().id] ?? {});
   setActive(active);
   startBand([...voices, { id: 'count', sound: 'click', notes: count }, { id: 'click', sound: 'click', notes: cut(clicks).filter((c) => c.start >= begin - 1e-6) }], {
-    from: begin - lost, beat: beat / 1000, when, transposition: prefs.pitch === 'alto' ? 0 : -ALTO_TRANSPOSITION,
+    from: begin - lost, beat: beat / 1000, when, key: (song().key ?? 0) - 3, transposition: prefs.pitch === 'alto' ? 0 : -ALTO_TRANSPOSITION, resume: !!at,
   });
-  const heard = ctx.outputLatency || 0;     // fone sem fio atrasa: a tela espera o som
+  if (at) drums?.stopPattern(when);
+  const late = ctx.outputLatency || 0;     // fone sem fio atrasa: a tela espera o som
   return {
     first: Math.max(0, starts.findIndex((s, i) => s + lengths[i] > begin + 1e-6)),
     // milissegundos até este tempo da música soar
-    until: (at) => (when + heard + (at - begin + lost) * beat / 1000 - ctx.currentTime) * 1000,
+    until: (at) => (when + late + (at - begin + lost) * beat / 1000 - ctx.currentTime) * 1000,
     // o mesmo, antes de sair pela caixa: é a hora do som que se grava
     raw: () => (ctx.currentTime - when) * 1000 - lost * beat,
     // milissegundos da música que já soaram
     elapsed(now = performance.now()) {
-      let at = ctx.currentTime - heard + (now - performance.now()) / 1000;
+      let at = ctx.currentTime - late + (now - performance.now()) / 1000;
       const stamp = ctx.getOutputTimestamp?.();       // mais exato, onde existe
       if (stamp?.contextTime > 0) {
         const fine = stamp.contextTime + (now - stamp.performanceTime) / 1000;
         if (Math.abs(fine - at) < 0.25) at = fine;
       }
       return (at - when) * 1000 - lost * beat;
+    },
+    // o tempo da música numa hora do relógio do áudio; num trecho que se repete, dentro dele
+    at(t) {
+      const now = begin - lost + ((t - when) * 1000) / beat;
+      return region && now >= b ? a + ((now - a) % (b - a)) : now;
     },
     begin,
     beat,
@@ -938,7 +975,7 @@ const NO_SOUND = 'O som de algum instrumento não carregou. Recarregue a página
 function bandLabels() {
   const n = others().length;
   for (const id of ['song-band', 'bar-band']) {
-    $(id).hidden = voicesNow().length < 2;
+    $(id).hidden = !hasCompany();
     $(id).textContent = n ? `Ouvir junto (${n})` : 'Ouvir junto';
     $(id).classList.toggle('has-band', n > 0 || !ownSounds());
   }
@@ -957,21 +994,23 @@ const relisten = () => listen(song().items, { from: Math.max(0, score.current), 
 
 // Toca uma lista de notas sozinho, mexendo o sax e as mãos.
 // only: { a, b }, toca só estas notas, uma vez.
-async function listen(items, { from = 0, beat, countIn = true, note: news = '', soon = 0.15, only = null, onClock = null }) {
-  stopAll();
+// at(t): a música já vem tocando na Bateria (ver openBand).
+async function listen(items, { from = 0, beat, countIn = true, note: news = '', soon = 0.15, only = null, onClock = null, at = null }) {
+  stopAll(!!at);
   $('take').hidden = true;
   const mine = job;
   listening = true;
   controls();
-  const region = only ? { from: only.a, to: only.b, once: true } : mode === 'songs' ? loopItems() : null;
+  const region = only ? { from: only.a, to: only.b, once: true } : mode === 'songs' && !at ? loopItems() : null;
   if (region && (from < region.from || from > region.to)) from = region.from;
-  if (needsBand() || onClock) {
+  if (needsBand() || onClock || at) {
     keepAwake(true);
     say(news || 'Preparando os instrumentos…');
     const [loaded] = await Promise.all([loadVoices(), unlockAudio()]);
     if (mine !== job) return;
     say(loaded ? news : NO_SOUND);
-    const clock = openBand(items, from, beat, countIn && (prefs.metronome || prefs.countIn), region, soon);
+    const clock = openBand(items, from, beat, countIn && (prefs.metronome || prefs.countIn), region, soon, at);
+    if (mode === 'songs') songClock = clock.at;
     onClock?.(clock);
     await followBand(items, { ...clock, region, mine });
     return;
@@ -981,7 +1020,7 @@ async function listen(items, { from = 0, beat, countIn = true, note: news = '', 
   const line = timeline(items);
   const touches = mode === 'songs' ? phrase(line, pulse(song()).bars, song().dynamics, prefs.depth) : phrase(line);
   const attacks = items.filter((item) => item.pitch && !item.tied);
-  const { lengths } = timing(items);
+  const { starts, lengths } = timing(items);
   let time = performance.now() + 60;
   const next = (i) => {
     if (i !== region?.to) return i + 1;
@@ -998,6 +1037,9 @@ async function listen(items, { from = 0, beat, countIn = true, note: news = '', 
     const item = items[i];
     const length = lengths[i] * beat;
     const again = i === region?.from;
+    // sem banda, o relógio é o da página
+    const began = time;
+    if (mode === 'songs') songClock = Object.assign(() => starts[i] + Math.min(lengths[i], Math.max(0, performance.now() - began) / beat), { alone: true });
     if (item.tied && !again) { score.pass(i); time += length; continue; }
     if (item.pitch) {
       const note = noteFor(item.pitch);
@@ -1824,11 +1866,13 @@ function release() {
   shown = null;
 }
 
-function stopAll() {
+// keep: a música segue em outra tela, que a encerra na hora em que entrar
+function stopAll(keep = false) {
   job++;
   clearTimeout(settle);
   noteOff();
-  stopBand();
+  songClock = null;
+  if (!keep) { stopBand(); if (mode !== 'drums') drums?.stopPattern(); }
   keepAwake(false);
   if (listening || working) { listening = working = false; shown = null; }
   if (run) { run = null; renderScore(); }
@@ -1840,6 +1884,8 @@ function stopAll() {
 window.addEventListener('keydown', (event) => {
   if (video.open) { if (event.code === 'Escape') { if (video.state === 'idle') video.close(); else video.halt(); } return; }
   if (editing && !panel.open && $('settings').hidden && !event.target.matches?.('input:not([type=checkbox]):not([type=range]), select, textarea') && editKey(event)) { event.preventDefault(); return; }
+  if (mode === 'drums' && !event.target.matches?.('input, select, textarea') && !(event.code === 'Space' && event.target.matches?.('button')) && drumDesk?.key(event)) { event.preventDefault(); return; }
+  if (mode === 'guitar' && !event.target.matches?.('input, select, textarea') && !(event.code === 'Space' && event.target.matches?.('button')) && guitarDesk?.key(event)) { event.preventDefault(); return; }
   if (event.ctrlKey || event.metaKey || event.altKey) return;
   if (event.target.matches?.('input:not([type=checkbox]):not([type=range]), select, textarea')) return;
   if (!$('pages').hidden) { if (event.code === 'Escape') closePages(); return; }
@@ -2001,13 +2047,114 @@ function tempo() {
   }
 }
 
-function setMode(next) {
+// A música que está tocando e pode seguir do mesmo ponto na outra tela: { song, at(t), bpm }.
+function carried(next) {
+  if (['drums', 'guitar'].includes(next) && mode === 'songs' && listening && songClock) {
+    // sozinho, o sax cala ao trocar de tela: a música segue de onde ele parou
+    const now = songClock.alone ? songClock() : 0;
+    return { song: song().id, at: songClock.alone ? () => now : songClock, bpm: 60000 / songBeat() };
+  }
+  if (mode === 'drums' && ['songs', 'guitar'].includes(next)) return drumDesk?.handOver() ?? null;
+  return mode === 'guitar' && ['songs', 'drums'].includes(next) ? guitarDesk?.handOver() ?? null : null;
+}
+// Chegou da Bateria ou da Guitarra tocando: a mesma música, no andamento de lá e com a banda que se ouvia.
+function takeOver({ song: id, bpm, drums: drumVoice, heard }) {
+  setPref('song', id);
+  tempoFor = id;
+  setPref('tempo', Math.min(130, Math.max(50, Math.round((bpm / (song().bpm ?? 100)) * 100))));
+  if (!prefs.band[id]?.length) {
+    const heardThere = heard ?? prefs.drumBand?.[id];
+    const company = voicesNow().filter((v) => v.id !== song().part && (isDrums(v.sound) ? v.id === drumVoice : !heardThere || heardThere.includes(v.id))).map((v) => v.id);
+    setPref('band', { ...prefs.band, [id]: company });
+  }
+  renderSongs();
+}
+
+// A cena 3D da bateria, a mesa e o timbre dela: nascem na primeira vez que alguém precisa.
+function openDrums() {
+  if (!drums) {
+    drums = createDrums({
+      viewport: $('viewport'),
+      onLoading: (text) => { $('drum-say').textContent = text ?? ''; },
+      onError: (text) => { $('drum-say').textContent = text; },
+    });
+    window.__drums = drums;
+    if (prefs.drumView) drums.setView(prefs.drumView);
+  }
+  drumDesk ??= createDrumDesk({
+    kit: drums,
+    // a que está aberta nas Músicas vem no tom escolhido lá
+    songs: () => [...local, ...mine.filter((s) => !s.draft), ...SONGS].map((s) => (s.id === prefs.song ? song() : s)),
+    footHat: () => drumPlugin?.footHat ?? 'nao',
+    mixOf: (id) => { drumPart(); return prefs.mix[id] ?? {}; },
+    // quem acompanha a bateria: a escolha feita aqui; senão, a das Músicas mais o sax; senão, todas
+    pickedOf: (s, voices) => {
+      const ids = prefs.drumBand?.[s.id] ?? (prefs.band[s.id]?.length ? [...prefs.band[s.id], s.part, 'melodia'] : null);
+      return voices.map((v) => v.id).filter((id) => !ids || ids.includes(id));
+    },
+    // a bateria recém-ligada já entra marcada no "Ouvir junto" da música
+    onLink: (drumId, songId) => {
+      if (songId) setPref('band', { ...prefs.band, [songId]: [...new Set([...prefs.band[songId] ?? [], `bat:${drumId}`])] });
+    },
+  });
+  drumPlugin ??= createDrumPlugin({ kit: drums, audition: (piece) => drums.audition(piece), onFoot: () => drumDesk.again() });
+  drums.setSoundContext((isHeavy, used) => drumPlugin.context(isHeavy, used));
+  drums.onStage(() => drumDesk.pads());
+}
+
+// A cena 3D da guitarra e a mesa dela, também só quando alguém precisa.
+function openGuitar() {
+  guitarTone();
+  guitar ??= createGuitar({
+    viewport: $('viewport'),
+    onLoading: (text) => { $('guitar-say').textContent = text ?? ''; },
+    onError: (text) => { $('guitar-say').textContent = text; },
+  });
+  if (guitarDesk) return;
+  window.__guitar = guitar;
+  if (prefs.guitarView) guitar.setView(prefs.guitarView);
+  guitarDesk = createGuitarDesk({
+    scene: guitar,
+    songs: () => [...local, ...mine.filter((s) => !s.draft), ...SONGS].map((s) => (s.id === prefs.song ? song() : s)),
+    tuneOf: (id) => (id === prefs.song && song() !== base() ? prefs.tones[id] ?? 0 : 0),
+    companionsOf: (id) => drumDesk?.voicesFor(id) ?? [],
+    mixOf: (id) => prefs.mix[id] ?? {},
+    pickedOf: (s, voices) => {
+      const ids = prefs.guitarBand?.[s.id] ?? (prefs.band[s.id]?.length ? [...prefs.band[s.id], s.part] : null);
+      return voices.map((v) => v.id).filter((id) => !ids || ids.includes(id));
+    },
+    tone: () => prefs.guitarTone?.amp ?? 'musica',
+    own: () => prefs.guitarOwn !== false,
+    style: () => prefs.names,
+    // a bateria que vinha tocando sai na hora em que a guitarra entra
+    onStart: (when) => drums?.stopPattern(when),
+    onOpen: (shown) => { guitarShown = shown; guitarModel(); },
+  });
+  window.__guitarDesk = guitarDesk;
+}
+
+function setMode(next, { carry = false } = {}) {
+  const on = carry ? carried(next) : null;
   if (panel.open) panel.toggle(panel.opener, false);
   mechanisms.close();
-  stopAll();
+  stopAll(!!on);
+  if (on && next === 'songs') takeOver(on);
   release();
   $('take').hidden = true;
   if (mode === 'tuner') closeTuner();
+  // saindo do modo Bateria: esconde a cena 3D da bateria
+  if (mode === 'drums' && next !== 'drums') {
+    drumDesk.leave();
+    drums?.setVisible(false);
+    const stageCanvas = window.__sax?.renderer?.domElement;
+    if (stageCanvas) stageCanvas.hidden = false;
+  }
+  if (mode === 'guitar' && next !== 'guitar') {
+    guitarDesk.leave();
+    guitar.setVisible(false);
+    const stageCanvas = window.__sax?.renderer?.domElement;
+    if (stageCanvas) stageCanvas.hidden = false;
+  }
   mode = next;
   if (next === 'tuner') openTuner();
   stage.parts.open(next === 'mechanisms');
@@ -2046,6 +2193,26 @@ function setMode(next) {
   draw();
   if (next === 'songs') learn(base());
   if (desk && fixable()) { setEditing(true); setWriting(true); }
+
+  // entrando no modo Bateria: cria a cena 3D, mostra seu canvas e esconde o do sax
+  if (next === 'drums') {
+    openDrums();
+    const stageCanvas = window.__sax?.renderer?.domElement;
+    if (stageCanvas) stageCanvas.hidden = true;
+    drums.setVisible(true);
+    drums.resize();
+    viewing();
+    drumDesk.enter(on);
+  } else if (next === 'guitar') {
+    openGuitar();
+    const stageCanvas = window.__sax?.renderer?.domElement;
+    if (stageCanvas) stageCanvas.hidden = true;
+    guitar.setHands(handsLook());
+    guitar.setVisible(true);
+    guitarViewing();
+    guitarDesk.enter(on, song().id);
+  } else if (on) listen(song().items, { at: on.at, beat: songBeat(), countIn: false });
+  settingsFor();
 }
 
 // Traz a música escolhida para dentro da lista visível, sem mexer na página.
@@ -2481,27 +2648,89 @@ $('score').addEventListener('click', (event) => {
 }, true);
 $('score').addEventListener('dblclick', (event) => { if (desk && editing && event.target.closest?.('.note')) pickAt(barAt(score.near(event))); });
 
+// um clique só escolhe a nota; duplo clique pergunta como ela se faz no sax
+$('score').addEventListener('dblclick', (event) => {
+  if (mode !== 'songs' || !expanded || editing || marking) return;
+  if (isSheet() || event.target.closest?.('.note')) setPeek(true);
+});
+
 // ---- gerar vídeo
+// de que se faz o vídeo aberto: { id e voice da bateria, drum (drum-desk.js, filmed), company: quem acompanha, se
+// veio da Bateria, alone: é uma batida sem música, back: o que devolver ao fechar }
+let reel = null;
+function reelDrum() {
+  if (!reel.drum && reel.id) { openDrums(); reel.drum = drumDesk.filmed(reel.id); }
+  return reel.drum ?? null;
+}
+// Põe a bateria para tocar do tempo a ao b, junto com o relógio do vídeo.
+function rollDrums({ notes }, clock, a, b) {
+  const level = prefs.mix[song().id]?.[reel.company || reel.alone ? DRUM_PART : reel.voice] ?? 1;
+  drums.setPart(reel.company && prefs.drumOwn === false ? 0 : level);
+  drums.playPattern({
+    name: 'video', notes: notes.filter((n) => n.t >= a - 1e-6 && n.t < b - 1e-6), total: b, bpm: 60000 / clock.beat,
+    when: studio().ctx.currentTime - clock.raw() / 1000, from: clock.begin, once: true,
+  });
+}
 const video = new VideoRoom({
   stage,
-  title: () => song().title,
-  bars: () => song().items.at(-1).bar + 1,
+  title: () => (reel.alone ? reel.drum.title : song().title),
+  bars: () => (reel.alone ? reel.drum.bars.length : song().items.at(-1).bar + 1),
+  casts: () => (reel.alone ? ['drums'] : reel.id ? ['sax', 'drums', 'duo'] : ['sax']),
+  async kit() {
+    const drum = reelDrum();
+    if (!drum || !await drums.settled()) return null;
+    return drums.film();
+  },
   prefs: () => prefs.video,
   save: (next) => setPref('video', next),
-  music(from, to) {
+  music(from, to, cast) {
+    const drum = cast === 'sax' ? null : reelDrum();
+    if (reel.alone) return { drum, from, to, mates: [], beat: 60000 / drum.bpm };
     const s = song();
     const part = cutBars(s, from, to);
     const mates = groupStaves().map((m) => ({ ...m, ...cutBars({ ...m, meter: s.meter }, from, to) }));
     const { starts, lengths } = timing(s.items);
-    return { part, mates, starts, lengths, beat: songBeat(), style: prefs.names, label: s.parts?.find((p) => p.id === s.part)?.name ?? 'Você' };
+    return { part, mates, starts, lengths, drum, from, to, beat: songBeat(), style: prefs.names, label: s.parts?.find((p) => p.id === s.part)?.name ?? 'Você' };
   },
   async sound() { await unlockAudio(); return recordable(); },
-  async play({ from, to, onClock }) {
-    video.playing = true;
-    try { await listen(song().items, { from: area.barRange(song(), from).a, beat: songBeat(), countIn: false, soon: 0.9, only: area.barRange(song(), from, to), onClock }); } finally { video.playing = false; }
+  async play({ from, to, cast, onClock }) {
+    const drum = cast !== 'sax' && reelDrum();
+    video.playing = cast;
+    try {
+      if (reel.alone) { await playAlone(drum, drum.time(from, 0), drum.time(to, drum.bars[to].beats), onClock); return; }
+      const only = area.barRange(song(), from, to);
+      const { starts, lengths } = timing(song().items);
+      await listen(song().items, { from: only.a, beat: songBeat(), countIn: false, soon: 0.9, only, onClock(clock) {
+        if (drum) rollDrums(drum, clock, starts[only.a], starts[only.b] + lengths[only.b]);
+        onClock(clock);
+      } });
+    } finally { video.playing = false; }
   },
-  stop: () => { if (listening) quit(); },
+  stop: () => { if (listening) quit(); drums?.stopPattern(); reel?.cut?.(); },
+  closed() {
+    const { back } = reel;
+    drumPart();
+    reel = null;
+    if (!back) return;
+    setPref('song', back.song);
+    tempoFor = back.song;
+    setPref('tempo', back.tempo);
+    renderSongs();
+    setMode('drums');
+    drumDesk.tempo(back.bpm);
+  },
 });
+// Uma batida sem música: só o kit, no relógio do áudio.
+async function playAlone(drum, a, b, onClock) {
+  const { ctx } = studio();
+  const beat = 60000 / drum.bpm, when = ctx.currentTime + 0.9, late = ctx.outputLatency || 0;
+  const clock = { begin: a, beat, raw: () => (ctx.currentTime - when) * 1000, elapsed: () => (ctx.currentTime - late - when) * 1000 };
+  rollDrums(drum, clock, a, b);
+  onClock(clock);
+  keepAwake(true);
+  await new Promise((done) => { reel.cut = done; setTimeout(done, 900 + (b - a) * beat); });
+  keepAwake(false);
+}
 function openVideo(bars = null) {
   if (!playable()) { say('Esta partitura ainda não tem notas para tocar.', 'bad'); return; }
   quit();
@@ -2512,9 +2741,36 @@ function openVideo(bars = null) {
   const heard = Math.min(...others().map((v) => v.notes[0]?.start ?? Infinity));
   let time = 0;
   const entry = s.items.find((i) => { time += i.beats; return time > heard + 1e-3; });
+  const beats = [...others(), ...voicesNow()].find((v) => isDrums(v.sound) && v.notes.some((n) => n.hit));
+  reel = { voice: beats?.id, id: beats && (beats.id.startsWith('bat:') ? `mine:${beats.id.slice(4)}` : `song:${s.id}:${beats.id}`) };
   video.show(bars ?? { from: Math.min(s.items[Math.max(0, first)].bar, entry?.bar ?? Infinity), to: s.items.at(-1).bar });
 }
 $('song-video').addEventListener('click', () => openVideo(loopItems() ? { from: loop.from, to: loop.to } : null));
+// Da Bateria: com música, o vídeo passa pela tela dela, que sabe tocar o sax junto, e volta no fim.
+$('drums-video').addEventListener('click', () => {
+  drumDesk.stop();
+  const drum = drumDesk.filmed();
+  if (!drum) return;
+  const id = drumDesk.chosen, voice = drum.voice;
+  const back = { song: prefs.song, tempo: prefs.tempo, bpm: drum.bpm };
+  if (drum.song) {
+    const company = drumDesk.band().picked;
+    setPref('song', drum.song);
+    tempoFor = drum.song;
+    setPref('tempo', Math.min(130, Math.max(50, Math.round((drum.bpm / (song().bpm ?? 100)) * 100))));
+    renderSongs();
+    setMode('songs');
+    if (playable()) {
+      reel = { id, voice, drum, company, back };
+      const first = drum.bars.findIndex((bar) => bar.hits.length);
+      video.show({ from: first, to: song().items.at(-1).bar }, 'drums');
+      return;
+    }
+    setMode('drums');
+  }
+  reel = { id, voice, drum, alone: true };
+  video.show({ from: 0, to: Math.min(7, drum.bars.length - 1) }, 'drums');
+});
 $('desk-video').addEventListener('click', () => openVideo(picked && area.about(song(), picked)));
 
 // ---- gerar compasso: três ideias que combinam com a música
@@ -2790,7 +3046,7 @@ $('pages-open').addEventListener('click', async () => {
     renderSongs();
     setMode('songs');
     expand(true);
-    say(kept ? 'Lendo as notas para poder tocar. Enquanto isso, clique numa nota para ver no sax.' : LOOSE);
+    say(kept ? 'Lendo as notas para poder tocar. Enquanto isso, dê um duplo clique numa nota para ver no sax.' : LOOSE);
   } catch (error) {
     $('pages-status').textContent = error.message;
     $('pages-open').disabled = false;
@@ -2801,6 +3057,22 @@ for (const id of ['song-tone', 'bar-tone']) $(id).addEventListener('change', (ev
 for (const id of ['song-part', 'bar-part']) $(id).addEventListener('change', (event) => { choosePart(event.target.value); event.target.blur(); });
 for (const id of ['song-band', 'bar-band']) $(id).addEventListener('click', (event) => {
   if (!panel.open) panel.render({ voices: voicesNow(), part: song().part, picked: prefs.band[song().id] ?? [], own: prefs.own, mixes: base().mixes, mix: prefs.mix[song().id] });
+  panel.toggle(event.currentTarget);
+});
+const DRUM_PART = 'bateria:propria';        // o volume da bateria da tela, guardado com o das outras vozes
+function drumPart() { drums?.setPart(prefs.drumOwn === false ? 0 : prefs.mix[drumDesk?.band()?.song]?.[DRUM_PART] ?? 1); }
+$('drums-mix').addEventListener('click', (event) => {
+  if (!panel.open) {
+    const { song: id, voices, picked } = drumDesk.band();
+    panel.render({ voices, picked, own: prefs.drumOwn !== false, mix: prefs.mix[id], self: { label: 'A bateria', mix: DRUM_PART, hint: 'Desmarque para tocar na sua bateria com a banda acompanhando.' } });
+  }
+  panel.toggle(event.currentTarget);
+});
+$('guitar-mix').addEventListener('click', (event) => {
+  if (!panel.open) {
+    const { song: id, voices, picked, own } = guitarDesk.band();
+    panel.render({ voices, picked, own: prefs.guitarOwn !== false, mix: prefs.mix[id], self: { label: 'A guitarra', mix: own, hint: 'Desmarque para tocar na sua guitarra com a banda acompanhando.' } });
+  }
   panel.toggle(event.currentTarget);
 });
 $('band-all').addEventListener('click', () => panel.all(true));
@@ -2843,7 +3115,7 @@ $('song-remove').addEventListener('click', () => {
   setMode('songs');
 });
 
-$('modes').addEventListener('click', (event) => { const next = event.target.dataset.mode; if (next === 'write') openDesk(); else if (next) { desk = false; setMode(next); } });
+$('modes').addEventListener('click', (event) => { const next = event.target.dataset.mode; if (next === 'write') openDesk(); else if (next) { desk = false; setMode(next, { carry: true }); } });
 $('scale-play').addEventListener('click', () => {
   if (listening) { quit(); return; }
   listen(NOTES.map((n) => ({ pitch: n.pitch, beats: 1 })), { beat: 700 });
@@ -2927,6 +3199,7 @@ tempo();
 for (const id of TEMPO) $(id).addEventListener('input', (event) => { setPref('tempo', Number(event.target.value)); tempo(); });
 // mudou o andamento no meio: segue dali no novo
 for (const id of TEMPO) $(id).addEventListener('change', () => { if (listening && mode === 'songs') relisten(); else if (take) perform(); });
+
 tempo();
 
 // ---------------------------------------------------------------- vista e ajustes
@@ -2942,6 +3215,7 @@ const hands = () => {
   const { pressed, name, title } = HANDS[handsLook()];
   Object.assign($('hands-toggle'), { textContent: name, title }).setAttribute('aria-pressed', pressed);
   stage.setHands(handsLook());
+  guitar?.setHands(handsLook());
 };
 $('hands-toggle').addEventListener('click', () => { setPref('hands', HANDS[handsLook()].next); hands(); });
 hands();
@@ -2949,8 +3223,59 @@ const labels = () => { $('labels-toggle').setAttribute('aria-pressed', String(pr
 $('labels-toggle').addEventListener('click', () => { setPref('labels', !prefs.labels); labels(); });
 labels();
 
+const viewing = () => { for (const b of $('drum-views').children) b.setAttribute('aria-pressed', String(b.dataset.view === drums.view)); };
+$('drum-views').addEventListener('click', ({ target }) => { const { view } = target.dataset; if (view) { drums?.setView(view); setPref('drumView', view); viewing(); } });
+const guitarViewing = () => { for (const b of $('guitar-views').children) b.setAttribute('aria-pressed', String(b.dataset.view === guitar?.view)); };
+$('guitar-views').addEventListener('click', ({ target }) => { const { view } = target.dataset; if (view) { guitar?.setView(view); setPref('guitarView', view); guitarViewing(); } });
+// a guitarra da tela: a que combina com a parte aberta ou a que a pessoa escolheu
+function guitarModel() {
+  const chosen = GUITARS[prefs.guitarModel] ? prefs.guitarModel : 'auto', match = modelFor(guitarShown ?? {});
+  guitar?.setModel(chosen === 'auto' ? match : chosen);
+  for (const b of $('guitar-models').children) b.setAttribute('aria-pressed', String(b.dataset.model === chosen));
+  $('guitar-model-hint').textContent = chosen === 'auto' ? `Muda com a música. Nesta parte: ${GUITARS[match].name.toLowerCase()}.` : `${GUITARS[chosen].hint}.`;
+}
+$('guitar-models').replaceChildren(...[['auto', { name: 'Combinar com a música' }], ...Object.entries(GUITARS)].map(([id, { name: label }]) => {
+  const b = document.createElement('button');
+  b.dataset.model = id;
+  if (id !== 'auto') { const img = new Image(); img.src = `assets/guitarras/${id}.webp`; img.alt = ''; img.loading = 'lazy'; img.width = 84; img.height = 112; b.append(img); }
+  b.append(label);
+  b.addEventListener('click', () => { setPref('guitarModel', id); guitarModel(); });
+  return b;
+}));
+// o timbre da guitarra da tela: o que a música pede ou um amplificador escolhido, com os ajustes da pessoa
+function guitarTone() {
+  const { amp = 'musica', drive = 0, bright = 0, echo } = prefs.guitarTone ?? {}, tone = AMPS[amp] ?? AMPS.musica;
+  const now = { drive, bright, echo: echo ?? tone.echo ?? 0 };
+  if (tone.amp) setOwnGuitar({ amp: tone.amp, times: tone.times, ...now });
+  $('guitar-tone').value = amp;
+  $('guitar-tone-hint').textContent = tone.amp ? 'Vale para tudo o que a guitarra desta tela toca.' : 'Cada música com o som da partitura dela: limpo no dedilhado, distorcido no peso. Escolha um amplificador para mudar.';
+  const words = { drive: (n) => (n ? `${n > 0 ? 'mais' : 'menos'} ${Math.abs(n)}` : 'a dele'), bright: (n) => (n ? `${n > 0 ? 'mais claro' : 'mais escuro'} ${Math.abs(n)}` : 'neutro'), echo: (n) => (n ? `${n}%` : 'nenhum') };
+  for (const id of ['drive', 'bright', 'echo']) {
+    $(`guitar-${id}`).value = now[id];
+    $(`guitar-${id}-value`).textContent = words[id](now[id]);
+    $(`guitar-${id}`).disabled = !tone.amp || (id === 'drive' && ['limpo', 'jazz', 'cristal'].includes(tone.amp));
+  }
+}
+$('guitar-tone').replaceChildren(...Object.entries(AMPS).map(([id, { name: label }]) => new Option(label, id)));
+$('guitar-tone').addEventListener('change', ({ target }) => { setPref('guitarTone', { amp: target.value }); guitarTone(); guitarDesk?.again(); });
+for (const id of ['drive', 'bright', 'echo']) {
+  $(`guitar-${id}`).addEventListener('input', ({ target }) => { setPref('guitarTone', { ...prefs.guitarTone, [id]: Number(target.value) }); guitarTone(); });
+  $(`guitar-${id}`).addEventListener('change', () => guitarDesk?.again());
+}
+$('guitar-try').addEventListener('click', () => guitarDesk?.sample());
+// Ajustes mostra o do instrumento que está na tela
+function settingsFor() {
+  const isDrum = mode === 'drums', isGuitar = mode === 'guitar';
+  $('settings-title').textContent = isDrum ? 'Ajustes da bateria' : isGuitar ? 'Ajustes da guitarra' : 'Ajustes do sax';
+  $('settings-sax').hidden = isDrum || isGuitar;
+  $('settings-guitar').hidden = !isGuitar;
+  if (isGuitar) { guitarTone(); guitarModel(); }
+  $('settings-drums').hidden = !isDrum;
+  if (isDrum && !$('settings').hidden) drumPlugin?.show();
+}
 function openSettings(open) {
   $('settings').hidden = !open;
+  if (open) settingsFor();
   $('settings-open').setAttribute('aria-expanded', String(open));
   (open ? $('settings-close') : $('settings-open')).focus({ preventScroll: true });
 }

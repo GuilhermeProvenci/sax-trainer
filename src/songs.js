@@ -127,7 +127,7 @@ const SOURCES = [
 export function parseScore(score) {
   let linked = false;
   return score.split('|').flatMap((bar, barIndex) => bar.trim().split(/\s+/).filter(Boolean).map((token) => {
-    const m = token.match(/^(r|[A-G][#b]?\d)([whqest])(\.?)(3?)(~?)$/);
+    const m = token.match(/^(r|[A-G][#b]?\d)([whqest])(\.?)(3?)(~?)(?::([a-z]{2}(?:,[a-z]{2})*))?$/);
     if (!m) throw new Error(`Nota inválida: ${token}`);
     const tied = linked;
     linked = m[5] === LINK;
@@ -139,6 +139,7 @@ export function parseScore(score) {
       triplet: !!m[4],
       tied,
       bar: barIndex,
+      ...(m[6] && { marks: m[6].split(',') }),      // ver technique.js
     };
   }));
 }

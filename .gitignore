@@ -5,3 +5,7 @@ node_modules/
 Thumbs.db
 # partituras com direitos autorais nunca entram aqui
 minhas-partituras/
+
+__pycache__/
+# modelo antigo da bateria (62 MB): o site não usa, só fica no disco
+assets/bateria.glb

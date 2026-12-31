@@ -19,10 +19,14 @@ KIT = {
     'b': ({'kickmic': 1, 'oh': .5}, .5, .9),       # bumbo
     'c': ({'snaremic': 1, 'oh': .9}, .45, .8),     # caixa
     'h': ({'mid': .7, 'oh': 1}, .22, .3),          # chimbal fechado
-    'a': ({'mid': .7, 'oh': 1}, .6, .36),          # chimbal meio aberto
+    'a': ({'mid': .7, 'oh': 1}, 1.6, .42),         # chimbal aberto (oh_hh_open do acervo)
     'p': ({'mid': .7, 'oh': 1}, 2.6, .5),          # prato de ataque
     't': ({'mid': .8, 'oh': 1}, .7, .75),          # tom agudo
     'g': ({'mid': .8, 'oh': 1}, .9, .75),          # tom grave
+    'k': ({'mid': .8, 'oh': 1}, 1.3, .5),          # cúpula da condução
+    'x': ({'mid': .7, 'oh': 1}, 2.4, .55),         # condução em cheio (flatride_crash)
+    'o': ({'kickmic': 1, 'oh': .5}, .7, .95),      # bumbo no golpe mais forte (rock)
+    'n': ({'snaremic': 1, 'oh': 1}, .7, .92),      # caixa no golpe mais forte (rock)
 }
 
 
@@ -82,6 +86,21 @@ def drum(name):
     return 'bateria', name, 1.0
 
 
+# O acervo só tem dois tons e nenhum splash: saem destes, afinados de outro jeito.
+# nova peça: (de qual, quanto mais rápido, segundos, volume)
+DERIVED = {'m': ('t', .80, .85, 1.0), 's': ('p', 1.55, .9, .85)}
+
+
+def derive(name):
+    source, rate, seconds, level = DERIVED[name[0]]
+    wave = load(OUT / 'bateria' / f'{source}{name[1:]}.flac')
+    out = np.interp(np.arange(int((len(wave) - 1) / rate)) * rate, np.arange(len(wave)), wave)[:int(seconds * RATE)] * level
+    fade = int(len(out) * .45)
+    out[-fade:] *= np.linspace(1, 0, fade) ** 1.5
+    save(out, OUT / 'bateria' / f'{name}.flac')
+    return 'bateria', name, 1.0
+
+
 def tuned(path):
     kind, seconds = {'gt': ('guitarra', 1.6), 'pn': ('piano', 2.2)}[path.stem[:2]]
     wave = cut(load(path), seconds)
@@ -104,6 +123,8 @@ with ThreadPoolExecutor(4) as pool:
     for kind, key, gain, *extra in [*pool.map(drum, pieces), *pool.map(tuned, sorted(SRC.glob('*.wav')))]:
         notes.setdefault(kind, {})[key] = gain
         if extra: print(kind, key, gain, *extra)
+for name in [new + old[1:] for new, (source, *_) in DERIVED.items() for old in sorted(notes.get('bateria', {})) if old[0] == source]:
+    notes['bateria'][name] = derive(name)[2]
 book = json.loads((OUT / 'notas.json').read_text(encoding='utf-8'))
 book['notas'].update({k: dict(sorted(v.items())) for k, v in notes.items()})
 book['fonte'] = ('VSCO 2 Community Edition (metais), Karoryfer Black and Blue Basses (baixo), Virtuosity Drums (bateria), '

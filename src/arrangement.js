@@ -130,45 +130,77 @@ export function timeline(items, shift = ALTO_TRANSPOSITION) {
   let start = 0;
   for (const item of items) {
     if (item.tied && out.length) out.at(-1).beats += item.beats;
-    else if (item.pitch) out.push({ start, beats: item.beats, midi: pitchToMidi(item.pitch) + shift });
+    else if (item.pitch) out.push({ start, beats: item.beats, midi: pitchToMidi(item.pitch) + shift, ...(item.marks && { marks: item.marks }) });
     start += item.beats;
   }
   return out;
 }
 
-const LENGTH = { w: 4, h: 2, q: 1, e: 0.5, s: 0.25 };
+const LENGTH = { w: 4, h: 2, q: 1, e: 0.5, s: 0.25, t: 0.125, x: 0.0625 };
+const GROUP = { 3: 2 / 3, 5: 4 / 5 };
+// Som de bateria, qualquer que seja o kit
+export const isDrums = (sound) => /^bateria/.test(sound ?? '');
 // Parte de acompanhamento (guitarra, piano, bateria): acordes com +, vozes simultâneas
-// separadas por &, > para o acento. "C4+F4q re >D4e & G2h" ou, na bateria, "b+cq he".
+// separadas por &, > para o acento, < para o toque fraco. "C4+F4q re >D4e & G2h" ou, na bateria, "b+cq he".
+// Depois da figura: 3 tercina, 5 quintina, ~ ligada e, com dois-pontos, a técnica: "D5q:b4,vb" (guitar.js),
+// "lr" deixa soar até o fim do compasso, "pm" e "dn" abafam.
+// data.tab: na guitarra, em que corda cada nota sai: por compasso, "0=50.6,57.5 0.5=62.4" (tempo=altura.corda,
+// a 1ª é a mais aguda). A nota ganha string: 0 (a mais grave) a 5.
+const readTab = (text) => new Map((text ?? '').split(' ').filter(Boolean).flatMap((group) => {
+  const [at, notes] = group.split('=');
+  return notes.split(',').map((n) => { const [midi, string] = n.split('.'); return [`${Math.round(at * 50)}:${midi}`, 6 - string]; });
+}));
 export function ensemble(data, shift) {
   const out = [];
+  const tabs = data.tab?.map(readTab);
   let start = 0;
   let held = [];                // por voz do compasso, o que chega ligado: nome -> nota
+  let sliding = [];              // por voz, o acorde que escorrega até o próximo
   for (const n of roadmap(data.order ?? `1-${data.measures.length}`)) {
     let length = 0;
+    const ringing = [];
     held = data.measures[n - 1].split(' & ').map((layer, i) => {
       let at = start;
       let before = held[i] ?? {};
       for (const token of layer.trim().split(/\s+/)) {
-        const [, accent, names, letter, dots, tie] = /^(>?)(\S+?)([whqes])(\.*)(~?)$/.exec(token) ?? [];
+        const [, accent, names, letter, dots, group, tie, manner] = /^([<>]?)(\S+?)([whqestx])(\.*)([35]?)(~?)(?::([a-z0-9]+(?:,[a-z0-9]+)*))?$/.exec(token) ?? [];
         if (!names) throw new Error(`compasso ${n}: não entendi "${token}"`);
-        const beats = LENGTH[letter] * (2 - 0.5 ** dots.length);
+        const beats = LENGTH[letter] * (2 - 0.5 ** dots.length) * (GROUP[group] ?? 1);
+        const fx = manner?.split(',');
         const now = {};
+        const struck = [];
         if (names !== 'r') for (const name of names.split('+')) {
           let note = before[name];
           if (note) note.beats += beats;
           else {
-            note = { start: at, beats, loud: accent ? 1 : 0.75 };
+            note = { start: at, beats, loud: accent === '>' ? 1 : accent === '<' ? 0.3 : 0.75 };
             if (/^[a-z]$/.test(name)) note.hit = name; else note.midi = pitchToMidi(name) + shift;
+            if (note.hit === 'd') note.hit = 'r';      // condução: 'r' sozinho é pausa
+            const string = tabs?.[n - 1]?.get(`${Math.round((at - start) * 50)}:${note.midi - shift}`);
+            if (string != null) note.string = string;
+            if (fx) note.fx = fx;
+            if (fx?.includes('lr')) ringing.push(note);
             out.push(note);
           }
+          if (note.midi != null) struck.push(note);
           if (tie) now[name] = note;
         }
+        if (names !== 'r' && struck.length) {
+          struck.sort((a, b) => a.midi - b.midi);
+          sliding[i]?.forEach((note, k) => { note.glide = (struck[k] ?? struck.at(-1)).midi - note.midi; });
+          sliding[i] = fx?.includes('gl') ? struck : null;
+        } else sliding[i] = null;
         before = now;
         at += beats;
       }
       length = Math.max(length, at - start);
       return before;
     });
+    // corda solta soando: até o fim do compasso, ou até ser tocada de novo
+    for (const note of ringing) {
+      const again = out.find((o) => o.midi === note.midi && o.start > note.start + 1e-6);
+      note.beats = Math.max(note.beats, Math.min(start + length, again?.start ?? Infinity) - note.start);
+    }
     start += length;
   }
   return out.sort((a, b) => a.start - b.start);

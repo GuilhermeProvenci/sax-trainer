@@ -554,6 +554,7 @@ export function createStage({ viewport, onLoading, onError, onHands, onPart = ()
       filming = film;
       return {
         render: film.render,
+        kit: film.kit,
         pose(dt) {
           mechanism.update(dt);
           fade.step(dt);

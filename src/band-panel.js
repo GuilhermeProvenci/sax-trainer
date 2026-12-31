@@ -32,7 +32,8 @@ export class BandPanel {
 
   get open() { return !this.el.hidden; }
 
-  render({ voices, part, picked, own, mixes = [], mix = {} }) {
+  // self: como chamar a parte da pessoa: { label, hint, mix: id do volume dela, se tiver }
+  render({ voices, part, picked, own, mixes = [], mix = {}, self: who = {} }) {
     this.picked = new Set(picked);
     const check = (ids, label, className = '') => {
       const input = make('input', { type: 'checkbox' });
@@ -44,12 +45,13 @@ export class BandPanel {
       button.dataset.mixes = ids.join(' ');
       return button;
     }));
-    const row = (v) => {
-      const range = make('input', { type: 'range', min: 0, max: 200, step: 10, value: Math.round((mix[v.id] ?? 1) * 100), title: `Volume: ${v.name}` });
-      range.dataset.mix = v.id;
-      range.setAttribute('aria-label', `Volume: ${v.name}`);
-      return make('div', { className: 'voice' }, check([v.id], v.name), range);
+    const volume = (id, name) => {
+      const range = make('input', { type: 'range', min: 0, max: 200, step: 10, value: Math.round((mix[id] ?? 1) * 100), title: `Volume: ${name}` });
+      range.dataset.mix = id;
+      range.setAttribute('aria-label', `Volume: ${name}`);
+      return range;
     };
+    const row = (v) => make('div', { className: 'voice' }, check([v.id], v.name), volume(v.id, v.name));
     const mine = voices.find((v) => v.id === part);
     const self = make('input', { type: 'checkbox', checked: own });
     self.dataset.own = '1';
@@ -64,8 +66,8 @@ export class BandPanel {
       list.append(box);
     }
     this.el.querySelector('.band-list').replaceChildren(
-      make('label', { className: 'check own' }, self, `Sua parte, ${mine?.name ?? ''}`),
-      make('p', { className: 'small', textContent: 'Desmarque para tocar no seu sax com a banda acompanhando.' }),
+      make('div', { className: 'voice' }, make('label', { className: 'check own' }, self, who.label ?? `Sua parte, ${mine?.name ?? ''}`), ...(who.mix ? [volume(who.mix, who.label)] : [])),
+      make('p', { className: 'small', textContent: who.hint ?? 'Desmarque para tocar no seu sax com a banda acompanhando.' }),
       list,
     );
     const made = voices.filter((v) => v.made && v.id !== part).map((v) => v.name.toLowerCase());

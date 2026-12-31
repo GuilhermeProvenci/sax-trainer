@@ -4,14 +4,14 @@ import { isHairpin } from './dynamics.js';
 import { glide, stopGlide } from './glide.js';
 
 // Desenhos da Noto Music (licença OFL): 250 unidades = um espaço da pauta.
-const CLEF = 'M314 -801Q300 -854 291 -906Q282 -958 282 -1012Q282 -1059 288 -1100Q295 -1142 307 -1177Q320 -1217 341 -1252Q362 -1288 386 -1311Q409 -1334 427 -1334Q451 -1334 493 -1249Q514 -1206 524 -1156Q534 -1106 534 -1049Q534 -978 515 -908Q496 -837 460 -775Q423 -713 372 -666L407 -498Q422 -500 432 -501Q442 -502 447 -502Q508 -502 556 -468Q604 -433 632 -377Q661 -321 661 -254Q661 -177 622 -116Q582 -54 503 -25Q508 -8 532 117Q538 147 541 164Q544 182 545 195Q546 208 546 225Q546 275 522 314Q497 354 456 376Q414 398 363 398Q311 398 271 378Q231 359 208 324Q185 290 185 245Q185 197 212 165Q238 133 287 133Q329 133 356 164Q382 194 382 236Q382 272 357 299Q332 326 292 326H282Q308 365 364 365Q433 365 472 320Q511 275 511 205Q511 188 507 160Q503 131 493 91Q483 51 478 25Q472 -1 470 -12Q436 -2 390 -2Q304 -2 222 -52Q142 -102 96 -184Q50 -266 50 -361Q50 -451 91 -530Q132 -609 192 -675Q253 -741 314 -801ZM341 -826Q364 -838 390 -870Q416 -903 440 -945Q464 -987 479 -1030Q494 -1072 494 -1106Q494 -1142 483 -1163Q472 -1184 445 -1184Q421 -1184 398 -1162Q376 -1140 358 -1104Q341 -1067 331 -1022Q321 -977 321 -930Q321 -898 328 -872Q334 -846 341 -826ZM495 -55Q593 -97 593 -227Q593 -270 571 -306Q549 -341 512 -362Q475 -383 429 -383ZM398 -379Q371 -373 347 -354Q323 -334 308 -306Q294 -279 294 -248Q294 -223 307 -196Q320 -170 339 -154Q352 -142 365 -136Q380 -129 380 -123Q380 -120 370 -117Q332 -126 302 -151Q271 -176 254 -212Q236 -247 236 -287Q236 -330 254 -370Q271 -410 302 -442Q334 -474 374 -490L345 -641Q229 -547 174 -456Q120 -366 120 -277Q120 -212 154 -156Q188 -100 247 -66Q306 -31 380 -31Q400 -31 420 -35Q441 -39 464 -45Z';
-const ACCIDENTAL = {
+export const CLEF = 'M314 -801Q300 -854 291 -906Q282 -958 282 -1012Q282 -1059 288 -1100Q295 -1142 307 -1177Q320 -1217 341 -1252Q362 -1288 386 -1311Q409 -1334 427 -1334Q451 -1334 493 -1249Q514 -1206 524 -1156Q534 -1106 534 -1049Q534 -978 515 -908Q496 -837 460 -775Q423 -713 372 -666L407 -498Q422 -500 432 -501Q442 -502 447 -502Q508 -502 556 -468Q604 -433 632 -377Q661 -321 661 -254Q661 -177 622 -116Q582 -54 503 -25Q508 -8 532 117Q538 147 541 164Q544 182 545 195Q546 208 546 225Q546 275 522 314Q497 354 456 376Q414 398 363 398Q311 398 271 378Q231 359 208 324Q185 290 185 245Q185 197 212 165Q238 133 287 133Q329 133 356 164Q382 194 382 236Q382 272 357 299Q332 326 292 326H282Q308 365 364 365Q433 365 472 320Q511 275 511 205Q511 188 507 160Q503 131 493 91Q483 51 478 25Q472 -1 470 -12Q436 -2 390 -2Q304 -2 222 -52Q142 -102 96 -184Q50 -266 50 -361Q50 -451 91 -530Q132 -609 192 -675Q253 -741 314 -801ZM341 -826Q364 -838 390 -870Q416 -903 440 -945Q464 -987 479 -1030Q494 -1072 494 -1106Q494 -1142 483 -1163Q472 -1184 445 -1184Q421 -1184 398 -1162Q376 -1140 358 -1104Q341 -1067 331 -1022Q321 -977 321 -930Q321 -898 328 -872Q334 -846 341 -826ZM495 -55Q593 -97 593 -227Q593 -270 571 -306Q549 -341 512 -362Q475 -383 429 -383ZM398 -379Q371 -373 347 -354Q323 -334 308 -306Q294 -279 294 -248Q294 -223 307 -196Q320 -170 339 -154Q352 -142 365 -136Q380 -129 380 -123Q380 -120 370 -117Q332 -126 302 -151Q271 -176 254 -212Q236 -247 236 -287Q236 -330 254 -370Q271 -410 302 -442Q334 -474 374 -490L345 -641Q229 -547 174 -456Q120 -366 120 -277Q120 -212 154 -156Q188 -100 247 -66Q306 -31 380 -31Q400 -31 420 -35Q441 -39 464 -45Z';
+export const ACCIDENTAL = {
   '♯': { d: 'M97 -46V-189L50 -177V-277L97 -290V-486H128V-298L195 -314V-509H226V-322L275 -333V-234L226 -220V-77L275 -89V14L226 26V214H195V34L128 52V247H97V59L50 71V-32ZM195 -70V-214L128 -197V-54Z', middle: -131 },
   '♭': { d: 'M50 -615H81V-225Q118 -262 165 -262Q197 -262 223 -240Q249 -219 249 -178Q249 -146 230 -119Q211 -92 179 -65L110 -6Q91 10 76 26Q61 41 50 55ZM81 -12Q107 -40 125 -64Q143 -87 153 -105Q164 -124 170 -140Q175 -156 175 -170Q175 -198 162 -210Q149 -223 134 -223Q118 -223 102 -212Q87 -200 81 -180Z', middle: -115 },
   '♮': { d: 'M226 -316V221H195V9L50 46V-486H83V-279ZM197 -84V-212L81 -183V-56Z', middle: -132 },
 };
 // pausas: desenho e metade da largura
-const REST = {
+export const REST = {
   w: ['M0 -750H330V-630H0Z', 165],      // pendurada na quarta linha
   h: ['M0 -500H330V-620H0Z', 165],      // apoiada na do meio
   q: ['M147 -878 307 -683Q257 -624 230 -581Q203 -538 203 -494Q203 -457 227 -416Q251 -376 303 -314L287 -292Q243 -320 205 -320Q177 -320 163 -302Q149 -283 149 -257Q149 -225 162 -196Q176 -168 199 -142L186 -123Q117 -173 84 -214Q51 -255 51 -303Q51 -346 78 -366Q105 -386 143 -386Q173 -386 221 -363V-365L67 -570Q168 -659 168 -736Q168 -797 104 -878Z', 179],
@@ -19,7 +19,7 @@ const REST = {
   s: ['M155 -147 251 -487Q230 -468 204 -460Q177 -452 151 -452Q108 -452 79 -475Q50 -498 50 -541Q50 -569 70 -588Q89 -608 121 -608Q150 -608 168 -590Q187 -571 187 -540Q187 -518 177 -501Q177 -495 189 -495Q230 -495 267 -541L319 -731Q298 -712 272 -704Q245 -696 219 -696Q176 -696 147 -719Q118 -742 118 -785Q118 -813 138 -832Q158 -852 189 -852Q219 -852 237 -833Q255 -814 255 -784Q255 -774 252 -764Q249 -753 245 -745Q245 -739 257 -739Q312 -739 362 -825H380L191 -147Z', 215],
   t: ['M155 4 251 -336Q230 -317 204 -309Q177 -301 151 -301Q108 -301 79 -324Q50 -347 50 -390Q50 -417 70 -437Q90 -457 121 -457Q150 -457 168 -438Q187 -420 187 -389Q187 -367 177 -350Q177 -344 189 -344Q230 -344 267 -390L319 -580Q298 -561 272 -553Q245 -545 219 -545Q176 -545 147 -568Q118 -591 118 -634Q118 -663 138 -682Q158 -701 189 -701Q219 -701 237 -682Q255 -663 255 -633Q255 -623 252 -612Q249 -602 245 -594Q245 -588 257 -588Q298 -588 334 -633L390 -834Q369 -815 342 -807Q316 -799 290 -799Q247 -799 218 -822Q189 -845 189 -888Q189 -917 209 -936Q229 -955 260 -955Q290 -955 308 -936Q326 -917 326 -887Q326 -877 323 -866Q320 -856 316 -848Q316 -842 328 -842Q382 -842 433 -928H451L191 4Z', 250],
 };
-const FLAG = 'M0 0H26Q33 41 42 73Q50 104 66 133Q83 163 112 197L152 244Q178 273 202 305Q274 398 274 498Q274 602 186 750H170Q199 691 221 631Q243 572 243 518Q243 491 235 463Q227 434 212 404Q181 343 125 305Q69 266 0 266Z';
+export const FLAG = 'M0 0H26Q33 41 42 73Q50 104 66 133Q83 163 112 197L152 244Q178 273 202 305Q274 398 274 498Q274 602 186 750H170Q199 691 221 631Q243 572 243 518Q243 491 235 463Q227 434 212 404Q181 343 125 305Q69 266 0 266Z';
 
 const SPACE = 10;              // entre duas linhas
 const FLOOR = 100;             // y da primeira linha (Mi4)
@@ -81,7 +81,9 @@ const LOUDNESS = 26;           // espaço a mais, embaixo da pauta, para p, f e 
 const TAILS = { e: 1, s: 2, t: 3 };
 const SHARPS = [['F', 8], ['C', 5], ['G', 9], ['D', 6], ['A', 3], ['E', 7], ['B', 4]];
 const FLATS = [['B', 4], ['E', 7], ['A', 3], ['D', 6], ['G', 2], ['C', 5], ['F', 1]];
-const signature = (key) => (key > 0 ? SHARPS.slice(0, key).map((s) => [...s, '♯']) : FLATS.slice(0, -key).map((s) => [...s, '♭']));
+export const signature = (key) => (key > 0 ? SHARPS.slice(0, key).map((s) => [...s, '♯']) : FLATS.slice(0, -key).map((s) => [...s, '♭']));
+
+const grace = (n) => (n.marks?.includes('ap') ? 14 : 0);      // lugar para a notinha da apojatura
 
 // Junta as notas em compassos e decide acidentes, larguras e grupos de colcheias.
 function measure(items, { meter, key, changes, marks, editing, group = false }) {
@@ -106,7 +108,7 @@ function measure(items, { meter, key, changes, marks, editing, group = false }) 
         bar.signs.set(letter + octave, sign);
       }
     }
-    n.width = 26 + 12 * n.beats + (n.sign ? 8 : 0);
+    n.width = 26 + 12 * n.beats + (n.sign ? 8 : 0) + grace(n);
     bar.notes.push(n);
   });
   // compassos inteiros de pausa, um atrás do outro, viram um só com o número em cima
@@ -232,6 +234,40 @@ function beam(notes) {
   return out;
 }
 
+// Sinais de articulação do lado da cabeça; ornamentos e palavras por cima.
+const WORDS = { tr: 'tr', mo: '𝆗', gr: '∽', sf: 'sfz', rt: 'rit.', at: 'a tempo' };
+function technique(n) {
+  const { x, step, marks } = n;
+  const head = yOf(step);
+  const side = n.up === false ? -1 : 1;           // contrário à haste
+  let y = head + side * 10;
+  let out = '';
+  for (const m of marks) {
+    if (m === 'st') { out += `<circle class="ink" cx="${f(x)}" cy="${f(y)}" r="1.8"/>`; y += side * 6; }
+    if (m === 'tn') { out += `<path class="art" d="M${f(x - 5)} ${f(y)}h10"/>`; y += side * 6; }
+    if (m === 'ac') { out += `<path class="art" d="M${f(x - 5)} ${f(y - 3.5)}L${f(x + 5)} ${f(y)}L${f(x - 5)} ${f(y + 3.5)}"/>`; y += side * 9; }
+  }
+  let top = Math.min(yOf(8), head, n.end ?? head) - 8;
+  for (const m of marks) {
+    if (m === 'mc') { out += `<path class="art" d="M${f(x - 4)} ${f(top)}L${f(x)} ${f(top - 8)}L${f(x + 4)} ${f(top)}"/>`; top -= 13; }
+    if (m === 'fe') { out += `<path class="art" d="M${f(x - 8)} ${f(top)}Q${f(x)} ${f(top - 15)} ${f(x + 8)} ${f(top)}"/><circle class="ink" cx="${f(x)}" cy="${f(top - 2)}" r="1.8"/>`; top -= 14; }
+    if (WORDS[m]) { out += `<text class="tech" x="${f(x)}" y="${f(top)}">${WORDS[m]}</text>`; top -= 12; }
+    if (m === 'ap') out += `<ellipse class="ink" cx="${f(x - 15)}" cy="${f(head - 5)}" rx="3.2" ry="2.4"/><path class="art" d="M${f(x - 12)} ${f(head - 5)}v-18q6 3 6 9M${f(x - 17)} ${f(head - 12)}l10 -7"/>`;
+    if (m === 'gl') { const w = Math.max(8, n.space - 16); out += `<path class="art" d="M${f(x + 8)} ${f(head)}l${f(w)} -6"/><text class="tech" x="${f(x + 8 + w / 2)}" y="${f(head - 9)}">gliss.</text>`; }
+    if (m === 'tm') { const at = n.value === 'w' ? head - 14 : (head + (n.end ?? head - 30)) / 2; out += [-5, 0, 5].map((d) => `<path class="art" d="M${f((n.sx ?? x) - 5)} ${f(at + d + 2)}l10 -4"/>`).join(''); }
+  }
+  return out;
+}
+
+// Ligadura de expressão: um arco por cima, da nota que abre à que fecha.
+function arch(x1, y1, x2, y2) {
+  const lift = Math.min(16, 8 + (x2 - x1) / 16);
+  const c = f((x1 + x2) / 2);
+  const top = Math.min(y1, y2) - lift;
+  return `<path class="ink" d="M${f(x1)} ${f(y1)}Q${c} ${f(top - 1.5)} ${f(x2)} ${f(y2)}Q${c} ${f(top + 1.5)} ${f(x1)} ${f(y1)}Z"/>`;
+}
+const crest = (n) => Math.min(yOf(n.step), n.end ?? 999) - 5;
+
 function noteMarkup(n, { style, names, height, tall, mate = false }) {
   const { x, step } = n;
   let inner = ledgers(x, step) + head(x, step, 'wh'.includes(n.value), n.value === 'w');
@@ -249,6 +285,7 @@ function noteMarkup(n, { style, names, height, tall, mate = false }) {
     }
     inner += `<line class="stem" x1="${f(n.sx)}" x2="${f(n.sx)}" y1="${yOf(step) + (n.up ? -1.5 : 1.5)}" y2="${f(n.end)}"/>`;
   }
+  if (n.marks) inner += technique(n);
   if (mate) return inner;
   return column(n.i, x, Math.min(32, n.space - 1), n.pitch, inner, names && !n.tied, style, height, tall);
 }
@@ -339,6 +376,7 @@ export function melodyMarkup(items, { style, meter = null, key = 0, changes = nu
   const places = [];             // onde fica cada compasso desenhado, para a marca andar no tempo
   let width = lineWidth;
   let pending = null;            // ligadura que passa para a linha seguinte
+  let slur = null;               // ligadura de expressão aberta
   systems.forEach((line, row) => {
     const free = line.used - line.fixed;
     let stretch = lineWidth ? (lineWidth - 14 - line.fixed) / free : 1;
@@ -361,7 +399,7 @@ export function melodyMarkup(items, { style, meter = null, key = 0, changes = nu
       let at = x + 8 * stretch;
       for (const n of bar.notes) {
         n.space = n.width * stretch;
-        n.x = f(at + (n.sign || n.nudge ? 8 : 0) + 13 * Math.min(stretch, 1.4));
+        n.x = f(at + (n.sign || n.nudge ? 8 : 0) + grace(n) + 13 * Math.min(stretch, 1.4));
         at += n.space;
       }
       // pausa do compasso inteiro fica no meio dele
@@ -381,6 +419,11 @@ export function melodyMarkup(items, { style, meter = null, key = 0, changes = nu
           continue;
         }
         out += noteMarkup(n, { style, names, height, tall });
+        if (n.marks?.includes('sl')) slur = { x: n.x, y: crest(n), row };
+        if (n.marks?.includes('el') && slur) {
+          over += slur.row === row ? arch(slur.x, slur.y, n.x, crest(n)) : arch(n.x - 24, crest(n), n.x, crest(n));
+          slur = null;
+        }
         if (n.tied && pending) {
           over += pending.row === row ? tie(pending.x + 5, n.x - 5, n.step, n.up ?? true) : tie(n.x - 20, n.x - 5, n.step, n.up ?? true);
         }
@@ -461,6 +504,7 @@ function mateRow(bars, { items, label, stretch, right, first, end }) {
   let out = `<text class="staff-name" x="8" y="36">${label}</text>`;
   let over = '';
   let pending = null;
+    let slur = null;
   bars.forEach((bar, b) => {
     if (b) out += barLine(x);
     if (b ? bar.turn : bar.keyRoom) { if (!b || bar.newKey != null) out += signatureMarkup(bar.key, x + (b ? 5 : 0)); x += bar.keyRoom + (b ? 4 : 0); }
@@ -469,7 +513,7 @@ function mateRow(bars, { items, label, stretch, right, first, end }) {
     let at = x + 8 * stretch;
     for (const n of bar.notes) {
       n.space = n.width * stretch;
-      n.x = f(at + (n.nudge ? 8 : 0) + 13 * Math.min(stretch, 1.4));
+      n.x = f(at + (n.nudge ? 8 : 0) + grace(n) + 13 * Math.min(stretch, 1.4));
       at += n.space;
     }
     if (bar.empty && bar.notes.length === 1) bar.notes[0].x = f(x + (bar.width * stretch) / 2);
@@ -483,6 +527,8 @@ function mateRow(bars, { items, label, stretch, right, first, end }) {
         continue;
       }
       out += noteMarkup(n, { mate: true });
+      if (n.marks?.includes('sl')) slur = { x: n.x, y: crest(n) };
+      if (n.marks?.includes('el') && slur) { over += arch(slur.x, slur.y, n.x, crest(n)); slur = null; }
       if (n.tied) over += tie(pending == null ? n.x - 20 : pending + 5, n.x - 5, n.step, n.up ?? true);
       const next = items[n.i + 1];
       pending = next?.tied ? n.x : null;

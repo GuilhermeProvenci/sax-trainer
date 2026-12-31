@@ -1,0 +1,30 @@
+// Articulação e ornamentos: leitura, ida e volta na edição, som e desenho.
+import { parseScore } from '../src/songs.js';
+import { arrange, timeline } from '../src/arrangement.js';
+import { perform, neighbor } from '../src/technique.js';
+import { read, show, toData } from '../src/writing.js';
+import { melodyMarkup } from '../src/score.js';
+
+let bad = 0;
+const check = (ok, what) => { if (!ok) { bad++; console.log('FALHOU:', what); } };
+const bar = 'D5q:ap E5e:sl,st F5e G5e:el C5e~:tr C5q:ac';
+const items = parseScore(bar);
+check(items[1].marks.join() === 'sl,st', 'lê duas marcas');
+check(show(read(bar)) === bar, 'escrever de novo não perde marcas');
+const song = arrange({ meter: '4/4', bpm: 100, measures: ['D5w:tr', 'E5q:mo F5q:gr G5q:gl C5q:tm', 'D5h:sf,fe rh'] });
+check(toData(song).measures[0] === 'D5w:tr', 'toData mantém');
+const written = timeline(song.items);
+const heard = perform(written, 0);
+check(heard.length > written.length * 3, 'ornamentos viram várias notas');
+const total = (list) => list.reduce((sum, n) => sum + n.beats, 0);
+check(Math.abs(total(heard) - total(written)) < 1e-6, 'ornamento não muda a duração');
+check(heard.every((n) => n.beats > 0 && Number.isFinite(n.midi) && Number.isFinite(n.start)), 'notas válidas');
+check(neighbor(60, 1, 0) === 62 && neighbor(64, 1, 0) === 65 && neighbor(65, -1, 0) === 64, 'vizinha na escala');
+const plain = timeline(parseScore('C5q D5q'));
+check(perform(plain) === plain, 'sem marcas, nada muda');
+const short = perform(timeline(parseScore('C5q:st D5q:mc')));
+check(short[0].beats < 0.5 && short[1].loud > 1.3, 'staccato encurta, marcato pesa');
+const { svg } = melodyMarkup(items, { style: 'letter', meter: '4/4' });
+check(svg.includes('class="art"') && !svg.includes('NaN') && !svg.includes('undefined'), 'desenha os sinais');
+console.log(`técnica: ${bad} falha(s)`);
+process.exit(bad ? 1 : 0);
