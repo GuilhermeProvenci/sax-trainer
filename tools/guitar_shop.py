@@ -56,7 +56,80 @@ def inset(p, d):
     n = np.stack([-e[:, 1], e[:, 0]], 1)
     v = n + np.roll(n, 1, 0)
     v /= np.linalg.norm(v, axis=1)[:, None] + 1e-12
-    return p + v * d
+    return unfold(p, p + v * d, d)
+
+
+def unfold(p, q, d):
+    """Onde a curva é mais fechada que o recuo, os pontos passam uns pelos outros: junta-os na quina que sobra."""
+    n = len(p)
+    for _ in range(8):
+        e, f = np.roll(p, -1, 0) - p, np.roll(q, -1, 0) - q
+        back = (e * f).sum(1) <= 0
+        if not back.any():
+            break
+        bad = back | np.roll(back, 1) | (np.abs(distance(p, q)) < abs(d) * .93)
+        if bad.all():
+            break
+        q = q.copy()
+        start = int(np.argmin(bad))                # um ponto bom, para dar a volta a partir dele
+        k = 1
+        while k < n:
+            if not bad[(start + k) % n]:
+                k += 1
+                continue
+            m = k
+            while bad[(start + m) % n]:
+                m += 1
+            a, b = q[(start + k - 1) % n], q[(start + m) % n]
+            for i in range(k, m):
+                q[(start + i) % n] = a + (b - a) * (i - k + 1) / (m - k + 1)
+            k = m
+    return q
+
+
+def within(line, q, d):
+    """Traz para dentro do contorno, com folga d, os pontos de uma peça que passariam da beira."""
+    q, e = np.array(q, float), 1e-5
+    for _ in range(40):
+        short = d - distance(line, q)
+        if short.max() <= 1e-6:
+            break
+        up = np.stack([distance(line, q + v) - distance(line, q - v) for v in ([e, 0], [0, e])], 1) / (2 * e)
+        q += up * np.clip(short, 0, .002)[:, None]
+    return q
+
+
+def merge(shapes):
+    """O contorno de várias formas somadas."""
+    pts, faces = [], []
+    for q in shapes:
+        faces.append(list(range(len(pts), len(pts) + len(q))))
+        pts += [Vector(t) for t in ccw(np.asarray(q, float))]
+    v, _, f, *_ = delaunay_2d_cdt(pts, [], faces, 1, 1e-7)
+    v = np.array([t[:] for t in v])
+    f = [t if np.cross(v[t[1]] - v[t[0]], v[t[2]] - v[t[0]]) > 0 else t[::-1] for t in f]
+    edges = {(t[k], t[(k + 1) % 3]) for t in f for k in range(3)}
+    after = {a: b for a, b in edges if (b, a) not in edges}
+    first = at = max(after, key=lambda i: v[i][1])
+    out = []
+    while True:
+        out.append(v[at])
+        at = after[at]
+        if at == first:
+            return np.array(out)
+
+
+def ribbon(line, widths):
+    """Uma faixa de largura variável em volta de uma linha aberta."""
+    t = np.gradient(line, axis=0)
+    t /= np.linalg.norm(t, axis=1)[:, None]
+    n = np.stack([-t[:, 1], t[:, 0]], 1) * np.asarray(widths)[:, None] / 2
+    return np.concatenate([line + n, (line - n)[::-1]])
+
+
+def circle(x, y, r, n=72):
+    a = np.arange(n) / n * 2 * np.pi
+    return np.stack([x + np.cos(a) * r, y + np.sin(a) * r], 1)
 
 
 def distance(p, q):
@@ -79,8 +152,8 @@ class Shop:
     def __init__(self):
         self.parts = {}
 
-    def add(self, mat, verts, faces, uv=None):
-        self.parts.setdefault(mat, []).append((np.array(verts, float).reshape(-1, 3), faces, uv))
+    def add(self, mat, verts, faces, uv=None, normals=None):
+        self.parts.setdefault(mat, []).append((np.array(verts, float).reshape(-1, 3), faces, uv, normals))
 
     def rings(self, mat, rings, close=(False, False), uv=None, around=True):
         """Liga anéis de mesmo tamanho; close: tampa o primeiro e o último."""
@@ -304,6 +377,7 @@ def material(name, color=(1, 1, 1), rough=.5, metal=0., coat=0., image=None):
     if image:
         t = m.node_tree.nodes.new('ShaderNodeTexImage')
         t.image = image
+        t.extension = 'MIRROR'                    # o veio dobra sem emenda onde a madeira se repete
         m.node_tree.links.new(t.outputs['Color'], b.inputs['Base Color'])
     m.use_backface_culling = True
     return m
@@ -313,23 +387,126 @@ def material(name, color=(1, 1, 1), rough=.5, metal=0., coat=0., image=None):
 class Body:
     """Contorno, altura do tampo em cada ponto e o que vai por cima dele."""
 
-    def __init__(self, outline, top=-.0068, back=-.0525, rise=0., carve=.055, arm=0., round_top=.0, round_back=.007, hole=None):
+    def __init__(self, outline, top=-.0068, back=-.0525, rise=0., carve=.055, arm=0., round_top=.0, round_back=.007, holes=(), hollow=None):
         self.line = ccw(outline)
-        self.top, self.back, self.rise, self.carve, self.arm, self.round_top, self.round_back, self.hole = top, back, rise, carve, arm, round_top, round_back, hole
-        self.coarse = resample(self.line, 260)
+        self.top, self.back, self.rise, self.carve, self.arm, self.round_top, self.round_back = top, back, rise, carve, arm, round_top, round_back
+        self.holes, self.hollow = [ccw(np.asarray(h, float)) for h in holes], hollow
+        self.coarse, self.dome = resample(self.line, 260), None
+
+    def carved(self, d):
+        d = np.maximum(d, 0)
+        return self.rise * (smooth(d / self.carve) - 1) - self.rise * .22 * np.exp(-((d - .011) / .008) ** 2)
 
     def height(self, q, d=None):
         q = np.atleast_2d(np.asarray(q, float))[:, :2]
         z = np.full(len(q), self.top)
         if self.rise:
             d = distance(self.coarse, q) if d is None else d
-            z = z + self.rise * (smooth(d / self.carve) - 1) - self.rise * .22 * np.exp(-((d - .011) / .008) ** 2)
+            if self.dome is None:                  # a cúpula alisada: sem ela, o meio dos chifres vira um vinco
+                gx, gy = np.meshgrid(np.arange(AREA[0], AREA[1], .002), np.arange(AREA[2], AREA[3], .002))
+                f = self.carved(distance(self.coarse, np.stack([gx.ravel(), gy.ravel()], 1))).reshape(gx.shape)
+                k = np.exp(-(np.arange(-12, 13) / 4.) ** 2 / 2)
+                k /= k.sum()
+                for _ in range(2):
+                    f = np.stack([np.convolve(np.pad(r, 12, 'edge'), k, 'valid') for r in f]).T
+                self.dome = f
+            u, v = np.clip((q[:, 0] - AREA[0]) / .002, 0, self.dome.shape[1] - 1.001), np.clip((q[:, 1] - AREA[2]) / .002, 0, self.dome.shape[0] - 1.001)
+            i, j, a, b, g = u.astype(int), v.astype(int), u % 1, v % 1, self.dome
+            soft = (g[j, i] * (1 - a) + g[j, i + 1] * a) * (1 - b) + (g[j + 1, i] * (1 - a) + g[j + 1, i + 1] * a) * b
+            w = smooth((d - .003) / .015)
+            z = z + self.carved(d) * (1 - w) + soft * w
         if self.arm:
             z = z - self.arm * smooth((-q[:, 0] - .078) / .085) * np.exp(-((q[:, 1] + .715) / .095) ** 2)
         return z
 
     def on(self, x, y, lift=0.):
         return np.array([x, y, self.height([[x, y]])[0] + lift])
+
+    def seat(self, x, y, r):
+        """Apoio de uma peça redonda no tampo curvo: o ponto e os eixos que acompanham a inclinação dali."""
+        q = np.concatenate([circle(x, y, r, 24), circle(x, y, r * .5, 24), [[x, y]]])
+        z = self.height(q)
+        a, b, c = np.linalg.lstsq(np.c_[q - [x, y], np.ones(len(q))], z, rcond=None)[0]
+        up = np.array([-a, -b, 1.])
+        up /= np.linalg.norm(up)
+        right = np.array([1, 0, 0]) - up * up[0]
+        right /= np.linalg.norm(right)
+        return np.array([x, y, c]), np.stack([right, np.cross(up, right), up], 1)
+
+    def rim(self, x, y, z):
+        """O ponto da lateral mais perto de (x, y) e a direção para fora."""
+        p = resample(self.line, 1400)
+        i = int(np.argmin(np.hypot(*(p - [x, y]).T)))
+        t = p[(i + 5) % len(p)] - p[i - 5]
+        t /= np.linalg.norm(t)
+        return (*p[i], z), (t[1], -t[0], 0)
+
+    def sheet(self, ring, step, rows=()):
+        """Rede de triângulos dentro de um contorno, sem as bocas. -> pontos, faces e onde começa cada boca"""
+        n = len(ring)
+        gx, gy = np.meshgrid(np.arange(AREA[0], AREA[1], step), np.arange(AREA[2], AREA[3], step))
+        q = np.stack([gx.ravel(), gy.ravel()], 1)
+        near = resample(ring, 260)
+        q = q[distance(near, q) > (rows[-1] if len(rows) else 0) + step * .55]
+        for k in rows:
+            t = inset(resample(ring, max(90, int(230 - k * 3500))), k)
+            q = np.concatenate([q, t[distance(near, t) > k * .93]])
+        edges, pts, starts = [(i, (i + 1) % n) for i in range(n)], [*map(tuple, ring)], []
+        for h in self.holes:
+            q = q[distance(h, q) < -min(step * .45, .002)]
+            m = len(pts)
+            starts.append(m)
+            edges += [(m + i, m + (i + 1) % len(h)) for i in range(len(h))]
+            pts += [*map(tuple, h)]
+        pts += [*map(tuple, q)]
+        v, _, f, *_ = delaunay_2d_cdt([Vector(t) for t in pts], edges, [], 0, 1e-9)
+        v = np.array([t[:] for t in v])[:, :2]
+        assert len(v) == len(pts), 'pontos repetidos no tampo'
+        mid = np.array([v[list(t)].mean(0) for t in f])
+        ok = distance(ring, mid) > 0
+        for h in self.holes:
+            ok &= distance(h, mid) < 0
+        return v, [tuple(t) if np.cross(v[t[1]] - v[t[0]], v[t[2]] - v[t[0]]) > 0 else tuple(t)[::-1] for t, k in zip(f, ok) if k], starts
+
+    def inside(self, shop, uv):
+        """O oco de verdade: espessura do tampo à vista na boca, lateral, fundo, reforços e barras."""
+        wall, thick = .0026, .0030
+        p = resample(inset(self.line, wall), 180)
+        n = len(p)
+        floor = self.back + .0028
+        for h in self.holes:                       # o corte da madeira na boca
+            z = self.height(h)
+            m = len(h)
+            shop.rings('corte', [np.c_[h, z], np.c_[h, z - thick]], uv=np.tile(np.stack([np.arange(m) / m * 6, np.zeros(m)], 1), (2, 1)))
+        v, f, _ = self.sheet(p, .016)              # o tampo visto por dentro
+        shop.add('avesso', np.c_[v, self.height(v) - thick], [t[::-1] for t in f], uv(v))
+        shop.add('chao', np.c_[p, np.full(n, floor)], [tuple(range(n))], uv(p))
+        length = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))])
+        ceiling = self.height(p) - thick
+        ring = lambda d, z: np.c_[inset(p, d) if d else p, np.broadcast_to(z, n)]
+        wide = lambda rows: np.concatenate([np.stack([length * 1.8, np.full(n, r[:, 2].mean() * 5 + .5)], 1) for r in rows])
+        rows = [ring(0, ceiling), ring(0, floor)]
+        shop.rings('parede', rows, uv=wide(rows))
+        slots = np.tile(np.stack([length / .0072, np.zeros(n)], 1), (3, 1))
+        shop.rings('reforco', [ring(0, floor + .013), ring(.0035, floor + .011), ring(.0065, floor - .0002)], uv=slots)
+        shop.rings('reforco', [ring(.0065, ceiling + .0002), ring(.0035, ceiling - .011), ring(0, ceiling - .013)], uv=slots)
+        def across(y, pad=.006):                   # de parede a parede numa altura
+            hit = [a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) for a, b in zip(p, np.roll(p, -1, 0)) if (a[1] - y) * (b[1] - y) < 0]
+            return min(hit) + pad, max(hit) - pad
+        def bar(a, b, w, h, z, up=1, mat='barra'):
+            """Barra de reforço de a até b, colada em z, com a crista arredondada e as pontas rebaixadas."""
+            a, b = np.array(a, float), np.array(b, float)
+            t = (b - a) / np.linalg.norm(b - a)
+            s = np.array([-t[1], t[0]])
+            rows = []
+            for k in np.linspace(0, 1, 13):
+                c, g = a + (b - a) * k, h * (.25 + .75 * float(smooth(min(k, 1 - k) / .16)))
+                shape = [(-w / 2, -.0004), (-w / 2, g * .6), (-w * .22, g), (w * .22, g), (w / 2, g * .6), (w / 2, -.0004)]
+                rows.append(np.array([[*(c + s * u), z + up * e] for u, e in (shape if up > 0 else shape[::-1])]))
+            if np.dot(np.cross(rows[6][1] - rows[6][2], rows[7][2] - rows[6][2]), [0, 0, up]) + np.dot(np.cross(rows[6][2] - rows[6][3], rows[7][2] - rows[6][2]), [0, 0, up]) > 0:
+                rows = [r[::-1] for r in rows]     # a face fica para fora, seja qual for o rumo da barra
+            shop.rings(mat, rows, (True, True), np.concatenate([np.stack([np.full(6, k * 1.5), np.arange(6) * .08], 1) for k in np.linspace(0, 1, 13)]))
+        self.hollow(shop, dict(p=p, floor=floor, across=across, bar=bar, thick=thick, uv=uv, ceiling=lambda q: self.height(q) - thick))
 
     def build(self, shop, binding=0., back_binding=0.):
         p, n = self.line, len(self.line)
@@ -362,43 +539,18 @@ class Body:
             arc = [up(r * (1 - math.cos(a)), -r * (1 - math.sin(a))) for a in np.linspace(0, math.pi / 2, 7)]
             last = arc[-1]
             shop.rings('tampo', arc, uv=uv(np.concatenate(arc)))
-        # o tampo: uma rede de pontos que acompanha a curva
-        ring = last[:, :2]
-        step = .007 if self.rise or self.arm else .02
-        gx, gy = np.meshgrid(np.arange(AREA[0], AREA[1], step), np.arange(AREA[2], AREA[3], step))
-        q = np.stack([gx.ravel(), gy.ravel()], 1)
-        near = resample(ring, 260)
-        rows = [k for k in (.002, .004, .0065, .009, .012, .0155, .0195, .024, .029) if self.rise]      # a curva da beira pede anéis, não quadrados
-        q = q[distance(near, q) > (rows[-1] if rows else 0) + step * .55]
-        for k in rows:
-            t = inset(resample(ring, max(90, int(230 - k * 3500))), k)
-            q = np.concatenate([q, t[distance(near, t) > k * .93]])
-        edges = [(i, (i + 1) % n) for i in range(n)]
-        pts = [*map(tuple, ring)]
-        if self.hole:
-            cx, cy, r = self.hole
-            a = np.arange(72) / 72 * 2 * np.pi
-            rim = np.stack([cx + np.cos(a) * r, cy + np.sin(a) * r], 1)
-            q = q[np.hypot(q[:, 0] - cx, q[:, 1] - cy) > r + step * .5]
-            edges += [(n + i, n + (i + 1) % 72) for i in range(72)]
-            pts += [*map(tuple, rim)]
-        pts += [*map(tuple, q)]
-        v, _, f, *_ = delaunay_2d_cdt([Vector(t) for t in pts], edges, [], 0, 1e-7)
-        v = np.array([t[:] for t in v])
-        mid = np.array([v[list(t)].mean(0) for t in f])
-        ok = distance(resample(ring, 200), mid) > -1e-5
-        if self.hole:
-            ok &= np.hypot(mid[:, 0] - cx, mid[:, 1] - cy) > r * .995
-        flat = v[:, :2]
+        # o tampo: uma rede de pontos que acompanha a curva; a curva da beira pede anéis, não quadrados
+        rows = [.002, .004, .0065, .009, .012, .0155, .0195, .024, .029] if self.rise else []
+        flat, faces, _ = self.sheet(last[:, :2], .007 if self.rise or self.arm else .02, rows)
         z = self.height(flat, np.maximum(0, distance(self.coarse, flat)) if self.rise else None)
         z[:n] = last[:, 2]
-        shop.add('tampo', np.c_[flat, z], [tuple(t) if np.cross(*(flat[[t[1], t[2]]] - flat[t[0]])) > 0 else tuple(t)[::-1] for t, k in zip(f, ok) if k], uv(flat))
-        if self.hole:                             # a boca: a espessura do tampo e o escuro lá dentro
-            t = self.top
-            shop.rings('tampo', [np.c_[rim, np.full(72, t)], np.c_[rim, np.full(72, t - .0028)]], uv=np.tile(uv(rim), (2, 1)))
-            wide = np.array([cx, cy]) + (rim - [cx, cy]) * 1.7
-            shop.rings('dentro', [np.c_[rim, np.full(72, t - .0028)], np.c_[wide, np.full(72, t - .003)], np.c_[wide, np.full(72, self.back + .004)]], (False, False))
-            shop.add('dentro', np.c_[wide, np.full(72, self.back + .004)], [tuple(range(72))])
+        e = .004                                   # a inclinação medida na própria curva: o brilho corre liso
+        spot = within(self.coarse, flat, .0045)
+        lean = np.stack([(self.height(spot + v) - self.height(spot - v)) / (2 * e) for v in ([e, 0], [0, e])], 1)
+        up = np.c_[-lean, np.ones(len(flat))]
+        shop.add('tampo', np.c_[flat, z], faces, uv(flat), up / np.linalg.norm(up, axis=1)[:, None])
+        if self.hollow:
+            self.inside(shop, uv)
 
 
 # ---------------------------------------------------------------- braço, trastes e marcas
@@ -417,13 +569,13 @@ def neck(shop, data, end, heel=None):
         ring = curve(pts * [h, 1], 25, False)
         rows.append(np.c_[ring[:, 0], np.full(25, y), ring[:, 1]])
         uvs.append(np.stack([ring[:, 0] * 6 + .5, np.full(25, y * 1.8)], 1))
-    shop.rings('braco', rows, uv=np.concatenate(uvs), around=False)
+    shop.rings('braco', rows, (True, True), np.concatenate(uvs))
     # escala, com a beira quebrada; o fim um pouco depois do último traste
     last = -fret_at(FRETS) - .0055
     edge = lambda d, z: np.array([[-half(0) + d, 0, z], [half(0) - d, 0, z], [half(last) - d, last, z], [-half(last) + d, last, z]])[[0, 3, 2, 1]]
     rings = [edge(0, under), edge(0, BOARD - .0007), edge(.0007, BOARD)]
     uv = np.concatenate([np.stack([r[:, 0] * 8 + .5, r[:, 1] * 1.5 + 1], 1) for r in rings])
-    shop.rings('escala', rings, (False, True), uv)
+    shop.rings('escala', rings, (True, True), uv)
     for n in range(1, FRETS + 1):
         y, w = -fret_at(n), half(-fret_at(n)) - .0004
         a = np.linspace(0, math.pi, 7)
@@ -666,7 +818,7 @@ def knob(shop, at, style='cartola', value=8., word=None, basis=None):
     turn = lambda v: math.radians(228 - v * 27.6)
     face = -turn(value) + math.pi / 2             # o número em `value` fica no alto
     if style == 'cartola':                       # dourado, de saia larga, com o disco refletor e o ponteiro
-        shop.lathe('ouro', [(.0136, .0003), (.0136, .0010), (.0132, .0014), (.0118, .0022), (.0098, .0036), (.0086, .0050), (.0080, .0062)], at, 64, basis)
+        shop.lathe('ouro', [(.0136, -.0012), (.0136, .0010), (.0132, .0014), (.0118, .0022), (.0098, .0036), (.0086, .0050), (.0080, .0062)], at, 64, basis)
         flutes = lambda a, i: 1 + (.022 * np.sin(a * 36) if 1 <= i <= 4 else 0)
         shop.lathe('ouro', [(.0080, .0060), (.0080, .0068), (.0079, .0104), (.0077, .0132), (.0073, .0141), (.0066, .0145)], at, 144, basis, flutes)
         shop.lathe('refletor', [(.0064, .0145), (.0062, .0142), (.0001, .0140)], at, 48, basis)
@@ -687,29 +839,30 @@ def knob(shop, at, style='cartola', value=8., word=None, basis=None):
         if word:
             shop.text('tinta', word, lift(.0146), .0026, basis)
     elif style == 'preta':                       # cartola preta com refletor prateado
-        shop.lathe('preto', [(.0134, .0003), (.0134, .0011), (.0128, .0016), (.0112, .0026), (.0094, .0040), (.0084, .0054), (.0080, .0062)], at, 64, basis)
+        shop.lathe('preto', [(.0134, -.0012), (.0134, .0011), (.0128, .0016), (.0112, .0026), (.0094, .0040), (.0084, .0054), (.0080, .0062)], at, 64, basis)
         shop.lathe('preto', [(.0080, .0060), (.0080, .0068), (.0078, .0106), (.0076, .0132), (.0072, .0140), (.0064, .0143)], at, 144, basis, lambda a, i: 1 + (.022 * np.sin(a * 36) if 1 <= i <= 4 else 0))
         shop.lathe('niquel', [(.0063, .0143), (.0060, .0147), (.0001, .0148)], at, 48, basis)
         for i in range(11):
             a = turn(i) + face
             m = np.array(Matrix.Rotation(a - math.pi / 2, 3, 'Z') @ Matrix.Rotation(-.6, 3, 'X'))
-            shop.text('osso', str(i), at + [math.cos(a) * .0108, math.sin(a) * .0108, .00345], .0029, m)
+            shop.text('osso', str(i), at + (np.eye(3) if basis is None else np.array(basis)) @ [math.cos(a) * .0108, math.sin(a) * .0108, .00345], .0029, m if basis is None else np.array(basis) @ m)
     else:                                        # metal recartilhado
-        shop.lathe('grafite', [(.0094, .0004), (.0096, .0010), (.0096, .0120), (.0090, .0134), (.0078, .0142), (.0001, .0148)], at, 180, basis, lambda a, i: 1 + (.020 * np.sign(np.sin(a * 45)) if 1 <= i <= 2 else 0))
+        shop.lathe('grafite', [(.0094, -.0012), (.0096, .0010), (.0096, .0120), (.0090, .0134), (.0078, .0142), (.0001, .0148)], at, 180, basis, lambda a, i: 1 + (.020 * np.sign(np.sin(a * 45)) if 1 <= i <= 2 else 0))
         a = turn(value)
-        shop.box('osso', at + [math.cos(a) * .0062, math.sin(a) * .0062, .0143], (.0050, .0010, .0006), .0001, np.array(Matrix.Rotation(a, 3, 'Z')), 1, .0004)
+        t = np.eye(3) if basis is None else np.array(basis)
+        shop.box('osso', at + t @ [math.cos(a) * .0062, math.sin(a) * .0062, .0143], (.0050, .0010, .0006), .0001, t @ np.array(Matrix.Rotation(a, 3, 'Z')), 1, .0004)
 
 
-def toggle(shop, at, plate=None, tip='creme', tilt_to=.35):
+def toggle(shop, at, plate=None, tip='creme', tilt_to=.35, basis=None):
     """Chave de três posições."""
-    at = np.asarray(at, float)
+    at, m = np.asarray(at, float), np.eye(3) if basis is None else np.asarray(basis, float)
     if plate:
-        shop.lathe(plate, [(.0178, -.0004), (.0178, .0009), (.0172, .0014), (.0075, .0014)], at, 56)
-        shop.text('letra', 'GRAVE', at + [-.0002, .0125, .0016], .0030)
-        shop.text('letra', 'AGUDO', at + [-.0002, -.0125, .0016], .0030)
-    shop.lathe('cromado', [(.0062, .0012), (.0066, .0016), (.0066, .0034), (.0056, .0042), (.0036, .0044), (.0030, .0032)], at, 36, wave=lambda a, i: 1 + (.03 * np.sin(a * 18) if i in (1, 2) else 0))
-    d = np.array([0, math.sin(tilt_to), math.cos(tilt_to)])
-    p = at + [0, 0, .003]
+        shop.lathe(plate, [(.0178, -.0030), (.0178, .0009), (.0172, .0014), (.0075, .0014)], at, 56, m)
+        shop.text('letra', 'GRAVE', at + m @ [-.0002, .0125, .0016], .0030, m)
+        shop.text('letra', 'AGUDO', at + m @ [-.0002, -.0125, .0016], .0030, m)
+    shop.lathe('cromado', [(.0062, -.0020), (.0066, .0016), (.0066, .0034), (.0056, .0042), (.0036, .0044), (.0030, .0032)], at, 36, m, lambda a, i: 1 + (.03 * np.sin(a * 18) if i in (1, 2) else 0))
+    d = m @ [0, math.sin(tilt_to), math.cos(tilt_to)]
+    p = at + m @ [0, 0, .003]
     shop.tube('cromado', [p, p + d * .012], .0014, 10)
     shop.tube(tip, p + d * np.array([[.010], [.0115], [.0165], [.0200], [.0212]]), [.0021, .0032, .0036, .0028, .0009], 18)
 
@@ -730,7 +883,7 @@ def strap(shop, at, out, metal='cromado'):
     o = np.asarray(out, float) / np.linalg.norm(out)
     s = np.cross([0, 0, 1], o)
     basis = np.stack([s, np.cross(o, s), o], 1)
-    shop.lathe(metal, [(.0062, -.001), (.0062, .0008), (.0034, .0026), (.0030, .0070), (.0056, .0096), (.0064, .0112), (.0052, .0124), (.0001, .0128)], at, 28, basis)
+    shop.lathe(metal, [(.0062, -.0024), (.0062, .0008), (.0034, .0026), (.0030, .0070), (.0056, .0096), (.0064, .0112), (.0052, .0124), (.0001, .0128)], at, 28, basis)
 
 
 def jack(shop, at, out, metal='cromado', plate=True):
@@ -752,9 +905,10 @@ def deliver(shop, materials, path, name):
     """Junta as gavetas numa malha só, um material por gaveta, e grava o GLB."""
     objects = []
     for mat, parts in shop.parts.items():
-        v, f, uv, n = [], [], [], 0
-        for p, faces, u in parts:
+        v, f, uv, n, given = [], [], [], 0, []
+        for p, faces, u, normals in parts:
             v.append(p)
+            given.append(np.zeros((len(p), 3)) if normals is None else normals)
             f += [tuple(i + n for i in t) for t in faces]
             uv.append(np.asarray(u, float) if u is not None else np.zeros((len(p), 2)))
             n += len(p)
@@ -777,6 +931,15 @@ def deliver(shop, materials, path, name):
         m = o.modifiers.new('n', 'WEIGHTED_NORMAL')
         m.keep_sharp = True
         bpy.ops.object.modifier_apply(modifier='n')
+        given = np.concatenate(given)
+        if given.any():
+            index = np.empty(len(me.loops), int)
+            me.loops.foreach_get('vertex_index', index)
+            now = np.array([c.vector[:] for c in me.corner_normals])
+            g = given[index]
+            has = g.any(1)
+            now[has] = np.c_[g[:, 0], -g[:, 2], g[:, 1]][has]
+            me.normals_split_custom_set(now.tolist())
         objects.append(o)
     bpy.ops.object.select_all(action='DESELECT')
     for o in objects:
