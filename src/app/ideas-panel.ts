@@ -15,6 +15,8 @@ import { barNumber } from './repeat.ts';
 import { say, song } from './screen.ts';
 import { state } from './state.ts';
 import { prefs } from './storage.ts';
+import { Choices } from '../ui/choices.tsx';
+import { renderInto } from '../ui/render-into.ts';
 
 const MOST_BARS = 8;
 
@@ -39,7 +41,7 @@ function drawIdeas() {
   $('ideas').hidden = false;
   $('ideas-about').textContent = many === 1 ? `Ideias para o compasso ${barNumber(from)}` : `Ideias para os compassos ${barNumber(from)} a ${barNumber(from + many - 1)}`;
   $('ideas-next').textContent = many === 1 ? 'Próximo compasso' : 'Próximos compassos';
-  for (const button of $('ideas-kinds').children) button.setAttribute('aria-pressed', String(button.dataset.kind === kind));
+  drawKinds();
   const key = Object.entries(s.changes ?? {}).reduce((now, [bar, change]) => (Number(bar) <= from && change.key != null ? change.key : now), s.key ?? 0);
   $('ideas-list').replaceChildren(...state.idea.lists.map((list, k) => {
     const button = document.createElement('button');
@@ -64,6 +66,13 @@ function drawIdeas() {
   chooseToEdit(range.a);
   pick(range);
 }
+
+const drawKinds = () => renderInto('ideas-kinds', Choices, {
+  mark: 'kind',
+  chosen: state.idea?.kind,
+  onPick(kind) { state.idea.kind = kind; drawIdeas(); },
+  options: IDEAS.map(([id, label]) => ({ id, label })),
+});
 
 function useIdea(k) {
   if (state.listening) quit();
@@ -100,10 +109,9 @@ export function closeIdeas() {
 }
 
 export function setupIdeasPanel() {
-  $('ideas-kinds').append(...IDEAS.map(([kind, label]) => { const button = document.createElement('button'); button.dataset.kind = kind; button.textContent = label; return button; }));
+  drawKinds();
 
   $('desk-ideas').addEventListener('click', () => { if (state.idea && !state.picked) closeIdeas(); openIdeas(); });
-  $('ideas-kinds').addEventListener('click', ({ target }) => { if ((target as HTMLElement).dataset.kind) { state.idea.kind = (target as HTMLElement).dataset.kind; drawIdeas(); } });
   $('ideas-more').addEventListener('click', drawIdeas);
   $('ideas-next').addEventListener('click', nextIdeas);
   $('ideas-close').addEventListener('click', closeIdeas);

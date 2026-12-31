@@ -1,9 +1,11 @@
 // O modo Mecanismos na página: a lista das peças e o cartão da escolhida.
-// Quem mexe no sax e toca as notas é o main.js, pelos avisos on*.
+// Quem mexe no sax e toca as notas é app/mechanisms-mode.ts, pelos avisos on*.
 import { GROUPS, PIECES, CUP_NAMES } from './mechanisms.ts';
 import { solveLinkage, CUPS } from './sax-linkage.ts';
 import { identify, noteFor } from '../music/practice.ts';
 import { $ } from '../core/dom.ts';
+import { Shelf } from '../ui/shelf.tsx';
+import { keepInView, renderInto } from '../ui/render-into.ts';
 
 const make = (tag, text, className) => {
   const el = document.createElement(tag);
@@ -32,28 +34,22 @@ export class MechanismPanel {
   current: any;
   on: { [x: string]: any; };
   letters: any;
-  buttons: Map<any, any>;
+  list: () => void;
   cups: { id: string; open: boolean; }[];
 
   constructor({ letters, sound, ...on }) {
     this.current = null;
     this.on = on;
     this.letters = letters;
-    this.buttons = new Map();
-    $('mech-list').replaceChildren(...GROUPS.flatMap(({ name, items }) => [
-      make('h2', name),
-      ...items.map((m) => {
-        const button = make('button');
-        button.append(make('span', m.name));
-        if (m.key) button.append(make('small', `tecla ${letters[m.key]}`));
-        button.setAttribute('aria-pressed', 'false');
-        button.addEventListener('click', () => on.onPick(m));
-        this.buttons.set(m.id, button);
-        return button;
-      }),
-    ]));
-    const all = GROUPS.flatMap((g) => g.items.map((m) => m.id));
-    const step = (way) => this.buttons.get(all[(all.indexOf(this.current.id) + way + all.length) % all.length]).click();
+    const all = GROUPS.flatMap((g) => g.items);
+    this.list = () => renderInto('mech-list', Shelf, {
+      apart: true,
+      chosen: this.current?.id,
+      onPick: (id) => on.onPick(all.find((m) => m.id === id)),
+      groups: GROUPS.map(({ name, items }) => ({ name, items: items.map((m) => ({ id: m.id, title: m.name, about: m.key && `tecla ${letters[m.key]}` })) })),
+    });
+    this.list();
+    const step = (way) => on.onPick(all[(all.indexOf(this.current) + way + all.length) % all.length]);
     $('piece-prev').addEventListener('click', () => step(-1));
     $('piece-next').addEventListener('click', () => step(1));
     $('piece-close').addEventListener('click', on.onClose);
@@ -102,14 +98,8 @@ export class MechanismPanel {
   }
 
   _mark() {
-    for (const [id, button] of this.buttons) button.setAttribute('aria-pressed', String(id === this.current?.id));
-    if (!this.current) return;
-    // traz para dentro da lista visível, sem rolar a página
-    const list = $('mech-list');
-    const view = list.getBoundingClientRect();
-    const box = this.buttons.get(this.current.id).getBoundingClientRect();
-    if (box.top < view.top) list.scrollTop += box.top - view.top - 34;
-    else if (box.bottom > view.bottom - 24) list.scrollTop += box.bottom - view.bottom + 40;
+    this.list();
+    if (this.current) keepInView($('mech-list'), $('mech-list').querySelector('[aria-pressed="true"]'), 34);
   }
 
   // 'apart': desmontada; 'work': funcionando sozinha; 'home': no lugar, parada

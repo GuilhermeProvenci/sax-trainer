@@ -1,5 +1,5 @@
 # Gera a guitarra limpa (assets/som/banda/guitarra-pura) e a junta ao notas.json. A distorção é do site
-# (src/guitar.js), por isso aqui não entra nenhuma.
+# (src/audio/guitar-tones.ts), por isso aqui não entra nenhuma.
 #   Black and Green Guitars, Karoryfer (CC0-1.0), https://github.com/sfzinstruments/karoryfer.black-and-green-guitars
 # uso: python -I tools/build_guitar.py <pasta>
 #   <pasta>/{l|s}-{midi que soa}-{tomada}.wav: l nota longa (green/ord, forte), s abafada (green/stac).

@@ -1,5 +1,5 @@
 // A folha da guitarra: pauta (escrita uma oitava acima do que soa, como sempre) e, embaixo, a tablatura.
-// Recebe a parte já digitada (fretboard.js) e devolve SVG em texto; sem DOM.
+// Recebe a parte já digitada (fretboard.ts) e devolve SVG em texto; sem DOM.
 import { REST, FLAG, CLEF, ACCIDENTAL, signature } from '../score/score.ts';
 import { noteName, staffStep } from '../core/notes.ts';
 import { CHORDS } from './fretboard.ts';

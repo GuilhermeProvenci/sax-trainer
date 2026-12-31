@@ -1,4 +1,4 @@
-# Sons extras do painel "Timbre" da bateria (src/drum-kit.js). Rode depois do build_rhythm.py:
+# Sons extras do painel "Timbre" da bateria (src/drums/drum-kit.ts). Rode depois do build_rhythm.py:
 #   python tools/build_kit_extra.py PASTA
 # PASTA tem as gravações do Virtuosity Drums (CC0-1.0) renomeadas como {microfone}-{nome}.flac:
 # q aro (snare_rimshot), i aro deitado (snare_crossstick), u caixa abafada (snare_muted),

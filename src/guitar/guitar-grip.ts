@@ -1,6 +1,6 @@
-// A mão esquerda no braço da guitarra e a direita com a palheta: para cada posição (fretboard.js), a pose que
+// A mão esquerda no braço da guitarra e a direita com a palheta: para cada posição (fretboard.ts), a pose que
 // aperta as cordas certas. Espaço da guitarra: origem no capotraste, z = 0 no alto dos trastes, +x o lado
-// agudo, +y a paleta, +z a frente. Sem 3D: devolve o estado que guitar-hands.js aplica nos ossos.
+// agudo, +y a paleta, +z a frente. Sem 3D: devolve o estado que guitar-hands.ts aplica nos ossos.
 import { FINGER, THUMB, SIZE, add, sub, dot, len, unit, cross, mix, mul, turn, fromVector, fromAxes, finger, thumb, solve, comfort, clearances } from '../hands/hand-solve.ts';
 import { SCALE, pressAt, fretAt } from './fretboard.ts';
 

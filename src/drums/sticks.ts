@@ -38,7 +38,7 @@ export const tipOf = ({ pos, yaw, pitch = CONTACT, raise = 0 }, reach) => {
 };
 
 // No caminho a mão passa por cima, ou por fora, do que houver: `arc` é o desvio no meio dele
-// (drum-path.js acha um que não esbarra em nada).
+// (drum-path.ts acha um que não esbarra em nada).
 export const between = (a, b, k, arc = [0, 0.18 * apart(a, b), 0]) => {
   const s = Math.sin(Math.PI * k);
   return { pos: a.pos.map((v, i) => mix(v, b.pos[i], k) + s * arc[i]), yaw: turn(a.yaw, b.yaw, k), pitch: mix(a.pitch ?? CONTACT, b.pitch ?? CONTACT, k) };

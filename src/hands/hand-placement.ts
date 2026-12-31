@@ -51,7 +51,7 @@ const HAND_KEYS = new Map([
   ['SIDE_E', { finger: 'index', from: 0.4, to: 1 }],
 ]);
 
-// Logical keys whose finger is not the one written in fingering.js.
+// Logical keys whose finger is not the one written in fingering.ts.
 const KEY_FINGER = {
   'G#': 'pinky',
   LPC: 'pinky', LPB: 'pinky', LPBb: 'pinky',
@@ -96,7 +96,7 @@ const TUNE = {
   // `rise` above (or below) its mark, `across` past it, `press` toward the tube.
   // When the hand goes up to a side key the thumb slides down by `dip` of that.
   // `tip`: the end of the hook, from the mark; the thumb keeps clear of it. Its joints stay a little bent (see
-  // FLAT in thumb-rig.js for the fields of `hold`).
+  // FLAT in thumb-rig.ts for the fields of `hold`).
   hook: { rise: -0.0025, across: 0.002, press: -0.001, dip: 0.25, tip: { out: 0.0243, up: 0.0047, side: 0.005 } },
   thumbHold: { R: { ease: [0, 0, 0, 0.2, 0, 0, 0.15], firm: [3, 1.5, 1.5, 10, 8, 1, 12], tilt: 0.65, side: 0.95, pull: 5, girth: 0.85 } },
   // Where along a tall key the finger lands: metres `up` from its middle and `out` of it. The right

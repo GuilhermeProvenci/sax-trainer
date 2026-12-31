@@ -1,6 +1,6 @@
 // Mão inteira por mínimos quadrados: punho, quatro dedos e polegar resolvidos juntos, para as polpas
 // caírem onde devem com as juntas dentro do que uma mão faz. Contas em vetores simples, sem 3D:
-// quem mede o esqueleto e gira os ossos é guitar-hands.js.
+// quem mede o esqueleto e gira os ossos é guitar-hands.ts.
 export const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 export const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 export const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];

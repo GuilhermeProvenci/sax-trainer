@@ -7,7 +7,7 @@ export const MODELS = {
   jazz: { name: 'Semiacústica', hint: 'Cereja, com as duas bocas em f' },
   violao: { name: 'Violão de aço', hint: 'Tampo de abeto, boca com roseta' },
 };
-// a que combina com a parte: { sound, voice, title } como em guitar-desk.js
+// a que combina com a parte: { sound, voice, title } como em guitar-desk.ts
 export function modelFor({ sound = '', voice = '', title = '', chords = false } = {}) {
   if (/viol[aã]o|doze-cordas/i.test(`${voice} ${title}`)) return 'violao';
   if (chords || !voice) return 'classica';

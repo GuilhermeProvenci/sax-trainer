@@ -3,7 +3,7 @@
 // level: para todos soarem com o mesmo volume. O resto é o jeito de tocar:
 // scoop: cents abaixo de onde a nota atacada começa, e segundos até chegar;
 // hold: quanto da figura soa quando a nota não é ligada; slur: maior salto que se liga;
-// attack: vezes a rapidez do ataque; vibrato: ver VIBRATO em audio.js.
+// attack: vezes a rapidez do ataque; vibrato: ver VIBRATO em audio.ts.
 export const FLAVORS = {
   natural: { name: 'Natural' },
   jazz: {

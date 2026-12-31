@@ -4,6 +4,10 @@ Sax alto em 3D para estudar no navegador: digitação, músicas, criador de part
 
 Site: https://guilhermeprovenci.github.io/sax-trainer/
 
+## Mexer no código
+
+`npm install` e `npm run dev`. Pastas, componentes e testes: [docs/ESTRUTURA.md](docs/ESTRUTURA.md).
+
 ## Créditos
 
 - Sax em 3D: feito a partir de [Alto Saxophone](https://sketchfab.com/3d-models/alto-saxophone-05fdf0f392af413189afb260821fcc22),
@@ -19,5 +23,5 @@ Site: https://guilhermeprovenci.github.io/sax-trainer/
 - Letras: Besley e Instrument Sans, licença SIL Open Font License 1.1.
 - Músicas difíceis: obras em domínio público, adaptadas do [Mutopia Project](https://www.mutopiaproject.org)
   (edições de Hajo Dezelski, Samuel Rummel, Jacob Shapiro, Chris Sawer e Magnus Lewis-Smith) e do
-  [Flutetunes](https://www.flutetunes.com). O arquivo `src/hard-songs.js` segue a
+  [Flutetunes](https://www.flutetunes.com). O arquivo `src/music/hard-songs.ts` segue a
   [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).

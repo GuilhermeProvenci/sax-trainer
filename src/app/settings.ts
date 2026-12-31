@@ -9,6 +9,9 @@ import { setMode } from './modes.ts';
 import { stage } from './parts.ts';
 import { state } from './state.ts';
 import { prefs, setPref } from './storage.ts';
+import { assetUrl } from '../core/assets.ts';
+import { Choices, pictured } from '../ui/choices.tsx';
+import { renderInto } from '../ui/render-into.ts';
 
 // Mãos: inteiras, com os braços apagados, sem mãos. Cada clique passa para a próxima.
 const HANDS = {
@@ -27,13 +30,24 @@ const hands = () => {
 };
 const labels = () => { $('labels-toggle').setAttribute('aria-pressed', String(prefs.labels)); stage.setLabelsVisible(prefs.labels); };
 
-export function viewing() { for (const b of $('drum-views').children) b.setAttribute('aria-pressed', String(b.dataset.view === state.drums.view)); }
-export function guitarViewing() { for (const b of $('guitar-views').children) b.setAttribute('aria-pressed', String(b.dataset.view === state.guitar?.view)); }
+const DRUM_VIEWS = [{ id: 'banco', label: 'Do banco' }, { id: 'frente', label: 'De frente' }, { id: 'pes', label: 'Os pedais' }];
+const GUITAR_VIEWS = [{ id: 'frente', label: 'De frente' }, { id: 'olhos', label: 'De quem toca' }, { id: 'esquerda', label: 'Mão esquerda' }, { id: 'direita', label: 'Mão direita' }];
+export function viewing() {
+  renderInto('drum-views', Choices, { mark: 'view', options: DRUM_VIEWS, chosen: state.drums?.view ?? 'banco', onPick(view) { state.drums?.setView(view); setPref('drumView', view); viewing(); } });
+}
+export function guitarViewing() {
+  renderInto('guitar-views', Choices, { mark: 'view', options: GUITAR_VIEWS, chosen: state.guitar?.view, onPick(view) { state.guitar?.setView(view); setPref('guitarView', view); guitarViewing(); } });
+}
 // a guitarra da tela: a que combina com a parte aberta ou a que a pessoa escolheu
 export function guitarModel() {
   const chosen = GUITARS[prefs.guitarModel] ? prefs.guitarModel : 'auto', match = modelFor(state.guitarShown ?? {});
   state.guitar?.setModel(chosen === 'auto' ? match : chosen);
-  for (const b of $('guitar-models').children) b.setAttribute('aria-pressed', String(b.dataset.model === chosen));
+  renderInto('guitar-models', Choices, {
+    mark: 'model',
+    chosen,
+    onPick(id) { setPref('guitarModel', id); guitarModel(); },
+    options: [{ id: 'auto', label: 'Combinar com a música' }, ...Object.entries(GUITARS).map(([id, { name }]) => ({ id, label: pictured(assetUrl(`guitarras/${id}.webp`), name) }))],
+  });
   $('guitar-model-hint').textContent = chosen === 'auto' ? `Muda com a música. Nesta parte: ${GUITARS[match].name.toLowerCase()}.` : `${GUITARS[chosen].hint}.`;
 }
 // o timbre da guitarra da tela: o que a música pede ou um amplificador escolhido, com os ajustes da pessoa
@@ -74,16 +88,9 @@ export function setupSettings() {
   hands();
   $('labels-toggle').addEventListener('click', () => { setPref('labels', !prefs.labels); labels(); });
   labels();
-  $('drum-views').addEventListener('click', ({ target }) => { const { view } = (target as HTMLElement).dataset; if (view) { state.drums?.setView(view); setPref('drumView', view); viewing(); } });
-  $('guitar-views').addEventListener('click', ({ target }) => { const { view } = (target as HTMLElement).dataset; if (view) { state.guitar?.setView(view); setPref('guitarView', view); guitarViewing(); } });
-  $('guitar-models').replaceChildren(...[['auto', { name: 'Combinar com a música' }], ...Object.entries(GUITARS)].map(([id, { name: label }]) => {
-    const b = document.createElement('button');
-    b.dataset.model = id;
-    if (id !== 'auto') { const img = new Image(); img.src = `assets/guitarras/${id}.webp`; img.alt = ''; img.loading = 'lazy'; img.width = 84; img.height = 112; b.append(img); }
-    b.append(label);
-    b.addEventListener('click', () => { setPref('guitarModel', id); guitarModel(); });
-    return b;
-  }));
+  viewing();
+  guitarViewing();
+  guitarModel();
   $('guitar-tone').replaceChildren(...Object.entries(AMPS).map(([id, { name: label }]) => new Option(label, id)));
   $('guitar-tone').addEventListener('change', ({ target }) => { setPref('guitarTone', { amp: (target as HTMLInputElement).value }); guitarTone(); state.guitarDesk?.again(); });
   for (const id of ['drive', 'bright', 'echo']) {

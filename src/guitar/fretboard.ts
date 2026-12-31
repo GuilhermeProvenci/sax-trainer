@@ -1,5 +1,5 @@
 // A digitação da guitarra: em que corda e casa cada nota sai, que dedo a prende, quando há pestana e
-// para que lado vai a palheta. Contas puras, sem 3D: guitar-rig.js põe as mãos onde isto manda.
+// para que lado vai a palheta. Contas puras, sem 3D: guitar-rig.ts põe as mãos onde isto manda.
 // Cordas: 0 é a mais grave (6ª), 5 a mais aguda (1ª). Dedos: 1 indicador a 4 mínimo.
 export const STANDARD = [40, 45, 50, 55, 59, 64];
 export const FRETS = 22;

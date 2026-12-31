@@ -1,6 +1,6 @@
-"""Monta src/hard-songs.js: músicas difíceis em domínio público, levadas para o sax alto.
+"""Monta src/music/hard-songs.ts: músicas difíceis em domínio público, levadas para o sax alto.
 
-Uso: python -I tools/build_songs.py PASTA src/hard-songs.js
+Uso: python -I tools/build_songs.py PASTA src/music/hard-songs.ts
 PASTA tem mid/ e ly/ baixados do Mutopia Project (mutopiaproject.org/ftp/…) e busca/ com os
 MIDIs de Tico-tico no fubá e Czardas do Flutetunes (flutetunes.com/tunes/…), com os nomes
 da lista SONGS aqui embaixo. A altura e o ritmo saem do MIDI que o próprio LilyPond gerou;

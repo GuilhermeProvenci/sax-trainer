@@ -26,6 +26,8 @@ import { local, mine, opened, prefs, setPref } from './storage.ts';
 import { fill, renderTones } from './transpose.ts';
 import { closeTuner, openTuner } from './tuner-mode.ts';
 import { setWriting } from './write-notes.ts';
+import { Shelf } from '../ui/shelf.tsx';
+import { keepInView, renderInto } from '../ui/render-into.ts';
 
 export function renderScore() {
   if (state.mode === 'mechanisms' || state.mode === 'tuner') return;
@@ -297,34 +299,27 @@ export function setMode(next, { carry = false } = {}) {
   settingsFor();
 }
 
-// Traz a música escolhida para dentro da lista visível, sem mexer na página.
-function showChosenSong() {
-  const list = $('song-scroll');
-  const view = list.getBoundingClientRect();
-  const box = $('song-list').querySelector('[aria-pressed="true"]')?.getBoundingClientRect();
-  if (!box) return;
-  if (box.top < view.top) list.scrollTop += box.top - view.top - 30;
-  else if (box.bottom > view.bottom - 24) list.scrollTop += box.bottom - view.bottom + 40;
-}
+const showChosenSong = () => keepInView($('song-scroll'), $('song-list').querySelector('[aria-pressed="true"]'), 30);
+
+export function openSong(id) { setPref('song', id); renderSongs(); setMode('songs'); }
 
 export function renderSongs() {
-  const groups = [['Para começar', SONGS.filter((s) => !s.hard)], ['Mais difíceis', SONGS.filter((s) => s.hard)], ['Suas partituras', [...local, ...mine.filter((s) => !s.draft)]]];
-  $('song-list').replaceChildren(...groups.filter(([, list]) => list.length).flatMap(([heading, list]) => {
-    const head = document.createElement('h2');
-    head.textContent = heading;
-    return [head, ...list.map((s) => {
-      const button = document.createElement('button');
-      const label = document.createElement('span');
-      const range = document.createElement('small');
-      label.textContent = s.title;
-      range.textContent = s.kind === 'sheet' && !s.items.length ? `${s.pages} ${s.pages === 1 ? 'página' : 'páginas'}` : `${s.range} notas`;
-      button.append(label, range);
-      button.title = s.kind === 'sheet' ? 'Partitura original' : `${s.by[0].toUpperCase()}${s.by.slice(1)}, ${s.meter}${s.from ? `. Edição: ${s.from}` : ''}`;
-      button.setAttribute('aria-pressed', String(s.id === song().id));
-      button.addEventListener('click', () => { setPref('song', s.id); renderSongs(); setMode('songs'); });
-      return button;
-    })];
-  }));
+  const row = (s) => ({
+    id: s.id,
+    title: s.title,
+    about: s.kind === 'sheet' && !s.items.length ? `${s.pages} ${s.pages === 1 ? 'página' : 'páginas'}` : `${s.range} notas`,
+    hint: s.kind === 'sheet' ? 'Partitura original' : `${s.by[0].toUpperCase()}${s.by.slice(1)}, ${s.meter}${s.from ? `. Edição: ${s.from}` : ''}`,
+  });
+  renderInto('song-list', Shelf, {
+    apart: true,
+    chosen: song().id,
+    onPick: openSong,
+    groups: [
+      { name: 'Para começar', items: SONGS.filter((s) => !s.hard).map(row) },
+      { name: 'Mais difíceis', items: SONGS.filter((s) => s.hard).map(row) },
+      { name: 'Suas partituras', items: [...local, ...mine.filter((s) => !s.draft)].map(row) },
+    ],
+  });
   drawShelf();
   const own = mine.includes(base());
   $('song-remove').hidden = !own;

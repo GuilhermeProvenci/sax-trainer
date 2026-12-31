@@ -1,5 +1,5 @@
 // A guitarra em cena: o modelo, as seis cordas, a palheta e as duas mãos. Recebe uma parte já digitada
-// (fretboard.js) e, a cada quadro, a hora da música; o resto sai dela.
+// (fretboard.ts) e, a cada quadro, a hora da música; o resto sai dela.
 import * as THREE from 'three';
 import { GuitarHands } from './guitar-hands.ts';
 import { createNeck, solvePick, pickWrist, wristOf, PICK } from './guitar-grip.ts';

@@ -21,7 +21,7 @@ Cada nota é `altura + figura`, separada por espaço: `C5q. re D5e~ | D5h`.
 
 ### Articulação e ornamentos
 
-No fim da nota, depois do `~`: `D5q:st`, `E5h~:tr,ac`. Som e lista em `src/technique.js`, desenho em `technique()` (`src/score.js`), teste em `tools/test_technique.mjs`.
+No fim da nota, depois do `~`: `D5q:st`, `E5h~:tr,ac`. Som e lista em `src/music/technique.ts`, desenho em `technique()` (`src/score/score.ts`), teste em `tools/test_technique.mjs`.
 
 `st` staccato, `tn` tenuto, `ac` acento, `mc` marcato, `sl`…`el` ligadura, `tr` trinado, `mo` mordente, `gr` grupeto, `ap` apojatura, `gl` glissando, `tm` trêmulo, `sf` sforzando, `fe` fermata, `rt` "rit.", `at` "a tempo".
 
@@ -36,7 +36,7 @@ Respostas, preenchimentos de pausa, arpejos e figuras de acompanhamento vão num
 
 ## Onde cada partitura mora
 
-1. **Do site** (domínio público): `src/songs.js` e `src/hard-songs.js` (este, gerado por `tools/build_songs.py`).
+1. **Do site** (domínio público): `src/music/songs.ts` e `src/music/hard-songs.ts` (este, gerado por `tools/build_songs.py`).
 2. **Da pasta `minhas-partituras`**, ao lado do site: nunca publicar nem copiar para cá. `lista.json` diz o que há.
 3. **Da pessoa**, no navegador (`localStorage`, `sax-trainer.scores.v1`): PDF lido, MusicXML ou escrita à mão.
 
@@ -71,7 +71,7 @@ Formato próprio, lido por `ensemble()`: acordes com `+`, vozes simultâneas com
 Exemplo: `B2h. A#2h. & F#3e B3e D#4e F#4e D#4e B3e rh.` As alturas são as que **soam** (com `shift: 0`).
 
 - Sons: `sax`, `trompete`, `trombone`, `baixo`, `guitarra`, `guitarra-metal`, `guitarra-limpa`, `piano`, `bateria`, `bateria-rock`, `bateria-metal`, `outro`.
-- `guitarra-metal` e `guitarra-limpa` usam as mesmas gravações limpas (`guitarra-pura`, MIDI 40 a 85, `tools/build_guitar.py`); o amplificador é do site (`src/guitar.js`) e age sobre a guitarra inteira. `pan` na `lista.json` (−1 a 1) separa guitarras iguais no palco.
+- `guitarra-metal` e `guitarra-limpa` usam as mesmas gravações limpas (`guitarra-pura`, MIDI 40 a 85, `tools/build_guitar.py`); o amplificador é do site (`src/audio/guitar-tones.ts`) e age sobre a guitarra inteira. `pan` na `lista.json` (−1 a 1) separa guitarras iguais no palco.
 - Alcance das gravações (MIDI): baixo 26–46, guitarra 40–73, piano 28–94, trombone 39–65, trompete 53–84.
 - Bateria: `b` bumbo, `c` caixa, `h` chimbal, `f` chimbal com o pé, `p` prato de ataque, `t` tom, `g` surdo. A lista toda está em "Bateria", mais abaixo.
 - Depois da figura, nesta ordem: `.`, `3` tercina ou `5` quintina, `~`, e `:técnica` (`D5q:b4,vb`): `bN` bend de N quartos de tom, `rN` sobe e volta, `nN` três vezes, `vb` vibrato, `gl` escorrega até o próximo, `gi`/`ga` chega de baixo/de cima, `go` cai no fim, `lr` soa até o fim do compasso, `pm`/`dn` abafada. Figuras extras: `t` fusa, `x` semifusa.
@@ -119,7 +119,7 @@ que entra depois do começo da nota e cresce, frase que sobe e respira, final ba
 - `rekey(song, semitons)`: a música toda em outro tom, com armadura legível (até 6 acidentes).
 - `inTone(song, n)`: o mesmo, com as vozes que acompanham. A partitura guardada não muda.
 
-## Escrever e corrigir (`src/writing.js`, `src/sheet-edit.js`)
+## Escrever e corrigir (`src/music/writing.ts`, `src/score/sheet-edit.ts`)
 
 A partitura editável é `{ kind: 'made', sheets: [parte], … }`; as notas ficam em `parte.data`, no
 formato do arquivo acima. `compose(s)` monta o que aparece na tela. `writeNote` escreve por cima e passa
@@ -141,12 +141,12 @@ Só servem fontes que aceitam pedido de outra página (CORS). Conferido em 25/12
 - A API do GitHub aceita 60 pedidos por hora: por isso o catálogo fica pronto em `assets/acervo.json`
   (`tools/build_catalog.mjs`) e só a partitura escolhida é baixada.
 - MuseScore, Ukutabs, Chordify, Equa.ls e Harptabs recusam acesso automático (403): não insistir.
-- `src/abc.js` lê ABC: tom com modo, ritornelos, casas 1 e 2, `>`/`<`, tercinas, acorde (nota de cima).
+- `src/music/abc.ts` lê ABC: tom com modo, ritornelos, casas 1 e 2, `>`/`<`, tercinas, acorde (nota de cima).
 - Domínio público varia por país. O site mostra a fonte de cada resultado.
 
 ## Estilos e som
 
-`src/flavors.js`: natural, jazz, pop, groovy, funky. São equalização, compressão, ataque, duração
+`src/audio/flavors.ts`: natural, jazz, pop, groovy, funky. São equalização, compressão, ataque, duração
 das notas, vibrato e portamento sobre as mesmas gravações reais (Weresax, CC0). VST não roda em página.
 
 **Cuidado com ruído agendado.** As notas da banda são agendadas até 1,6 s antes. Um `GainNode` novo
@@ -156,52 +156,52 @@ antes e entre as notas, não só a nota.
 
 ## Tela Partitura, seleção e gerar compasso
 
-- Menu **Partitura** abre a mesa (`desk` em `src/main.js`): folha, estante à esquerda, bandeja de figuras embaixo. "Guardar em Músicas" é a marca `draft`: desligada, a partitura fica só na estante.
-- `src/selection.js` trabalha com trechos (copiar, colar, repetir, mover, inverter, apagar compassos). `overwrite` em `src/writing.js` escreve uma lista de notas por cima, sem mudar o tamanho do compasso. Há desfazer e refazer (`src/sheet-parts.js`).
-- `src/ideas.js` gera compassos por regras, no próprio navegador: aprende ritmos, alcance e tom da música aberta e dá três ideias. Não usa inteligência artificial nem internet.
-- MusicXML com nota de dois pontos de aumento vira duas figuras ligadas (`undouble` em `src/musicxml.js`).
+- Menu **Partitura** abre a mesa (`src/app/desk.ts`): folha, estante à esquerda, bandeja de figuras embaixo. "Guardar em Músicas" é a marca `draft`: desligada, a partitura fica só na estante.
+- `src/music/selection.ts` trabalha com trechos (copiar, colar, repetir, mover, inverter, apagar compassos). `overwrite` em `src/music/writing.ts` escreve uma lista de notas por cima, sem mudar o tamanho do compasso. Há desfazer e refazer (`src/score/sheet-parts.ts`).
+- `src/music/ideas.ts` gera compassos por regras, no próprio navegador: aprende ritmos, alcance e tom da música aberta e dá três ideias. Não usa inteligência artificial nem internet.
+- MusicXML com nota de dois pontos de aumento vira duas figuras ligadas (`undouble` em `src/music/musicxml.ts`).
 
 ## Bateria
 
-- Tela em `src/drum-desk.js`; pauta em `src/drum-staff.js` (mesmos traços da pauta do sax); compassos <-> texto em `src/drum-score.js`.
-- Peças: `b` bumbo, `c` caixa, `h` chimbal, `a` chimbal aberto, `f` chimbal com o pé, `p` e `l` ataques, `y` china, `s` splash, `d` condução (`r` sozinho é pausa), `k` cúpula, `x` condução cheia, tons do agudo ao grave `j t m e`, surdos `g v`. Peça que o kit não tem gravada toca com a parecida (`STAND_IN` em `src/band.js`). `>` acentua, `<` é toque fantasma; forças diferentes no mesmo compasso vão em vozes com `&`.
+- Tela em `src/drums/drum-desk.ts`; pauta em `src/drums/drum-staff.ts` (mesmos traços da pauta do sax); compassos <-> texto em `src/drums/drum-score.ts`.
+- Peças: `b` bumbo, `c` caixa, `h` chimbal, `a` chimbal aberto, `f` chimbal com o pé, `p` e `l` ataques, `y` china, `s` splash, `d` condução (`r` sozinho é pausa), `k` cúpula, `x` condução cheia, tons do agudo ao grave `j t m e`, surdos `g v`. Peça que o kit não tem gravada toca com a parecida (`STAND_IN` em `src/audio/band.ts`). `>` acentua, `<` é toque fantasma; forças diferentes no mesmo compasso vão em vozes com `&`.
 - As baterias da pessoa ficam em `localStorage` `sax-trainer.drums.v1`; `song` liga a uma música e ela entra no "Ouvir junto".
-- O kit em 3D é montado em JavaScript, sem arquivo de modelo: medidas e posições em `src/drum-layout.js` (`layoutOf(stage)`, com `kicks`, `toms`, `floors`, `crashes`, `splashes`, `chinas`, `size`, `finish`), peças em `src/drum-parts.js`, materiais em `src/drum-look.js`, gestos em `src/drum-rig.js`. No "Automático", `stageFor` acrescenta as peças que a partitura pede; quatro ou mais bumbos rápidos seguidos pedem dois bumbos. `tools/test_drum_layout.mjs` confere 1080 montagens: nada pode se atravessar.
-- Mãos: `src/drum-path.js` acha o caminho entre duas peças sem esbarrar em nada; `tools/test_drum_hands.mjs` confere todas as trocas. Nos pratos encosta o ombro da baqueta, na borda; na condução e no chimbal fechado, a ponta. Com a direita no chimbal, a esquerda toca a caixa por baixo dela e levanta menos.
-- Pés: `splitFeet` (`src/drum-motion.js`) alterna direita e esquerda nos bumbos rápidos; `withFootHat` põe o chimbal com o pé que a pessoa liga nos Ajustes.
-- Trocar de tela com a música tocando não para nada: `carried`/`takeOver` em `src/main.js`, `handOver` em `src/drum-desk.js`. O "Ouvir junto" é o mesmo quadro nas duas telas (`src/band-panel.js`); o volume de cada voz é comum às duas, a escolha de quem toca é separada (`prefs.band` e `prefs.drumBand`).
+- O kit em 3D é montado em JavaScript, sem arquivo de modelo: medidas e posições em `src/drums/drum-layout.ts` (`layoutOf(stage)`, com `kicks`, `toms`, `floors`, `crashes`, `splashes`, `chinas`, `size`, `finish`), peças em `src/drums/drum-parts.ts`, materiais em `src/drums/drum-look.ts`, gestos em `src/drums/drum-rig.ts`. No "Automático", `stageFor` acrescenta as peças que a partitura pede; quatro ou mais bumbos rápidos seguidos pedem dois bumbos. `tools/test_drum_layout.mjs` confere 1080 montagens: nada pode se atravessar.
+- Mãos: `src/drums/drum-path.ts` acha o caminho entre duas peças sem esbarrar em nada; `tools/test_drum_hands.mjs` confere todas as trocas. Nos pratos encosta o ombro da baqueta, na borda; na condução e no chimbal fechado, a ponta. Com a direita no chimbal, a esquerda toca a caixa por baixo dela e levanta menos.
+- Pés: `splitFeet` (`src/drums/drum-motion.ts`) alterna direita e esquerda nos bumbos rápidos; `withFootHat` põe o chimbal com o pé que a pessoa liga nos Ajustes.
+- Trocar de tela com a música tocando não para nada: `carried`/`takeOver` em `src/app/modes.ts`, `handOver` em `src/drums/drum-desk.ts`. O "Ouvir junto" é o mesmo quadro nas duas telas (`src/audio/band-panel.ts`); o volume de cada voz é comum às duas, a escolha de quem toca é separada (`prefs.band` e `prefs.drumBand`).
 - Os sons `m*` e `s*` saem de `t*` e `p*` afinados (`DERIVED` em `tools/build_rhythm.py`); `a*` é o chimbal aberto do acervo.
-- Timbre: `src/drum-kit.js` (sons de cada peça, presets, equilíbrio), `src/drum-plugin.js` (painel) e `src/drum-sound.js` (o caminho do som). No "Automático", o rock usa "Rock pesado" e o resto, "Natural".
-- `bateria` é o Virtuosity Drums, um kit de **jazz**: afinar ou distorcer não o transforma em rock. O rock é `bateria-rock`, o Big Rusty Drums (`tools/build_drum_kits.py`), com camadas `p` (fantasma), `n` (normal) e `f` (acento) que `hitFor` (`src/band.js`) escolhe pela força escrita.
+- Timbre: `src/drums/drum-kit.ts` (sons de cada peça, presets, equilíbrio), `src/drums/drum-plugin.ts` (painel) e `src/drums/drum-sound.ts` (o caminho do som). No "Automático", o rock usa "Rock pesado" e o resto, "Natural".
+- `bateria` é o Virtuosity Drums, um kit de **jazz**: afinar ou distorcer não o transforma em rock. O rock é `bateria-rock`, o Big Rusty Drums (`tools/build_drum_kits.py`), com camadas `p` (fantasma), `n` (normal) e `f` (acento) que `hitFor` (`src/audio/band.ts`) escolhe pela força escrita.
 - `bateria-duplo` é o MuldjordKit e `bateria-estudio` é o DRSKit, os dois do DrumGizmo e **CC BY 4.0: crédito obrigatório nos Ajustes e no README**; no primeiro, o bumbo esquerdo é outra gravação (`2`). `bateria-vassoura` é o Swirly Drums, da Karoryfer (CC0). `bateria-eletronica` são os sons sintéticos. Todos saem de `tools/build_drum_kits.py`.
 - `bateria-metal` é o Naked Drums, da Wilkinson Audio (`tools/build_drum_kits.py <pasta> metal`): **CC BY 4.0, o crédito nos Ajustes e no README é obrigatório**. O preset "Metal, no estilo do The Rev" é aproximação (bumbo de 22", tons de 10", 12" e 16", pratos Sabian), não os sons dele. A china é um som do Crash.
 - **Efeito não pode aumentar o volume.** Os efeitos passam uma vez só pelo kit inteiro, nunca por batida, e com o volume compensado. Uma saturação por batida, com 37 vezes de ganho, deixou o rock 20 dB mais alto que o natural (-9,7 contra -29,6 LUFS). Preset novo: medir em LUFS e ficar a uns 3 dB do "Natural".
-- Baquetas: `src/sticks.js` (a mão precisa saber o toque antes; `tools/test_sticks.mjs` confere que a ponta encosta).
+- Baquetas: `src/drums/sticks.ts` (a mão precisa saber o toque antes; `tools/test_sticks.mjs` confere que a ponta encosta).
 
 ## Guitarra
 
 O modo Guitarra abre qualquer parte `band: true` com som `guitarra…` e também as melodias, em pauta (uma oitava acima do som) e tablatura.
 
-- **Tablatura na parte**: `tuning` (seis números MIDI, da corda mais grave à mais aguda) e `tab` dão corda e casa de cada nota. Sem eles, `src/fretboard.js` escolhe a digitação. Nas partes vindas de Guitar Pro, `minhas-partituras/cordas.py` copia corda, casa, bend, slide e abafado do original; rode depois do `compor.py`.
-- **Mão**: `src/guitar-grip.js` resolve punho, dedos e polegar juntos. A mão vem sempre por trás do braço, e dedo não entra em dedo: a folga é medida entre as peles, com a grossura tirada da malha (`clearances`, em `src/hand-solve.js`). Entre uma posição e outra quem cuida disso é `separate`, em `src/guitar-rig.js`.
-- **Modelos**: `src/guitar-models.js` lista e escolhe o que combina com a parte (título ou id com "violão" usa o violão). `tools/build_guitars.py` monta corpo, madeira e ferragens. O braço é o mesmo em todos (`assets/guitarras/braco.json`): mudar o braço obriga a conferir as mãos de novo.
-- **Timbre**: o da partitura, ou um amplificador escolhido em Ajustes da guitarra (`TONES`, em `src/guitar.js`).
+- **Tablatura na parte**: `tuning` (seis números MIDI, da corda mais grave à mais aguda) e `tab` dão corda e casa de cada nota. Sem eles, `src/guitar/fretboard.ts` escolhe a digitação. Nas partes vindas de Guitar Pro, `minhas-partituras/cordas.py` copia corda, casa, bend, slide e abafado do original; rode depois do `compor.py`.
+- **Mão**: `src/guitar/guitar-grip.ts` resolve punho, dedos e polegar juntos. A mão vem sempre por trás do braço, e dedo não entra em dedo: a folga é medida entre as peles, com a grossura tirada da malha (`clearances`, em `src/hands/hand-solve.ts`). Entre uma posição e outra quem cuida disso é `separate`, em `src/guitar/guitar-rig.ts`.
+- **Modelos**: `src/guitar/guitar-models.ts` lista e escolhe o que combina com a parte (título ou id com "violão" usa o violão). `tools/build_guitars.py` monta corpo, madeira e ferragens. O braço é o mesmo em todos (`assets/guitarras/braco.json`): mudar o braço obriga a conferir as mãos de novo.
+- **Timbre**: o da partitura, ou um amplificador escolhido em Ajustes da guitarra (`TONES`, em `src/audio/guitar-tones.ts`).
 - **Teste**: `node tools/test_guitar.mjs`.
 
 ## Marcador durante as pausas
 
-`melodyMarkup` (`src/score.js`) devolve `track`: para cada item, as paradas `{ t, x, row }`. Numa pausa há uma parada por tempo e uma em cada entrada das outras vozes da tela. O site (`pass`, `restStops`) e o vídeo usam o mesmo `track`.
+`melodyMarkup` (`src/score/score.ts`) devolve `track`: para cada item, as paradas `{ t, x, row }`. Numa pausa há uma parada por tempo e uma em cada entrada das outras vozes da tela. O site (`pass`, `restStops`) e o vídeo usam o mesmo `track`.
 
 ## Gerar vídeo
 
-- `src/video-room.js`: a tela (escolhas, prévia, gravação). `src/video.js`: desenha a partitura em imagem, monta cada quadro e grava. `src/film.js`: luz, lente e planos de câmera do vídeo promocional (`CAMERAS`, em unidades do modelo).
-- Grava enquanto toca, a 30 quadros por segundo, com `MediaRecorder` (MP4 quando o navegador sabe, senão WebM). O som sai de `recordable()` em `src/audio.js`, depois do limitador.
+- `src/video/video-room.ts`: a tela (escolhas, prévia, gravação). `src/video/video.ts`: desenha a partitura em imagem, monta cada quadro e grava. `src/video/film.ts`: luz, lente e planos de câmera do vídeo promocional (`CAMERAS`, em unidades do modelo).
+- Grava enquanto toca, a 30 quadros por segundo, com `MediaRecorder` (MP4 quando o navegador sabe, senão WebM). O som sai de `recordable()` em `src/audio/audio.ts`, depois do limitador.
 - O relógio da gravação é `clock.raw()`; `elapsed()` desconta o atraso da caixa e só serve para a tela.
-- A partitura vira uma imagem por linha. Na tira de baixo as linhas são emendadas (`edges` diz onde cortar a clave). Os estilos precisam ir dentro do SVG (`STYLE`): classe nova em `score.js` tem de entrar lá também.
-- Quem toca (`CASTS`): sax, bateria ou os dois. A bateria vem de `drums.film()` (`src/drums.js`), que empresta o kit montado para a cena do sax: mesma luz, mesma lente, e quem soa é o kit escolhido em Ajustes. `src/film-kit.js` diz onde ela fica no palco e as câmeras dela e dos dois, em metros; `see` diz quem aparece em cada plano.
-- A luz da bateria no vídeo é só dela (`film.js`): panos maiores e mais fracos que os do sax, luz direta e halo menores (`GLOW`). Com a luz do ouro, as peles brancas e as ferragens estouravam.
-- A pauta da bateria no vídeo é a de `src/drum-staff.js` (`drumRows` em `video.js`). `drumDesk.filmed(id)` devolve compassos, notas e tempos; uma batida sem música se repete até dar 16 compassos.
-- Aberto pela Bateria com uma música, o vídeo passa para a tela Músicas (é ela que mexe o sax) e volta ao fechar (`reel` em `main.js`).
+- A partitura vira uma imagem por linha. Na tira de baixo as linhas são emendadas (`edges` diz onde cortar a clave). Os estilos precisam ir dentro do SVG (`STYLE`): classe nova em `score.ts` tem de entrar lá também.
+- Quem toca (`CASTS`): sax, bateria ou os dois. A bateria vem de `drums.film()` (`src/drums/drums.ts`), que empresta o kit montado para a cena do sax: mesma luz, mesma lente, e quem soa é o kit escolhido em Ajustes. `src/video/film-kit.ts` diz onde ela fica no palco e as câmeras dela e dos dois, em metros; `see` diz quem aparece em cada plano.
+- A luz da bateria no vídeo é só dela (`film.ts`): panos maiores e mais fracos que os do sax, luz direta e halo menores (`GLOW`). Com a luz do ouro, as peles brancas e as ferragens estouravam.
+- A pauta da bateria no vídeo é a de `src/drums/drum-staff.ts` (`drumRows` em `video.ts`). `drumDesk.filmed(id)` devolve compassos, notas e tempos; uma batida sem música se repete até dar 16 compassos.
+- Aberto pela Bateria com uma música, o vídeo passa para a tela Músicas (é ela que mexe o sax) e volta ao fechar (`src/app/make-video.ts`).
 - `tools/test_film_kit.mjs` confere as câmeras em todas as montagens e a pauta em tira e em página.
 - Letra na tela: ainda não existe; entra em `drawFrame`.
 
@@ -209,9 +209,9 @@ O modo Guitarra abre qualquer parte `band: true` com som `guitarra…` e também
 
 `node tools/test_<nome>.mjs`: `arrangement`, `tone`, `dynamics`, `writing`, `parts`, `edit`, `timing`,
 `practice`, `ear`, `sheet`, `sticks`, `drum_kit`. Não dependem uns dos outros: rode ao mesmo tempo.
-Para ver a página sem o 3D (que pesa muito no PC), troque `stage.js` por um falso e use `--mute-audio`.
+Para ver a página sem o 3D (que pesa muito no PC), troque `stage.ts` por um falso e use `--mute-audio`.
 
 ## Publicar o site
 
-O GitHub Pages serve a branch `main` deste repositório, que é público: todo `git push` publica.
+O repositório é público e todo `git push` em `main` publica. Como funciona e o que trocar no GitHub antes do primeiro: `docs/ESTRUTURA.md`.
 Nada de `minhas-partituras` pode entrar aqui.

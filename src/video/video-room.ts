@@ -2,6 +2,8 @@
 import { CASTS, FORMATS, LAYOUTS, FPS, prepare, drawFrame, fadeOut, record, recordingType } from './video.ts';
 import { kitCameras, duoCameras, KIT_CAMERAS, DUO_CAMERAS } from './film-kit.ts';
 import { $, byId } from '../core/dom.ts';
+import { Choices, cardFace } from '../ui/choices.tsx';
+import { renderInto } from '../ui/render-into.ts';
 
 const clockText = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const TAIL = 1.9;             // segundos de eco depois da última nota
@@ -44,32 +46,12 @@ export class VideoRoom {
 
   // site: { stage, music(from, to) -> dados da partitura, bars(), play({ from, to, onClock }) -> Promise,
   //         stop(), sound() -> MediaStream, prefs, save(prefs), title(), casts() -> quem pode aparecer,
-  //         kit() -> Promise da bateria emprestada (drums.js, film), closed() }
+  //         kit() -> Promise da bateria emprestada (drums.ts, film), closed() }
   constructor(site) {
     this.site = site;
     this.state = 'closed';      // closed, idle, preview, record, done
     this.canvas = $('video-canvas');
     this.ink = this.canvas.getContext('2d', { alpha: false });
-    const fill = this.fill = (id, options) => {
-      $(id).replaceChildren(...Object.entries(options).map(([value, o]) => {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.dataset.value = value;
-        const [name, about] = Array.isArray(o) ? o : [o.name, o.about];
-        button.append(Object.assign(document.createElement('b'), { textContent: name }));
-        if (about) button.append(Object.assign(document.createElement('small'), { textContent: about }));
-        if (id === 'video-layouts' || id === 'video-formats') button.prepend(Object.assign(document.createElement('i'), { className: `is-${value}` }));
-        return button;
-      }));
-    };
-    const pick = (id, options, key) => {
-      if (options) fill(id, options);
-      $(id).addEventListener('click', (event) => { const button = event.target.closest('button'); if (button) this.choose({ [key ?? VIEWS[this.cast][0]]: button.dataset.value }); });
-    };
-    pick('video-casts', Object.fromEntries(Object.entries(CASTS).map(([id, { name }]) => [id, { name }])), 'cast');
-    pick('video-layouts', LAYOUTS, 'layout');
-    pick('video-formats', FORMATS, 'format');
-    pick('video-cameras');
     $('video-staff').addEventListener('change', ({ target }) => this.choose({ staff: (target as HTMLInputElement).value }));
     $('video-every').addEventListener('change', ({ target }) => this.choose({ every: Number((target as HTMLInputElement).value) }));
     $('video-height').addEventListener('change', ({ target }) => this.choose({ height: Number((target as HTMLInputElement).value) }));
@@ -187,16 +169,19 @@ export class VideoRoom {
     if (this.url) { this.discard(); this.say(); }
     const mine = this.job = (this.job ?? 0) + 1;
     const c = this.choice, { cast } = this, [key, cameras] = VIEWS[cast];
-    if (this.shown !== cast) {
-      this.shown = cast;
-      this.fill('video-cameras', cameras);
-      for (const [layout, name] of [['both', CASTS[cast].both], ['sax', CASTS[cast].alone]]) $('video-layouts').querySelector(`[data-value="${layout}"] b`).textContent = name;
-    }
     const casts = this.site.casts();
     $('video-cast-row').hidden = casts.length < 2;
-    for (const b of $('video-casts').children) b.hidden = !casts.includes(b.dataset.value);
-    for (const [id, chosen] of [['video-casts', cast], ['video-layouts', c.layout], ['video-formats', c.format], ['video-cameras', c[key]]]) for (const b of $(id).children) b.setAttribute('aria-pressed', String(b.dataset.value === chosen));
-    for (const b of $('video-layouts').children) b.disabled = !this.film && b.dataset.value !== 'score';
+    const cards = (id, options: Record<string, any>, chosen, pref, more = (_value: string) => ({}), icons = false) => renderInto(id, Choices, {
+      mark: 'value',
+      chosen,
+      onPick: (value) => this.choose({ [pref]: value }),
+      options: Object.entries(options).map(([value, o]) => { const [name, about] = Array.isArray(o) ? o : [o.name, o.about]; return { id: value, label: cardFace(name, about, icons ? `is-${value}` : undefined), ...more(value) }; }),
+    });
+    const { both, alone } = CASTS[cast];
+    cards('video-casts', CASTS, cast, 'cast', (value) => ({ hidden: !casts.includes(value) }));
+    cards('video-layouts', { ...LAYOUTS, both: { ...LAYOUTS.both, name: both }, sax: { ...LAYOUTS.sax, name: alone } }, c.layout, 'layout', (value) => ({ disabled: !this.film && value !== 'score' }), true);
+    cards('video-formats', FORMATS, c.format, 'format', undefined, true);
+    cards('video-cameras', cameras, c[key], key);
     $('video-every').value = c.every;
     $('video-height').value = c.height;
     $('video-names').checked = c.names;

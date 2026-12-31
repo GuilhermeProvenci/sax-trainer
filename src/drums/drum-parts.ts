@@ -1,5 +1,5 @@
 // As peças da bateria, modeladas em medidas reais: tambores, pratos, estantes e pedais.
-// Cada função devolve uma lista de [sólido, material]; as cores ficam em drum-look.js.
+// Cada função devolve uma lista de [sólido, material]; as cores ficam em drum-look.ts.
 import { rx, ry, rz, mul, spin, add, sub, unit, cross, toward, lathe, rod, tube, curve, box, moved, shift, ring } from './drum-geometry.ts';
 import { barZ } from './drum-layout.ts';
 const { sin, cos, asin, sqrt, PI, max, min } = Math;

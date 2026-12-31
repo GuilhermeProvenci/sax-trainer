@@ -1,5 +1,5 @@
 // O que cada mecanismo do sax é e como funciona, para o modo Mecanismos.
-// Sem three.js e sem DOM. Quem se move com quem está em sax-linkage.js; aqui só
+// Sem three.js e sem DOM. Quem se move com quem está em sax-linkage.ts; aqui só
 // se diz que conjuntos do modelo formam cada mecanismo e o que mostrar deles.
 //
 // parts:  conjuntos (ou peças paradas) do mecanismo; also: vizinhos que ele arrasta

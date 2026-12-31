@@ -12,6 +12,8 @@ import { stage } from './parts.ts';
 import { pause } from './screen.ts';
 import { state } from './state.ts';
 import { load, prefs, save, setPref } from './storage.ts';
+import { Ranges } from '../ui/range.tsx';
+import { renderInto } from '../ui/render-into.ts';
 
 const signedStep = (n) => (n ? `${n > 0 ? 'mais claro' : 'mais escuro'} ${Math.abs(n)}` : 'neutro');
 const KNOBS = {
@@ -75,17 +77,13 @@ export function setupSoundSettings() {
       ['halfWidth', 'Do pescoço a cada ombro', 0.1, 0.3],
       ['bodyShift', 'Corpo para a esquerda ou direita', -0.2, 0.2],
     ];
-    for (const [key, label, min, max] of FIELDS) {
-      const row = document.createElement('label');
-      row.className = 'range';
-      row.innerHTML = `<span>${label}: <output></output></span><input type="range" min="${min}" max="${max}" step="0.005">`;
-      const input = row.querySelector('input');
-      const show = () => { row.querySelector('output').textContent = `${Math.round(body[key] * 100)} cm`; };
-      input.value = body[key];
-      show();
-      input.addEventListener('input', () => { body[key] = Number(input.value); show(); save(STORE, body); });
-      $('arm-sliders').append(row);
-    }
+    const sliders = () => renderInto('arm-sliders', Ranges, {
+      list: FIELDS.map(([key, label, min, max]: [string, string, number, number]) => ({
+        label: `${label}:`, min, max, step: 0.005, value: body[key], words: `${Math.round(body[key] * 100)} cm`,
+        onSlide(value) { body[key] = value; sliders(); save(STORE, body); },
+      })),
+    });
+    sliders();
     $('arm-copy').addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText(JSON.stringify(body));

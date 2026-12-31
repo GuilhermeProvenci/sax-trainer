@@ -13,6 +13,8 @@ import { app, score } from './parts.ts';
 import { pickKey } from './passage.ts';
 import { name, say, song } from './screen.ts';
 import { state } from './state.ts';
+import { Keys } from '../ui/keys.tsx';
+import { renderInto } from '../ui/render-into.ts';
 
 export const pen = { value: 'q', dot: false };
 const PEN = { w: 4, h: 2, q: 1, e: 0.5, s: 0.25, t: 0.125 };
@@ -28,13 +30,7 @@ export function setWriting(on) {
   app.classList.toggle('writing-now', state.writing);
   $('write-on').setAttribute('aria-pressed', String(state.writing));
   if (!state.writing) return;
-  $('pen-notes').replaceChildren(...'CDEFGAB'.split('').map((letter) => {
-    const button = document.createElement('button');
-    button.dataset.letter = letter;
-    button.textContent = name(`${letter}4`);
-    button.title = `Tecla ${letter}`;
-    return button;
-  }));
+  renderInto('pen-notes', Keys, { onPick: write, keys: 'CDEFGAB'.split('').map((letter) => ({ id: letter, label: name(`${letter}4`), hint: `Tecla ${letter}` })) });
   setPen();
 }
 
@@ -157,7 +153,6 @@ export function setupWriteNotes() {
 
   $('write-on').addEventListener('click', () => setWriting(!state.writing));
   $('pen').addEventListener('click', (event) => { const next = (event.target as HTMLElement).closest('button')?.dataset.pen; if (next) setPen(next); });
-  $('pen-notes').addEventListener('click', ({ target }) => { if ((target as HTMLElement).dataset.letter) write((target as HTMLElement).dataset.letter); });
   $('pen-rest').addEventListener('click', () => write(null));
   for (const [id, way] of [['pen-up', 7], ['pen-down', -7]]) byId(id).addEventListener('click', () => change('step', way));
   $('bar-add').addEventListener('click', bars(addBar));

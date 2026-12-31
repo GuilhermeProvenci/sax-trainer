@@ -1,5 +1,5 @@
 // Guitarra 3D: a cena, a câmera e o relógio do que as mãos fazem. A guitarra, as cordas e as mãos moram em
-// guitar-rig.js; o som é o da banda (band.js). Aqui só se diz em que hora da música se está.
+// guitar-rig.ts; o som é o da banda (band.ts). Aqui só se diz em que hora da música se está.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';

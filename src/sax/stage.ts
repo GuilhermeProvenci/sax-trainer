@@ -308,7 +308,7 @@ export function createStage({ viewport, onLoading, onError, onHands, onPart = ()
       if (back) frame(VIEWS.apart);
       wake();
     },
-    // um mecanismo de mechanisms.js; null volta ao sax aberto
+    // um mecanismo de mechanisms.ts; null volta ao sax aberto
     focus(mechanism, takenApart = false) {
       if (!opened || !exploder) return;
       glow([]);

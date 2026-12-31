@@ -4,7 +4,7 @@ O modelo original e' estatico: cada malha junta varias pecas soltas. Aqui elas
 sao separadas em ilhas (pecas fisicas), agrupadas por conjunto movel e postas
 sob um no cuja origem fica NO EIXO da dobradica. Cada no "asm:<id>" leva em
 extras: axis (eixo unitario), rest e act (radianos). Angulo 0 = pose modelada,
-que tem todos os copos fechados. Quem decide o que mexe e' src/sax-linkage.js.
+que tem todos os copos fechados. Quem decide o que mexe e' src/sax/sax-linkage.ts.
 
 uso: python tools/build_mechanism.py      (precisa de numpy e node; uns 20 segundos, CPU)
 """

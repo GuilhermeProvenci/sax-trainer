@@ -1,4 +1,4 @@
-// As mesmas mãos do sax (assets/braco-*.glb), medidas para a guitarra e postas na pose que guitar-grip.js
+// As mesmas mãos do sax (assets/braco-*.glb), medidas para a guitarra e postas na pose que guitar-grip.ts
 // calcula: ombro parado, cotovelo pendurado, punho e dedos exatamente onde o cálculo mandou.
 import * as THREE from 'three';
 import { HandPlacement } from '../hands/hand-placement.ts';
@@ -81,7 +81,7 @@ export class GuitarHands extends HandPlacement {
     return [...wide.map(edge), ball];
   }
 
-  // Põe a mão inteira na pose. state: vetor de hand-solve.js; wrist: { pos, q } e body: { shoulder, pole },
+  // Põe a mão inteira na pose. state: vetor de hand-solve.ts; wrist: { pos, q } e body: { shoulder, pole },
   // no espaço da guitarra; space: a matriz dela no mundo de handsRoot.
   pose(side, state, wrist, body, space) {
     const hand = this.hands.get(side), solid = this.solid.get(side);

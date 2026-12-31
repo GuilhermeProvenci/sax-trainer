@@ -11,7 +11,7 @@ Lê a malha dos arquivos *_original.glb em E:/Sax/Braco (o rig deles é descarta
   4. junta ossos auxiliares: `*_h` gira metade da junta (a dobra não afina) e
      `forearm_a` / `forearm_b` distribuem a torção do antebraço;
   5. calcula os pesos por plano de junta e os difunde na superfície.
-O site move os auxiliares em src/hand-placement.js (_followHelpers).
+O site move os auxiliares em src/hands/hand-placement.ts (_followHelpers).
 """
 import json
 import struct

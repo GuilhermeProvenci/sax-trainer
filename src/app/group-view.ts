@@ -8,6 +8,9 @@ import { redraw } from './modes.ts';
 import { base, isSheet, playable } from './screen.ts';
 import { state } from './state.ts';
 import { opened, prefs, setPref } from './storage.ts';
+import { Choices } from '../ui/choices.tsx';
+import { Checks } from '../ui/checks.tsx';
+import { renderInto } from '../ui/render-into.ts';
 
 // As outras partes que têm pauta: [{ id, name, group, shift, read }], read como o músico dela lê.
 const drawn = new Map();
@@ -45,22 +48,15 @@ const SIZES = ['Só a minha', 'Dueto', 'Trio', 'Quarteto', 'Quinteto', 'Sexteto'
 function drawGroup() {
   const all = matesOf(base());
   const now = groupIds();
-  $('group-sizes').replaceChildren(...SIZES.slice(0, Math.min(all.length, MOST) + 1).map((label, n) => {
-    const button = document.createElement('button');
-    button.textContent = label;
-    button.setAttribute('aria-pressed', String(now.length === n));
-    button.addEventListener('click', () => setGroup(all.slice(0, n).map((p) => p.id)));
-    return button;
-  }));
-  $('group-list').replaceChildren(...all.map((p) => {
-    const label = document.createElement('label');
-    const input = document.createElement('input');
-    label.className = 'check';
-    Object.assign(input, { type: 'checkbox', checked: now.includes(p), disabled: now.length >= MOST && !now.includes(p) });
-    input.addEventListener('change', () => setGroup(input.checked ? [...now.map((x) => x.id), p.id] : now.filter((x) => x !== p).map((x) => x.id)));
-    label.append(input, p.name);
-    return label;
-  }));
+  renderInto('group-sizes', Choices, {
+    chosen: now.length,
+    onPick: (n) => setGroup(all.slice(0, n).map((p) => p.id)),
+    options: SIZES.slice(0, Math.min(all.length, MOST) + 1).map((label, id) => ({ id, label })),
+  });
+  renderInto('group-list', Checks, {
+    onChange: (id, on) => setGroup(on ? [...now.map((x) => x.id), id] : now.map((x) => x.id).filter((x) => x !== id)),
+    list: all.map((p) => ({ id: p.id, label: p.name, on: now.includes(p), disabled: now.length >= MOST && !now.includes(p) })),
+  });
   $('group-alto').checked = prefs.groupAlto;
   $('group-hear').checked = prefs.groupHear;
 }

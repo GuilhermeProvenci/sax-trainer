@@ -1,5 +1,5 @@
 // Tela da Guitarra: as partes de guitarra das músicas, as melodias que não têm guitarra e os acordes.
-// Aqui se escolhe, se lê e se manda tocar; a cena 3D fica em guitar3d.js e o som em band.js.
+// Aqui se escolhe, se lê e se manda tocar; a cena 3D fica em guitar3d.ts e o som em band.ts.
 import { arrangeFrets, chordShapes, fingerings, CHORDS, STANDARD } from './fretboard.ts';
 import { layout, systemMarkup, chordMarkup, chordTag, soundingKey, spell } from './guitar-staff.ts';
 import { lastBefore } from './guitar-motion.ts';
@@ -8,12 +8,15 @@ import { loadBand, startBand, stopBand, setActive, setMix, isPlaying, pluck, hus
 import { studio, unlockAudio } from '../audio/audio.ts';
 import { noteName } from '../core/notes.ts';
 import { $ } from '../core/dom.ts';
+import { Choices } from '../ui/choices.tsx';
+import { Shelf } from '../ui/shelf.tsx';
+import { renderInto } from '../ui/render-into.ts';
 
 const CHORD = 'acordes', OWN = 'guitarra:propria';
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const isGuitar = (v) => /^guitarra/.test(v.sound ?? '');
 
-// scene: guitar3d.js; songs(): as músicas, no tom escolhido; tuneOf(id): quantos semitons ela foi mudada
+// scene: guitar3d.ts; songs(): as músicas, no tom escolhido; tuneOf(id): quantos semitons ela foi mudada
 // companionsOf(id): baterias escritas pela pessoa; pickedOf(song, voices), mixOf(id): quem acompanha e o volume
 // sounds(): { id: 'musica' ou o timbre escolhido }; own(): se a guitarra soa; style(): Dó Ré Mi ou C D E
 export function createGuitarDesk({ scene, songs, tuneOf, companionsOf, pickedOf, mixOf, tone, own, style, onStart, onOpen }) {
@@ -75,22 +78,16 @@ export function createGuitarDesk({ scene, songs, tuneOf, companionsOf, pickedOf,
 
   // ---------------------------------------------------------------- estante e folha
   function shelf() {
-    const button = (id, title, about) => {
-      const el = document.createElement('button'), small = document.createElement('small');
-      small.textContent = about;
-      el.append(title, small);
-      el.setAttribute('aria-pressed', String(id === chosen));
-      el.addEventListener('click', () => { choose(id); el.blur(); });
-      return el;
-    };
-    const group = (label, rows) => (rows.length ? [Object.assign(document.createElement('h2'), { textContent: label }), ...rows.map((r) => button(...r))] : []);
-    const all = songs(), top = $('guitar-list').scrollTop;
-    $('guitar-list').replaceChildren(
-      ...group('Estudo', [[CHORD, 'Acordes', 'Ver a mão e ouvir cada um']]),
-      ...group('Das músicas', all.flatMap((s) => guitars(s).map((v) => [`song:${s.id}:${v.id}`, s.title, v.name]))),
-      ...group('Melodias na guitarra', all.filter((s) => s.items?.length && !guitars(s).length).map((s) => [`tune:${s.id}`, s.title, `${s.meter ?? '4/4'}, ${Math.round(s.bpm ?? 100)} bpm`])),
-    );
-    $('guitar-list').scrollTop = top;
+    const all = songs();
+    renderInto('guitar-list', Shelf, {
+      chosen,
+      onPick(id, button) { choose(id); button.blur(); },
+      groups: [
+        { name: 'Estudo', items: [{ id: CHORD, title: 'Acordes', about: 'Ver a mão e ouvir cada um' }] },
+        { name: 'Das músicas', items: all.flatMap((s) => guitars(s).map((v) => ({ id: `song:${s.id}:${v.id}`, title: s.title, about: v.name }))) },
+        { name: 'Melodias na guitarra', items: all.filter((s) => s.items?.length && !guitars(s).length).map((s) => ({ id: `tune:${s.id}`, title: s.title, about: `${s.meter ?? '4/4'}, ${Math.round(s.bpm ?? 100)} bpm` })) },
+      ],
+    });
   }
   function view() {
     const app = $('app');
@@ -211,14 +208,9 @@ export function createGuitarDesk({ scene, songs, tuneOf, companionsOf, pickedOf,
     }));
   }
   function pearls() {
-    const row = (id, list, now, set) => $(id).replaceChildren(...list.map(([value, label, title]) => {
-      const button = Object.assign(document.createElement('button'), { textContent: label, title });
-      button.setAttribute('aria-pressed', String(String(value) === String(now)));
-      button.addEventListener('click', () => { set(value); chord.shape = 0; pearls(); drawChords(); show(); button.blur(); });
-      return button;
-    }));
-    row('guitar-roots', Array.from({ length: 12 }, (_, r) => [r, noteName(spell(60 + r, 0), style()), '']), chord.root, (r) => { chord.root = r; });
-    row('guitar-kinds', ['', 'm', '7', 'm7', 'maj7', 'sus4', 'sus2', 'dim', '5'].map((k) => [k, CHORDS[k]]).map(([k, c]) => [k, c.name.replace(/^com /, ''), chordTag(chord.root, k, style())]), chord.kind, (k) => { chord.kind = k; });
+    const pick = (part) => (value, button) => { chord[part] = value; chord.shape = 0; pearls(); drawChords(); show(); button.blur(); };
+    renderInto('guitar-roots', Choices, { chosen: chord.root, onPick: pick('root'), options: Array.from({ length: 12 }, (_, id) => ({ id, label: noteName(spell(60 + id, 0), style()) })) });
+    renderInto('guitar-kinds', Choices, { chosen: chord.kind, onPick: pick('kind'), options: ['', 'm', '7', 'm7', 'maj7', 'sus4', 'sus2', 'dim', '5'].map((id) => ({ id, label: CHORDS[id].name.replace(/^com /, ''), hint: chordTag(chord.root, id, style()) })) });
   }
   const nextChord = (by) => { chord.root = (chord.root + by + 12) % 12; chord.shape = 0; pearls(); drawChords(); show(); };
 

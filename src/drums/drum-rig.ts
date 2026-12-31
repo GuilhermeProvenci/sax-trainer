@@ -1,4 +1,4 @@
-// Monta a bateria pedida (drum-layout.js) com as peças de drum-parts.js e mexe nela: baquetas, os dois
+// Monta a bateria pedida (drum-layout.ts) com as peças de drum-parts.ts e mexe nela: baquetas, os dois
 // pés, chimbal, pratos e peles. Tudo segue o relógio do som que se ouve, em segundos.
 // Não usa canvas nem áudio: tools/test_drum_rig.mjs roda isto fora do navegador.
 import * as THREE from 'three';

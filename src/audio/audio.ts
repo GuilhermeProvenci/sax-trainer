@@ -385,7 +385,7 @@ export const softStart = (force) => (0.003 + Math.max(0, 0.5 - force) * 0.06) * 
 export const SLUR = 0.014;
 export const INSIDE = 0.16;     // segundos: depois do ataque da gravação
 
-// Onde as outras vozes (band.js) se ligam.
+// Onde as outras vozes (band.ts) se ligam.
 export function studio() {
   if (!ctx) build();
   return { ctx, out: voice.master, reverb: voice.reverb, front: voice.front };

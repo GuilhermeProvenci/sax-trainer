@@ -15,7 +15,7 @@ const INK = '#141a3a';
 const PAPER = '#f3f6ff';
 const GLOW = '#ffc94f';
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
-const LENS = Math.tan(Math.PI / 12);     // metade da altura vista a 1 m (lente de 30°, film.js)
+const LENS = Math.tan(Math.PI / 12);     // metade da altura vista a 1 m (lente de 30°, film.ts)
 const lerp = (a, b, u) => a + (b - a) * u;
 const ease = (u) => u * u * (3 - 2 * u);
 const even = (n) => Math.round(n / 2) * 2;
@@ -122,7 +122,7 @@ async function engraveDrums(drum, first, last, { lineWidth, scale, tape }) {
 }
 
 // Tudo o que o quadro precisa saber da música, no relógio da gravação (em tempos já com o andamento).
-// drum: a bateria (drum-desk.js, filmed); staff: de quem é a partitura; from e to: os compassos.
+// drum: a bateria (drum-desk.ts, filmed); staff: de quem é a partitura; from e to: os compassos.
 export async function prepare({ part, mates, starts, lengths, style, label, drum, from: a, to: b }, { format, layout, names, height, staff }) {
   const [w, h] = sizeOf(format, height);
   const moments = ({ track, shift, rows }) => part.items.flatMap((item, k) => (track.get(k) ?? []).map((stop) => ({

@@ -1,4 +1,4 @@
-// Acha as notas de uma página já lida por sheet-reader.js: cabeças, figuras e pausas.
+// Acha as notas de uma página já lida por sheet-reader.ts: cabeças, figuras e pausas.
 // Sem DOM. Trabalha na faixa de cada pauta, já endireitada.
 import { lift, components, noteAt, pitchOf } from './sheet-reader.ts';
 
@@ -403,6 +403,6 @@ export function toBars(lines, full = 4) {
   return bars;
 }
 
-// "B5q.~" etc., no formato de songs.js
+// "B5q.~" etc., no formato de songs.ts
 export const tokenOf = (e) => `${e.pitch ? e.pitch : 'r'}${e.value}${e.dotted ? '.' : ''}${e.pitch && e.tie ? '~' : ''}`;
 export const beatsOf = (e) => BEATS[e.value] * (e.dotted ? 1.5 : 1);

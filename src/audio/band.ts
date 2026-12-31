@@ -14,7 +14,7 @@ const SECTION = {             // peso e lugar de cada naipe no palco
   trombone: { gain: 0.8, pan: 0.15 },
   baixo: { gain: 1.15, pan: 0, solo: true },
   guitarra: { gain: 0.6, pan: -0.45, solo: true, tail: 0.03, vary: true },
-  // as duas usam as mesmas gravações limpas; o que muda é o amplificador (guitar.js)
+  // as duas usam as mesmas gravações limpas; o que muda é o amplificador (guitar-tones.ts)
   'guitarra-metal': { gain: 0.5, pan: 0, solo: true, tail: 0.03, bank: 'guitarra-pura', amp: 'pesado' },
   'guitarra-limpa': { gain: 0.6, pan: 0, solo: true, tail: 0.12, bank: 'guitarra-pura', amp: 'limpo' },
   // a da tela Guitarra, quando a pessoa escolhe outro timbre: o amplificador é o de setOwnGuitar
@@ -49,7 +49,7 @@ const SECTION = {             // peso e lugar de cada naipe no palco
   percussao: { gain: 0.6, pan: 0.15, solo: true },
 };
 const LEAD = 0.95;            // o sax da pessoa, na frente e fora do volume da banda
-const FRONT = 1.6;           // o que o caminho do sax da pessoa já aumenta (audio.js)
+const FRONT = 1.6;           // o que o caminho do sax da pessoa já aumenta (audio.ts)
 const CLICK = 0.5;
 const takes = new Map();      // naipe -> Map(midi -> { buffer, gain })
 const loading = new Map();

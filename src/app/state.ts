@@ -34,7 +34,7 @@ export const state = {
   writing: false,
   written: -1,             // a que acabou de ser escrita: a próxima vem depois, mesmo se for pausa
   tempoFor: null,          // a música para a qual o andamento foi escolhido
-  // de que se faz o vídeo aberto: { id e voice da bateria, drum (drum-desk.js, filmed), company: quem acompanha, se
+  // de que se faz o vídeo aberto: { id e voice da bateria, drum (drum-desk.ts, filmed), company: quem acompanha, se
   // veio da Bateria, alone: é uma batida sem música, back: o que devolver ao fechar }
   reel: null,
   fileAlone: undefined,    // o instrumento de um MusicXML que não diz qual é

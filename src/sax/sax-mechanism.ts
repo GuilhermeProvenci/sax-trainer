@@ -1,7 +1,7 @@
 // Move as peças do sax. O modelo (assets/sax-mechanism.glb, gerado por
 // tools/build_mechanism.py) traz um nó "asm:<id>" por conjunto, com a origem no
 // eixo real da dobradiça e, em userData, o eixo e os ângulos de repouso/acionado.
-// Quem depende de quem está em sax-linkage.js.
+// Quem depende de quem está em sax-linkage.ts.
 import * as THREE from 'three';
 import { KEYS } from './fingering.ts';
 import { solveLinkage, openHoles } from './sax-linkage.ts';
@@ -35,7 +35,7 @@ export class SaxMechanism {
     });
     const known = solveLinkage(new Set());
     for (const { id } of this.assemblies) {
-      if (!(id in known)) console.warn(`Mecanismo: conjunto sem regra em sax-linkage.js: ${id}`);
+      if (!(id in known)) console.warn(`Mecanismo: conjunto sem regra em sax-linkage.ts: ${id}`);
     }
     this._pose();
 

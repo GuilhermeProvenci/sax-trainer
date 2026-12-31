@@ -6,6 +6,9 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url)), file = `${root}tools/type-debt.json`;
 const { stdout, stderr } = spawnSync(process.execPath, ['node_modules/typescript/bin/tsc', '--noEmit', '--pretty', 'false'], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 26 });
+// os componentes seguem a regra cheia: nada de tipo por adivinhar
+const ui = spawnSync(process.execPath, ['node_modules/typescript/bin/tsc', '-p', 'tsconfig.ui.json', '--noEmit', '--pretty', 'false'], { cwd: root, encoding: 'utf8' });
+if (ui.status) { console.error(ui.stdout + ui.stderr); process.exit(1); }
 const lines = stdout.split('\n').filter((line) => /error TS\d+/.test(line)), now = {};
 if (stderr.trim() || (stdout.trim() && !lines.length)) { console.error(stdout + stderr); process.exit(1); }
 for (const line of lines) { const name = line.split('(')[0]; now[name] = (now[name] ?? 0) + 1; }

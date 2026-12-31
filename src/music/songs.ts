@@ -139,7 +139,7 @@ export function parseScore(score) {
       triplet: !!m[4],
       tied,
       bar: barIndex,
-      ...(m[6] && { marks: m[6].split(',') }),      // ver technique.js
+      ...(m[6] && { marks: m[6].split(',') }),      // ver technique.ts
     };
   }));
 }

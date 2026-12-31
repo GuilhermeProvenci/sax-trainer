@@ -9,7 +9,7 @@ export const lastBefore = (list, t, key) => {      // índice do último com key
   return a - 1;
 };
 
-// part: { events, grips } de fretboard.js; at(tempo da música) -> segundos.
+// part: { events, grips } de fretboard.ts; at(tempo da música) -> segundos.
 export function createTimeline(part, at) {
   const events = part.events.filter((e) => e.played.length).map((e) => {
     const strings = e.played.map((p) => p.string), low = Math.min(...strings), high = Math.max(...strings);

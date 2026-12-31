@@ -25,7 +25,7 @@ const at = (table, bar) => {       // último valor marcado até este compasso
 export const meterAt = (data, n) => at(data.meters, n) ?? data.meter;
 
 // data: { meter, bpm, keys: { 1: 1, 105: -4 }, measures: ['rw', …], order,
-//         marks: { 62: 'Solos' }, dynamics: { 7: '<@0' } (ver dynamics.js), places, first: { 9: 'rw' } }
+//         marks: { 62: 'Solos' }, dynamics: { 7: '<@0' } (ver dynamics.ts), places, first: { 9: 'rw' } }
 // first: o que vale só na primeira passagem ("2nd time only" nas outras)
 export function arrange(data) {
   const numbers = roadmap(data.order ?? `1-${data.measures.length}`);
@@ -142,7 +142,7 @@ const GROUP = { 3: 2 / 3, 5: 4 / 5 };
 export const isDrums = (sound) => /^bateria/.test(sound ?? '');
 // Parte de acompanhamento (guitarra, piano, bateria): acordes com +, vozes simultâneas
 // separadas por &, > para o acento, < para o toque fraco. "C4+F4q re >D4e & G2h" ou, na bateria, "b+cq he".
-// Depois da figura: 3 tercina, 5 quintina, ~ ligada e, com dois-pontos, a técnica: "D5q:b4,vb" (guitar.js),
+// Depois da figura: 3 tercina, 5 quintina, ~ ligada e, com dois-pontos, a técnica: "D5q:b4,vb" (guitar-tones.ts),
 // "lr" deixa soar até o fim do compasso, "pm" e "dn" abafam.
 // data.tab: na guitarra, em que corda cada nota sai: por compasso, "0=50.6,57.5 0.5=62.4" (tempo=altura.corda,
 // a 1ª é a mais aguda). A nota ganha string: 0 (a mais grave) a 5.

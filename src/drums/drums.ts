@@ -1,5 +1,5 @@
 // Bateria 3D: a cena, a câmera, o som e a sequência do que se toca. A bateria em si é montada em
-// drum-rig.js, com o número de peças que a pessoa escolher; aqui ela só recebe os gestos na hora.
+// drum-rig.ts, com o número de peças que a pessoa escolher; aqui ela só recebe os gestos na hora.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -175,7 +175,7 @@ export function createDrums({ viewport, onLoading, onError }) {
     return audioReady;
   }
 
-  // Um toque: gravação, timbre e efeitos ficam em drum-sound.js.
+  // Um toque: gravação, timbre e efeitos ficam em drum-sound.ts.
   function fire(piece, when, gain, { loud, track = null, until, foot } = {}) {
     const sources = track?.sources ?? liveSources;
     const shot = audio?.sound.fire(piece, when, gain, { loud, until, foot, part: !!track, onEnd: (done) => sources.delete(done) });

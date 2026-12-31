@@ -1,4 +1,4 @@
-// O que se mexe na bateria além das baquetas (sticks.js): pratos que balançam, peles que afundam,
+// O que se mexe na bateria além das baquetas (sticks.ts): pratos que balançam, peles que afundam,
 // os dois pés e o chimbal. Sem DOM nem 3D: tools/test_drum_motion.mjs confere.
 const clamp = (k) => Math.min(1, Math.max(0, k));
 const smooth = (k) => k * k * (3 - 2 * k);

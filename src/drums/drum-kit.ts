@@ -1,7 +1,7 @@
 // O timbre da bateria: de onde sai cada peça e como ela é tratada. Sem DOM nem áudio.
 // Um kit é { pieces: { peça: { sound, tune, level, decay, tone } }, fx: { drive, low, punch, room }, stage }.
 // `tune` em semitons; `level` 1 = como gravado; `decay` e `tone` de 0 a 1 (1 = sem cortar nada).
-// `stage` é a montagem em 3D: quantas peças, tamanho e acabamento (drum-layout.js).
+// `stage` é a montagem em 3D: quantas peças, tamanho e acabamento (drum-layout.ts).
 import { STAGE } from './drum-layout.ts';
 
 // Um som: letra escrita -> amostra, ou [amostra, semitons a mais], numa pasta de assets/som/banda.

@@ -10,6 +10,8 @@ import { chart, mechanisms, score, stage } from './parts.ts';
 import { state } from './state.ts';
 import { local, mine, prefs } from './storage.ts';
 import { tunerPage } from './tuner-mode.ts';
+import { Choices } from '../ui/choices.tsx';
+import { renderInto } from '../ui/render-into.ts';
 
 export const held = new Set();       // teclas seguradas no computador
 export const latched = new Set();    // teclas presas com um clique
@@ -72,10 +74,22 @@ export function title(text, prompt = false) {
   $('note-name').classList.toggle('prompt', prompt);
 }
 
+// As outras digitações da nota mostrada.
+function alternates(keys) {
+  const { note } = state, others = state.mode === 'explore' && keys ? note?.alternates ?? [] : [];
+  const all = others.length ? [{ name: 'Padrão', keys: note.keys }, ...others] : [];
+  renderInto('alternates', Choices, {
+    name: all.length ? 'Digitações' : '',
+    chosen: all.findIndex((option) => option.keys.join() === [...keys].join()),
+    onPick: (i) => presentNote(note, all[i].keys),
+    options: all.map(({ name: label }, id) => ({ id, label })),
+  });
+}
+
 // spelled: a grafia da partitura, que pode ser Ré♯ onde a tabela diz Mi♭
 export function showNote(next, keys = null, spelled = next?.pitch) {
   state.note = next;
-  $('alternates').replaceChildren();
+  alternates(keys);
   if (!state.note) {
     $('note-detail').textContent = '';
     if (state.mode === 'explore') title('Clique numa nota da pauta ou aperte as teclas', true);
@@ -90,17 +104,6 @@ export function showNote(next, keys = null, spelled = next?.pitch) {
   $('note-detail').textContent = `${written} em letras, ${name(soundingPitch(state.note.pitch))} no piano`;
   if (state.mode !== 'explore') return;
   score.setCurrent(NOTES.indexOf(state.note));
-  if (!state.note.alternates.length || !keys) return;
-  const label = document.createElement('span');
-  label.textContent = 'Digitações';
-  const options = [{ name: 'Padrão', keys: state.note.keys }, ...state.note.alternates].map((option) => {
-    const button = document.createElement('button');
-    button.textContent = option.name;
-    button.setAttribute('aria-pressed', String(option.keys.join() === [...keys].join()));
-    button.addEventListener('click', () => presentNote(state.note, option.keys));
-    return button;
-  });
-  $('alternates').append(label, ...options);
 }
 
 // Põe as teclas no sax, nas mãos e no diagrama.

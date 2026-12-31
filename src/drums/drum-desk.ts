@@ -1,5 +1,5 @@
 // Tela da Bateria: o que tocar (batidas prontas, a bateria das músicas e as da pessoa),
-// a pauta por peça e a escrita. O som e o kit 3D ficam em drums.js.
+// a pauta por peça e a escrita. O som e o kit 3D ficam em drums.ts.
 import { GROOVES, DRUM_BPM, drumNotes } from '../music/grooves.ts';
 import { withFootHat } from './drum-motion.ts';
 import { STEP, LOUD, PIECES, readBar, writeBar, barsOf, notesOf } from './drum-score.ts';
@@ -9,6 +9,9 @@ import { pulse, tempoMap, timeline, isDrums } from '../music/arrangement.ts';
 import { loadBand, startBand, stopBand, setActive, setMix, isPlaying } from '../audio/band.ts';
 import { studio } from '../audio/audio.ts';
 import { $, byId } from '../core/dom.ts';
+import { Choices } from '../ui/choices.tsx';
+import { Shelf } from '../ui/shelf.tsx';
+import { renderInto } from '../ui/render-into.ts';
 
 const STORE = 'sax-trainer.drums.v1';
 const NAMES = { rock: 'Rock', metal: 'Metal, com dois bumbos', jazz: 'Jazz', pop: 'Pop' };
@@ -16,7 +19,7 @@ const near = (a, b) => Math.abs(a - b) < 1e-4;
 const esc = (text) => String(text).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 // songs(): [{ id, title, meter, changes, items, bpm, tempos, voices, part }]
-// footHat(): se o pé esquerdo marca o tempo no chimbal onde ele está livre (drum-motion.js)
+// footHat(): se o pé esquerdo marca o tempo no chimbal onde ele está livre (drum-motion.ts)
 // pickedOf(song, voices): os ids das vozes que acompanham; mixOf(id): o volume de cada uma
 export function createDrumDesk({ kit, songs, mixOf, pickedOf, onLink, footHat = () => 'nao' }) {
   let own = [];
@@ -81,21 +84,16 @@ export function createDrumDesk({ kit, songs, mixOf, pickedOf, onLink, footHat = 
 
   // ---------------------------------------------------------------- estante e cabeça da folha
   function shelf() {
-    const group = (label, rows) => (rows.length ? [Object.assign(document.createElement('h2'), { textContent: label }), ...rows.map(([id, title, about]) => {
-      const button = document.createElement('button');
-      const small = document.createElement('small');
-      small.textContent = about;
-      button.append(title, small);
-      button.setAttribute('aria-pressed', String(id === chosen));
-      button.addEventListener('click', () => choose(id));
-      return button;
-    })] : []);
     const bars = (n) => `${n} compasso${n === 1 ? '' : 's'}`;
-    $('drum-list').replaceChildren(
-      ...group('Minhas baterias', own.map((o) => [`mine:${o.id}`, o.title, `${bars(o.measures.length)}, ${o.meter}`])),
-      ...group('Das músicas', songs().flatMap((s) => drumVoices(s).map((v) => [`song:${s.id}:${v.id}`, s.title, drumVoices(s).length > 1 ? v.name : `${s.meter ?? '4/4'}, ${Math.round(s.bpm ?? 100)} bpm`]))),
-      ...group('Batidas prontas', Object.keys(GROOVES).map((k) => [`groove:${k}`, NAMES[k], `${bars(GROOVES[k].measures.length)}, ${GROOVES[k].meter}`])),
-    );
+    renderInto('drum-list', Shelf, {
+      chosen,
+      onPick: choose,
+      groups: [
+        { name: 'Minhas baterias', items: own.map((o) => ({ id: `mine:${o.id}`, title: o.title, about: `${bars(o.measures.length)}, ${o.meter}` })) },
+        { name: 'Das músicas', items: songs().flatMap((s) => drumVoices(s).map((v) => ({ id: `song:${s.id}:${v.id}`, title: s.title, about: drumVoices(s).length > 1 ? v.name : `${s.meter ?? '4/4'}, ${Math.round(s.bpm ?? 100)} bpm` }))) },
+        { name: 'Batidas prontas', items: Object.keys(GROOVES).map((k) => ({ id: `groove:${k}`, title: NAMES[k], about: `${bars(GROOVES[k].measures.length)}, ${GROOVES[k].meter}` })) },
+      ],
+    });
   }
 
   function panel() {
@@ -248,7 +246,7 @@ export function createDrumDesk({ kit, songs, mixOf, pickedOf, onLink, footHat = 
   const find = (hits, piece, at) => hits.findIndex((h) => h.piece === piece && near(h.at, at));
   function toggle(piece) {
     pen = piece;
-    for (const b of $('drums-pads').children) b.setAttribute('aria-pressed', String(b.dataset.piece === piece));
+    pads();
     const { bar, at } = cursor;
     let added = false;
     change((bars) => {
@@ -477,15 +475,16 @@ export function createDrumDesk({ kit, songs, mixOf, pickedOf, onLink, footHat = 
   };
   function pads() {
     const written = shown ? used().letters : new Set();
-    $('drums-pads').replaceChildren(...[...PIECES].reverse().filter((p) => kit.letters.has(p.piece) || written.has(p.piece)).map((p) => {
-      const button = document.createElement('button');
-      button.dataset.piece = p.piece;
-      button.setAttribute('aria-pressed', String(!!shown?.mine && p.piece === pen));
-      button.innerHTML = `<i><svg viewBox="0 0 30 30" aria-hidden="true">${ICONS[p.piece]}</svg></i>${p.short ?? p.label}`;
-      button.title = p.key ? `${p.label} (tecla ${p.key})` : p.label;
-      button.addEventListener('click', () => { press(p); button.blur(); });
-      return button;
-    }));
+    renderInto('drums-pads', Choices, {
+      mark: 'piece',
+      chosen: shown?.mine ? pen : null,
+      onPick: (id, button) => { press(PIECES.find((p) => p.piece === id)); button.blur(); },
+      options: [...PIECES].reverse().filter((p) => kit.letters.has(p.piece) || written.has(p.piece)).map((p) => ({
+        id: p.piece,
+        drawing: `<i><svg viewBox="0 0 30 30" aria-hidden="true">${ICONS[p.piece]}</svg></i>${p.short ?? p.label}`,
+        hint: p.key ? `${p.label} (tecla ${p.key})` : p.label,
+      })),
+    });
   }
   const press = (p) => (shown.mine ? toggle(p.piece) : kit.hit(p.piece));
 
@@ -527,15 +526,6 @@ export function createDrumDesk({ kit, songs, mixOf, pickedOf, onLink, footHat = 
     panel();
     onLink(shown.mine.id, (target as HTMLInputElement).value);
   });
-  for (const [id, set] of [['drum-figure', (v) => { figure = Number(v); cursor.at = Math.floor(cursor.at / figure) * figure; }], ['drum-force', (v) => { force = v; }]]) {
-    byId(id).addEventListener('click', ({ target }) => {
-      const button = (target as HTMLElement).closest('button');
-      if (!button) return;
-      set(button.dataset.value);
-      for (const b of byId(id).querySelectorAll('button')) b.setAttribute('aria-pressed', String(b === button));
-      draw();
-    });
-  }
   $('drum-undo').addEventListener('click', () => step(past, future));
   $('drum-redo').addEventListener('click', () => step(future, past));
   for (const [name, run] of Object.entries(bars)) byId(`drum-${name}`).addEventListener('click', run);
@@ -576,19 +566,19 @@ export function createDrumDesk({ kit, songs, mixOf, pickedOf, onLink, footHat = 
     return false;
   }
 
-  // as figuras
-  {
-    const note = (flags) => `<svg viewBox="0 0 18 30" aria-hidden="true"><ellipse cx="7" cy="24" rx="5" ry="3.6" transform="rotate(-20 7 24)"/><path d="M11.6 22.5V3" fill="none" stroke-width="1.6"/>${Array.from({ length: flags }, (_, i) => `<path d="M11.6 ${3 + i * 5}c1 4 5 4 4.6 9" fill="none" stroke-width="1.8"/>`).join('')}</svg>`;
-    $('drum-figure').replaceChildren(...[[1, 0, 'Semínima'], [0.5, 1, 'Colcheia'], [0.25, 2, 'Semicolcheia']].map(([value, flags, label]) => {
-      const button = document.createElement('button');
-      button.dataset.value = value;
-      button.title = label;
-      button.setAttribute('aria-label', label);
-      button.setAttribute('aria-pressed', String(value === figure));
-      button.innerHTML = note(flags);
-      return button;
-    }));
+  // as figuras e a força
+  const FIGURES = [[1, 0, 'Semínima'], [0.5, 1, 'Colcheia'], [0.25, 2, 'Semicolcheia']].map(([id, flags, label]: [number, number, string]) => ({
+    id,
+    hint: label,
+    spoken: label,
+    drawing: `<svg viewBox="0 0 18 30" aria-hidden="true"><ellipse cx="7" cy="24" rx="5" ry="3.6" transform="rotate(-20 7 24)"/><path d="M11.6 22.5V3" fill="none" stroke-width="1.6"/>${Array.from({ length: flags }, (_, i) => `<path d="M11.6 ${3 + i * 5}c1 4 5 4 4.6 9" fill="none" stroke-width="1.8"/>`).join('')}</svg>`,
+  }));
+  const FORCES = [{ id: 'fraco', label: 'Fraco' }, { id: 'normal', label: 'Normal' }, { id: 'acento', label: 'Acento' }];
+  function strokes() {
+    renderInto('drum-figure', Choices, { mark: 'value', options: FIGURES, chosen: figure, onPick(id) { figure = id; cursor.at = Math.floor(cursor.at / figure) * figure; strokes(); draw(); } });
+    renderInto('drum-force', Choices, { mark: 'value', options: FORCES, chosen: force, onPick(id) { force = id; strokes(); draw(); } });
   }
+  strokes();
 
   return {
     key,

@@ -9,7 +9,7 @@ import { partOf } from '../score/sheet-parts.ts';
 import { setCurrent } from './explore.ts';
 import { closeIdeas } from './ideas-panel.ts';
 import { listen, songBeat } from './listen.ts';
-import { expand, redraw, renderSongs, setMode } from './modes.ts';
+import { expand, redraw, renderSongs, setMode, openSong } from './modes.ts';
 import { adder, copyToEdit } from './my-copies.ts';
 import { keepScores } from './my-scores.ts';
 import { app } from './parts.ts';
@@ -19,6 +19,8 @@ import { base, fixable, name, playable, plural, say, song } from './screen.ts';
 import { state } from './state.ts';
 import { mine, opened, prefs, setPref } from './storage.ts';
 import { accidentals } from './transpose.ts';
+import { Shelf } from '../ui/shelf.tsx';
+import { renderInto } from '../ui/render-into.ts';
 
 const escaped = (text) => String(text ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 export function leafHead() {
@@ -74,18 +76,15 @@ export function layDesk() {
 
 export function drawShelf() {
   if (!state.desk) return;
-  const list = [...mine].reverse();
-  $('shelf-list').replaceChildren(...list.map((s) => {
-    const button = document.createElement('button');
-    const about = document.createElement('small');
-    const bars = (s.items.at(-1)?.bar ?? -1) + 1;
-    about.textContent = bars ? `${plural(bars, 'compasso', 'compassos')}, ${s.meter}${s.draft ? '' : ', em Músicas'}` : 'Só a página';
-    button.append(s.title, about);
-    button.setAttribute('aria-pressed', String(s === base()));
-    button.addEventListener('click', () => { setPref('song', s.id); renderSongs(); setMode('songs'); });
-    return button;
-  }));
-  if (!list.length) { const p = document.createElement('p'); p.textContent = 'O que você escrever ou trazer fica guardado aqui, neste navegador.'; $('shelf-list').append(p); }
+  renderInto('shelf-list', Shelf, {
+    chosen: base().id,
+    onPick: openSong,
+    empty: 'O que você escrever ou trazer fica guardado aqui, neste navegador.',
+    groups: [{ items: [...mine].reverse().map((s) => {
+      const bars = (s.items.at(-1)?.bar ?? -1) + 1;
+      return { id: s.id, title: s.title, about: bars ? `${plural(bars, 'compasso', 'compassos')}, ${s.meter}${s.draft ? '' : ', em Músicas'}` : 'Só a página' };
+    }) }],
+  });
   const s = base();
   $('shelf-about').hidden = !mine.includes(s);
   if (!mine.includes(s)) return;

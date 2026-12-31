@@ -10,7 +10,7 @@ const place = ({ at, az, ...shot }) => ({ meters: true, see: 'kit', ...shot, at:
 const plan = (a, b) => ({ a: place(a), b: place({ ...a, ...b }) });
 const swing = (s, slow) => Math.sin(s / slow);
 
-// layout: o da bateria montada (drum-layout.js); os planos seguem as peças que ela tem.
+// layout: o da bateria montada (drum-layout.ts); os planos seguem as peças que ela tem.
 export function kitCameras(layout) {
   const { kicks, snare, hat, cymbals, floors, toms, reach, two } = layout;
   const kick = kicks[0], face = kick.z - kick.H / 2;
@@ -36,7 +36,7 @@ export function kitCameras(layout) {
 }
 const SEAT_AT = { at: [0, 0.58, -0.02], whole: true };
 
-// Os dois no mesmo palco. sax: as câmeras dele (film.js).
+// Os dois no mesmo palco. sax: as câmeras dele (film.ts).
 export function duoCameras(layout, sax) {
   const kit = kitCameras(layout), { HERO, SEAT, FEET, HANDS, CRASH, KICK } = kit.own;
   const both = (a, b) => ({ a: { meters: true, see: 'both', whole: true, ...a }, b: { meters: true, see: 'both', whole: true, ...a, ...b } });

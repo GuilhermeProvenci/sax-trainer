@@ -1,5 +1,5 @@
-// Que bateria montar e onde fica cada peça. Só números, sem 3D: drum-parts.js modela e
-// drum-rig.js monta e anima. Medidas em metros: x para a direita do baterista, y para cima,
+// Que bateria montar e onde fica cada peça. Só números, sem 3D: drum-parts.ts modela e
+// drum-rig.ts monta e anima. Medidas em metros: x para a direita do baterista, y para cima,
 // z na direção dele. tools/test_drum_layout.mjs confere que nenhuma montagem se atravessa.
 import { rx, rz, mul, spin, add, unit, sub } from './drum-geometry.ts';
 
@@ -161,7 +161,7 @@ export function stageFor(stage, letters, twoFeet = false) {
 // Com a ponta: distância do centro, em raios (o corpo da condução, a cúpula, o alto do chimbal).
 const TIP = { r: 0.6, k: 0.13, h: 0.7 };
 const SHOULDER = 0.07;                          // m antes da ponta: a parte grossa, que bate na borda dos pratos
-// -> { target, pitch, along, piece }: ver gripFor em sticks.js
+// -> { target, pitch, along, piece }: ver gripFor em sticks.ts
 export function aimFor(layout, piece, letter, side, heightAt) {
   const t = lean(piece.tilt), up = spin(t, [0, 1, 0]);
   const hand = [layout.seat[0] + (side === 'L' ? -0.2 : 0.2), 0, layout.seat[1] - 0.05];

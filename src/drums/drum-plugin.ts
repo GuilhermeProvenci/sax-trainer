@@ -4,6 +4,10 @@ import { SLOTS, KNOBS, FX, PRESETS, GROUPS, makeKit } from './drum-kit.ts';
 import { COUNTS, SIZES, FINISHES, stageFor } from './drum-layout.ts';
 import { FOOT_MODES } from './drum-motion.ts';
 import { $ } from '../core/dom.ts';
+import { Choices } from '../ui/choices.tsx';
+import { Ranges } from '../ui/range.tsx';
+import { renderInto } from '../ui/render-into.ts';
+import { KitCounts, KitPieces, KitPresets } from './kit-views.tsx';
 
 const STORE = 'sax-trainer.drumkit.v1';
 const AUTO = 'auto';           // cada batida com o seu: o rock pesado, o resto natural
@@ -30,22 +34,11 @@ export function createDrumPlugin({ kit, audition, onFoot = () => {} }) {
     kit.setStage?.(now.stage);
   }
 
-  const element = (tag, props = {}, children = []) => {
-    const node = Object.assign(document.createElement(tag), props);
-    node.append(...children);
-    return node;
-  };
-  const button = (props, children, click) => { const b = element('button', props, children); b.addEventListener('click', click); return b; };
-  const text = (knob, value) => (knob.id === 'tune' || knob.id === 'low' || knob.id === 'punch'
+  const words = (knob, value) => (knob.id === 'tune' || knob.id === 'low' || knob.id === 'punch'
     ? `${value > 0 ? '+' : ''}${value}` : `${Math.round(value * 100)}%`);
 
-  function slider(knob, value, change) {
-    const output = element('output', { textContent: text(knob, value) });
-    const input = element('input', { type: 'range', min: knob.min, max: knob.max, step: knob.step });
-    input.value = value;
-    input.addEventListener('input', () => { output.textContent = text(knob, Number(input.value)); change(Number(input.value)); });
-    return element('label', { className: 'range' }, [element('span', {}, [`${knob.label} `, output]), input]);
-  }
+  // um botão de regular: value é o que está valendo, change recebe o novo
+  const slider = (knob, value, change, onRest?: () => void) => ({ label: knob.label, min: knob.min, max: knob.max, step: knob.step, value, words: words(knob, value), onSlide: change, onRest });
 
   // mexeu em qualquer coisa: vira um ajuste próprio até salvar ou escolher outro kit
   function tweak(change) {
@@ -53,7 +46,7 @@ export function createDrumPlugin({ kit, audition, onFoot = () => {} }) {
     change(saved.edit);
     keep();
     apply();
-    shelf();
+    show();
   }
   function choose(id) {
     saved.chosen = id;
@@ -66,18 +59,16 @@ export function createDrumPlugin({ kit, audition, onFoot = () => {} }) {
 
   // ---------------------------------------------------------------- kits prontos
   function shelf() {
-    const card = (id, label, about) => {
-      const b = button({ className: 'kit-card' }, [element('b', { textContent: label }), element('small', { textContent: about })], () => choose(id));
-      b.setAttribute('aria-pressed', String(!saved.edit && saved.chosen === id));
-      return b;
-    };
-    const group = (label, cards) => (cards.length ? [element('h3', { textContent: label }), element('div', { className: 'choices' }, cards)] : []);
     const pieces = ({ stage }) => `${stage.kicks > 1 ? 'Dois bumbos' : 'Um bumbo'}, ${stage.toms + stage.floors} tambores`;
-    $('kit-presets').replaceChildren(
-      element('div', { className: 'choices one' }, [card(AUTO, 'Automático', `Cada música com o seu kit. Agora: ${automatic().label}`)]),
-      ...group('Meus kits', saved.own.map((o) => card(o.id, o.name, pieces(makeKit(o.kit))))),
-      ...Object.entries(GROUPS).flatMap(([id, label]) => group(label, Object.entries(PRESETS).filter(([, p]) => p.group === id).map(([key, p]) => card(key, p.label, p.about)))),
-    );
+    renderInto('kit-presets', KitPresets, {
+      chosen: saved.edit ? null : saved.chosen,
+      onPick: choose,
+      groups: [
+        { kits: [{ id: AUTO, name: 'Automático', about: `Cada música com o seu kit. Agora: ${automatic().label}` }] },
+        { name: 'Meus kits', kits: saved.own.map((o) => ({ id: o.id, name: o.name, about: pieces(makeKit(o.kit)) })) },
+        ...Object.entries(GROUPS).map(([group, name]) => ({ name, kits: Object.entries(PRESETS).filter(([, p]) => p.group === group).map(([id, p]) => ({ id, name: p.label, about: p.about })) })),
+      ],
+    });
     $('kit-changed').hidden = !saved.edit;
     $('kit-delete').hidden = !!saved.edit || !saved.own.some((o) => o.id === saved.chosen);
   }
@@ -85,46 +76,32 @@ export function createDrumPlugin({ kit, audition, onFoot = () => {} }) {
   // ---------------------------------------------------------------- montagem
   function builder() {
     const { stage } = current();
-    $('kit-counts').replaceChildren(...COUNTS.map(({ id, label, min, max }) => {
-      const step = (by, sign, name) => {
-        const b = button({ textContent: sign, ariaLabel: `${name}: ${label}`, disabled: stage[id] + by < min || stage[id] + by > max }, [], () => {
-          tweak((k) => { k.stage[id] += by; });
-          builder();
-          $('kit-counts').querySelector(`[data-count="${id}"] button:${by < 0 ? 'first' : 'last'}-of-type`)?.focus();
-        });
-        return b;
-      };
-      const row = element('div', { className: 'stepper' }, [element('span', { textContent: label }), step(-1, '−', 'Menos'), element('output', { textContent: stage[id] }), step(1, '+', 'Mais')]);
-      row.dataset.count = id;
-      return row;
-    }));
+    renderInto('kit-counts', KitCounts, { list: COUNTS.map(({ id, label, min, max }) => ({ id, label, min, max, value: stage[id], onStep: (by) => tweak((k) => { k.stage[id] += by; }) })) });
     $('kit-size').replaceChildren(...Object.entries(SIZES).map(([id, label]) => new Option(label, id)));
     $('kit-size').value = stage.size;
-    $('kit-finish').replaceChildren(...Object.entries(FINISHES).map(([id, [label, color]]) => {
-      const b = button({ title: label, ariaLabel: label }, [], () => { tweak((k) => { k.stage.finish = id; }); builder(); });
-      b.style.setProperty('--shell', `#${color.toString(16).padStart(6, '0')}`);
-      b.setAttribute('aria-pressed', String(stage.finish === id));
-      return b;
-    }));
+    renderInto('kit-finish', Choices, {
+      chosen: stage.finish,
+      onPick: (id) => tweak((k) => { k.stage.finish = id; }),
+      options: Object.entries(FINISHES).map(([id, [label, color]]) => ({ id, hint: label, spoken: label, style: { '--shell': `#${color.toString(16).padStart(6, '0')}` } })),
+    });
   }
 
   // ---------------------------------------------------------------- som de cada peça
   function sounds() {
     const now = current();
-    $('kit-pieces').replaceChildren(...SLOTS.map((slot) => {
-      const set = now.pieces[slot.id];
-      const listen = button({ className: 'kit-hit', textContent: slot.label, title: `Ouvir: ${slot.label}` }, [], () => audition(slot.letters[0]));
-      const sound = element('select', { ariaLabel: `Som: ${slot.label}` }, Object.entries(slot.sounds).map(([id, { label }]) => new Option(label, id)));
-      sound.value = set.sound;
-      sound.addEventListener('change', () => { tweak((k) => { k.pieces[slot.id].sound = sound.value; }); audition(slot.letters[0]); });
-      const knobs = KNOBS.map((knob) => {
-        const row = slider(knob, set[knob.id], (v) => tweak((k) => { k.pieces[slot.id][knob.id] = v; }));
-        row.addEventListener('change', () => audition(slot.letters[0]));
-        return row;
-      });
-      return element('section', {}, [listen, sound, ...knobs]);
-    }));
-    $('kit-fx').replaceChildren(...FX.map((knob) => slider(knob, now.fx[knob.id], (v) => tweak((k) => { k.fx[knob.id] = v; }))));
+    renderInto('kit-pieces', KitPieces, { list: SLOTS.map((slot) => {
+      const set = now.pieces[slot.id], hear = () => audition(slot.letters[0]);
+      return {
+        id: slot.id,
+        label: slot.label,
+        sound: set.sound,
+        sounds: Object.entries(slot.sounds).map(([id, { label }]) => ({ id, label })),
+        knobs: KNOBS.map((knob) => slider(knob, set[knob.id], (v) => tweak((k) => { k.pieces[slot.id][knob.id] = v; }), hear)),
+        onHear: hear,
+        onSound(id) { tweak((k) => { k.pieces[slot.id].sound = id; }); hear(); },
+      };
+    }) });
+    renderInto('kit-fx', Ranges, { list: FX.map((knob) => slider(knob, now.fx[knob.id], (v) => tweak((k) => { k.fx[knob.id] = v; }))) });
   }
 
   function show() {
