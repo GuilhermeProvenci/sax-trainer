@@ -78,8 +78,8 @@ export async function findLocal() {
       return {
         by: s.by ?? 'partitura sua', items: [], ...(row.read && forAlto(row.read, row.shift)), id: s.id, title: s.title,
         kind: row.files ? 'sheet' : 'score',      // sem página escaneada, vale a pauta do site
-        files: row.files, pages: row.files?.length ?? 0, sheet: `${s.id}:${row.id}`, shift: row.shift, part: row.id, parts: sheets.map(({ id: key, name: label }) => ({ id: key, name: label })),
-        voices: heard.length > 1 ? heard : [], levels: !!row.level, mixes: s.mixes, staves, choose,
+        files: row.files, pages: row.files?.length ?? 0, sheet: `${s.id}:${row.id}`, shift: row.shift, part: row.id, parts: sheets.map(({ id: key, name: label, level }) => ({ id: key, name: label, level: !!level })),
+        voices: heard.length > 1 ? heard : [], levels: !!row.level, bend: s.bend, mixes: s.mixes, staves, choose,
       };
     };
     return choose(prefs.parts[s.id]);

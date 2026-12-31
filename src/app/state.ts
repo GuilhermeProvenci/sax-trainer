@@ -27,6 +27,9 @@ export const useSession = create<Record<string, any>>(() => ({
   drumPlugin: null,
   guitar: null,            // cena 3D da guitarra (modo Guitarra)
   guitarDesk: null,
+  held: null,              // a música pausada no Ouvir: { song, spot, current }
+  deskSong: null,          // a música aberta na Bateria ou na Guitarra
+  place: null,             // onde se estava na última dessas telas: { from, song, spot, bpm }
   guitarShown: null,       // a parte aberta nela: o modelo pode combinar com o som
   marking: null,           // escolhendo o trecho: { first } depois do primeiro clique
   picked: null,            // trecho marcado na mesa: { a, b }, as notas da primeira à última

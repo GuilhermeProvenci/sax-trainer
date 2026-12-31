@@ -8,7 +8,7 @@ import { setEditing } from './correct.ts';
 import { openDesk } from './desk.ts';
 import { setCurrent } from './explore.ts';
 import { checkGroup } from './group-view.ts';
-import { listen, relisten, songBeat } from './listen.ts';
+import { heldSpot, holdSong, listen, relisten, songBeat } from './listen.ts';
 import { quit, redraw, renderScore, setMode } from './modes.ts';
 import { keepScores } from './my-scores.ts';
 import { score, sheet } from './parts.ts';
@@ -41,8 +41,11 @@ export function playScale() {
   listen(NOTES.map((n) => ({ pitch: n.pitch, beats: 1 })), { beat: 700 });
 }
 export function listenSong() {
-  if (state.listening) { quit(); return; }
-  listen(song().items, { from: Math.max(0, score.current), beat: songBeat() });
+  if (state.listening) { holdSong(); return; }
+  const spot = heldSpot(), { items } = song();
+  // acabou: ouvir de novo é do começo
+  const over = spot == null && score.current > 0 && score.current >= items.findLastIndex((item) => item.pitch && !item.tied);
+  listen(items, { from: over ? 0 : Math.max(0, score.current), beat: songBeat(), spot, countIn: spot == null });
 }
 // Ver as teclas da nota que se procura.
 export function reveal() {

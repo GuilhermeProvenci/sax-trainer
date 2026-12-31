@@ -1,7 +1,7 @@
 // O que os botões da música mostram, igual na coluna e na barra da partitura.
 import type { Pick } from '../ui/fields.tsx';
-import { hasCompany, others, ownSounds } from './listen.ts';
-import { song } from './screen.ts';
+import { hasCompany, heldSpot, others, ownSounds } from './listen.ts';
+import { song, songOf } from './screen.ts';
 import { state } from './state.ts';
 import { opened, prefs } from './storage.ts';
 
@@ -10,6 +10,12 @@ export function partsShown(): { label: string; options: Pick[] } | null {
   const now = song(), parts = now.choose || now.sheets || opened.has(now.id) ? now.parts : [];
   if (parts.length < 2) return null;
   return { label: now.levels ? 'Nível' : 'Parte', options: parts.map((p) => ({ value: p.id, text: p.name, on: p.id === now.part })) };
+}
+// As versões da música que está na Bateria ou na Guitarra; null: só há uma.
+export function deskVersions(): Pick[] | null {
+  const s = state.deskSong && songOf(state.deskSong);
+  if (!(s?.choose || s?.sheets) || !(s.parts?.length > 1)) return null;
+  return s.parts.map((p) => ({ value: p.id, text: p.name, on: p.id === s.part }));
 }
 // As batidas por minuto que se contam com o pé: em 12/8, a semínima pontuada.
 export function footTempo() {
@@ -24,4 +30,4 @@ export function bandButton(id: string) {
     'aria-expanded': state.band?.opener.id === id, 'aria-controls': 'band',
   };
 }
-export const listenWord = () => (state.listening ? 'Parar' : 'Ouvir');
+export const listenWord = () => (state.listening ? 'Pausar' : heldSpot() != null ? 'Continuar' : 'Ouvir');

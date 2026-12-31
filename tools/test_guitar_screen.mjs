@@ -30,7 +30,7 @@ try {
     scene, songs: () => songs, tuneOf: () => 0, companionsOf: () => [], mixOf: () => ({}), tone: () => 'musica', own: () => true, style: () => 'solfege',
     pickedOf: (_, voices) => voices.map((v) => v.id).filter((id) => !picked || picked.includes(id)),
     partOf: (id) => parts[id], onPart: (id, voice) => { parts[id] = voice; },
-    onLeft: (_, voice, on) => { left.push(voice); if (picked) picked = [...new Set([...on, voice])]; },
+    onLeft: (_, voice) => { left.push(voice); if (picked) picked = [...new Set([...picked, voice])]; },
     onStart() {}, onOpen() {}, onView() {}, onBand() {},
   });
   desk.enter(null, 'tres');
@@ -52,14 +52,14 @@ try {
   const at = () => desk.debug().at;
   button('#guitar-play', 'Tocar').click();
   await until(() => at() > 0.5, 'a música começar');
-  assert.equal(text('guitar-start'), 'Parar');
+  assert.equal(text('guitar-start'), 'Pausar');
   for (const [name, voice, late] of [['Violão', 'v', 400], ['Guitarra 1', 'g1', 0], ['Guitarra 2', 'g2', 0]]) {
     net.slow = late;
     const before = at(), clock = performance.now(), plays = scene.played.length, stops = scene.stopped;
     button('#guitar-parts', name).click();
     assert.deepEqual(pressed('#guitar-parts'), [name]);
     assert.equal(text('guitar-by'), name);
-    assert.equal(text('guitar-start'), 'Parar', 'o botão continua em Parar');
+    assert.equal(text('guitar-start'), 'Pausar', 'o botão continua em Pausar');
     assert.ok(band.isPlaying(), 'o som segue na troca');
     await until(() => scene.played.length > plays, `a mão passar para ${name}`);
     assert.ok(band.isPlaying());
@@ -99,7 +99,7 @@ try {
   // parar durante a troca para mesmo
   button('#guitar-play', 'Tocar').click();
   await until(() => at() > 0, 'tocar de novo');
-  button('#guitar-parts', 'Guitarra 1').click(); button('#guitar-play', 'Parar').click();
+  button('#guitar-parts', 'Guitarra 1').click(); button('#guitar-play', 'Pausar').click();
   await wait(250);
   assert.ok(!desk.debug().playing && !band.isPlaying(), 'parou');
   assert.equal(text('guitar-start'), 'Tocar');
@@ -112,12 +112,12 @@ try {
   await until(() => { if (route.at(-1) !== lit()) route.push(lit()); return desk.debug().playing && at() > 9.2; }, 'a música passar pelas pausas');
   assert.deepEqual(route.map((r) => r.split(' em ')[0]), ['nota 0', 'pausa 1', 'nota 1', 'pausa 3', 'pausa 4', 'pausa 5', 'pausa 6', 'pausa 7', 'nota 2', 'pausa 9'], 'um passo por tempo, como no sax');
   assert.equal(new Set(route).size, route.length, 'cada tempo da pausa num lugar');
-  button('#guitar-play', 'Parar').click();
+  button('#guitar-play', 'Pausar').click();
   assert.match(lit(), /^pausa 9 /, 'parado, fica onde parou');
   button('#guitar-play', 'Tocar').click();
   await until(() => at() != null, 'tocar de novo');
   assert.ok(at() > 7.9, `continua da pausa: ${at()}`);      // a espera antes do som vale um tempo aqui
-  button('#guitar-play', 'Parar').click();
+  button('#guitar-play', 'Pausar').click();
   button('#guitar-list', 'Três guitarras').click();
 
   // cada música lembra a sua guitarra; sem escolha a fazer, os botões somem

@@ -25,6 +25,7 @@ const isGuitar = (v) => /^guitarra/.test(v.sound ?? '');
 // partOf(id), onPart(id, voz): a guitarra que se usou por último em cada música; onLeft(song, voz, quem soa): a que saiu da tela
 export function createGuitarDesk({ scene, songs, tuneOf, companionsOf, pickedOf, mixOf, tone, own, style, partOf, onPart, onLeft, onStart, onOpen, onView, onBand }) {
   let chosen = null, shown = null;       // shown: { id, title, by, song, voice, sound, notes, bars, part, sheet, bpm }
+  let held = null;                       // pausada: { at, cursor, id }, o ponto exato em que ficou
   let cursor = 0;                        // evento em que se está
   let resting = null;          // a pausa em que o marcador está: { at, x, row } (guitar-staff.ts, Stop)
   let playing = null, frame = 0, touch = 0, turn = 0;
@@ -139,21 +140,26 @@ export function createGuitarDesk({ scene, songs, tuneOf, companionsOf, pickedOf,
   function switchPart(voice) {
     const next = open(`song:${shown.song}:${voice}`);
     if (!next || next === shown) return;
-    const left = shown, at = playing?.when != null ? timeAt(studio().ctx.currentTime) : null, spot = spotAt();
-    const heard = band().picked;
-    shown = next;
-    chosen = next.id;
     onPart(next.song, voice);
-    onLeft(next.song, left.voice, heard);        // a que saiu da tela continua na banda
-    onOpen?.(next);
-    cursor = Math.max(0, next.part.events.findIndex((e) => e.played.length && e.start >= spot - 1e-4));
-    draw();
-    mark(cursor, true);
-    if (at == null) { if (playing) play({ only: playing.only }); else touchEvent(cursor, false); return; }
-    const { only, start, when, beat, warp } = playing;
-    if (only != null && !next.bars[only]) { stop(); return; }
-    playing.times = next.sheet.stops.map((s) => warp(s.at));     // até a nova entrar, a folha já segue por ela
-    play({ only, at: (t) => start + (t - when) / beat, keep: true });
+    onLeft(next.song, shown.voice);        // a que saiu da tela continua na banda
+    swap(next);
+  }
+  // Mudou a versão do sax: quem acompanha é outro e, na melodia, a folha também.
+  function versionChanged() { const next = open(chosen); if (next) swap(next); }
+  function swap(next) {
+    const spot = spotAt();
+    if (next !== shown) {
+      shown = next;
+      chosen = next.id;
+      onOpen?.(next);
+      cursor = Math.max(0, next.part.events.findIndex((e) => e.played.length && e.start >= spot - 1e-4));
+      draw();
+      mark(cursor, true);
+    } else show({ band: bandCount() });
+    if (playing?.when == null) { if (playing) play({ only: playing.only, at: playing.incoming?.at ?? null, incoming: playing.incoming }); else touchEvent(cursor, false); return; }
+    if (playing.only != null && !next.bars[playing.only]) { stop(); return; }
+    playing.times = next.sheet.stops.map((s) => playing.warp(s.at));     // até a nova entrar, a folha já segue por ela
+    again();
   }
 
   // ---------------------------------------------------------------- toque avulso
@@ -241,10 +247,10 @@ export function createGuitarDesk({ scene, songs, tuneOf, companionsOf, pickedOf,
 
   // at(t): a música já vem tocando; em que tempo dela está a hora t do áudio
   // keep: ela vem tocando aqui mesmo, e o que soa só sai quando o novo entrar
-  async function play({ only = null, from = null, at = null, keep = false }: { only?: number | null; from?: number | null; at?: ((t: number) => number) | null; keep?: boolean } = {}) {
+  async function play({ only = null, from = null, at = null, keep = false, incoming = null }: { only?: number | null; from?: number | null; at?: ((t: number) => number) | null; keep?: boolean; incoming?: any } = {}) {
     if (!keep) stop();
     touch++;
-    const mine = ++turn, token: any = { only };
+    const mine = ++turn, token: any = { only, incoming };
     if (!keep) playing = token;
     const alive = () => mine === turn && !!playing;
     const doc = shown, song = songOf(doc.song), beat = 60 / bpmNow(), sound = soundOf();
@@ -262,7 +268,7 @@ export function createGuitarDesk({ scene, songs, tuneOf, companionsOf, pickedOf,
       return;
     }
     if (!alive()) return;
-    const start0 = bar ? 0 : from ?? warp(spotAt()), at_ = (t) => warp(t) * beat;
+    const start0 = bar ? 0 : from ?? heldAt() ?? warp(spotAt()), at_ = (t) => warp(t) * beat;
     // as primeiras posições da mão ficam prontas antes de a música sair
     if (!at) {
       scene.play({ part: laps.part, at: at_, seconds: start0 * beat - 0.05, when: studio().ctx.currentTime });
@@ -278,7 +284,8 @@ export function createGuitarDesk({ scene, songs, tuneOf, companionsOf, pickedOf,
     scene.play({ part: laps.part, at: at_, seconds: start * beat, when });
     setMix(mixOf(doc.song));
     setActive([...own() || bar ? [ownId()] : [], ...picked]);
-    startBand(voices, { from: start, beat, when, key: (song.key ?? 0) - 3, resume: at != null || from != null });
+    startBand(voices, { from: start, beat, when, key: (song.key ?? 0) - 3, resume: at != null || from != null || (!bar && heldAt() != null) });
+    held = null;
     follow();
   }
   const timeAt = (t) => playing.start + (t - playing.when) / playing.beat;
@@ -320,14 +327,18 @@ export function createGuitarDesk({ scene, songs, tuneOf, companionsOf, pickedOf,
   const buttons = () => show({ playing: !playing ? null : playing.only == null ? 'song' : 'bar' });
   const barNow = () => { return Math.max(0, lastBefore(shown.bars, spotAt() + 1e-4, (b) => b.start)); };
   // mudou o andamento ou o timbre com a música andando: segue do mesmo lugar
-  function again() { if (playing?.when == null) return; if (playing.only != null) play({ only: playing.only }); else play({ from: Math.max(0, position()) }); }
+  function again() {
+    if (playing?.when == null) return;
+    const { only, start, when, beat } = playing;
+    play({ only, at: (t) => start + (t - when) / beat, keep: true });
+  }
 
   // ---------------------------------------------------------------- os outros instrumentos
   function band() {
     const song = shown?.song && songOf(shown.song);
     if (!song) return null;
     const voices = companions(song);
-    return { song: song.id, voices, picked: pickedOf(song, voices), own: ownId() };
+    return { song: song.id, voices, picked: pickedOf(song, voices), own: ownId(), mine: own() ? shown.voice : null };
   }
   function bandCount() {
     const all = band();
@@ -340,21 +351,33 @@ export function createGuitarDesk({ scene, songs, tuneOf, companionsOf, pickedOf,
     setActive([...own() ? [ownId()] : [], ...all.picked]);
     await loadBand(all.voices.filter((v) => all.picked.includes(v.id)).map((v) => v.sound)).catch(() => {});
   }
-  // Trocando de tela com a música tocando; quem recebe é que a encerra.
+  // A música da folha e o ponto em que se está; null: nenhuma.
+  const place = () => (shown?.song ? { song: shown.song, spot: position() != null && playing.only == null ? Math.max(0, position()) : heldAt() ?? tempoMap(songOf(shown.song))(spotAt()), bpm: bpmNow() } : null);
+  // Trocando de tela com a música tocando, ou ainda para entrar; quem recebe é que a encerra.
   function handOver() {
-    if (playing?.when == null || playing.only != null) return null;
-    const { start, when, beat } = playing, all = band();
+    if (!playing || playing.only != null || (playing.when == null && !playing.incoming)) return null;
+    const { start, when, beat, incoming } = playing, { picked, mine } = band();
     playing = null;
     turn++;
     cancelAnimationFrame(frame);
     scene.stop();
     buttons();
-    return { song: shown.song, bpm: 60 / beat, at: (t) => start + (t - when) / beat, heard: [...all.picked, ...own() && shown.voice ? [shown.voice] : []], drums: all.voices.find((v) => isDrums(v.sound) && all.picked.includes(v.id))?.id };
+    return { ...when == null ? { at: incoming.at, bpm: incoming.bpm } : { at: (t) => start + (t - when) / beat, bpm: 60 / beat }, heard: [...picked, ...mine ? [mine] : []] };
   }
 
   // ---------------------------------------------------------------- ligações
   function expand() { show({ wide: !now().wide }); if (resting) walk(resting); else mark(cursor, true); }
-  const toggle = () => { if (playing && playing.only == null) stop(); else play(); };
+  const heldAt = () => (held?.id === shown.id && held.cursor === cursor && held.rest === resting ? held.at : null);
+  // pausa: a mão fica na nota e a marca não sai do lugar
+  function hold() {
+    const at = playing.when == null ? null : Math.max(playing.start, position());
+    stop();
+    if (at == null) return;
+    held = { at, cursor, id: shown.id, rest: resting };
+    if (!resting) touchEvent(cursor, false);
+    buttons();
+  }
+  const toggle = () => { if (playing && playing.only == null) hold(); else play(); };
   Object.assign(page.act, {
     choose, switchPart, expand, toggle,
     loop: () => (playing?.only != null ? stop() : play({ only: barNow() })),
@@ -397,13 +420,17 @@ export function createGuitarDesk({ scene, songs, tuneOf, companionsOf, pickedOf,
 
   return {
     key, band, bandChanged, handOver, stop, again,
-    // on: a música que vinha tocando noutra tela; song: a que estava aberta nas Músicas
+    // on: a música da outra tela, { song, spot, bpm } e, tocando, at(t); song: a que está aberta nas Músicas
     enter(on, song) {
       choose(on ? guitarOf(on.song) : chosen ?? guitarOf(song));
-      if (!on || shown.chords) { if (on) stopBand(); return; }
+      if (!on || shown.song !== on.song) { if (on?.at) stopBand(); return; }
       show({ tempo: on.bpm });
-      play({ at: on.at });
+      if (on.at) { play({ at: on.at, incoming: on }); return; }
+      if (!on.spot) return;
+      const warp = tempoMap(songOf(on.song)), i = shown.part.events.findIndex((e) => e.played.length && warp(e.start) >= on.spot - 1e-3);
+      if (i > 0) { cursor = i; mark(i, true); touchEvent(i, false); }
     },
+    place, versionChanged,
     leave() { stop(); hush(); touch++; show({ wide: false }); },
     refresh() { if (!shown) return; const fresh = open(chosen); if (fresh && fresh !== shown && !playing) choose(chosen); else show(shelf()); },
     // Ouvir o timbre: um acorde com a mão onde ela estiver servindo de exemplo.

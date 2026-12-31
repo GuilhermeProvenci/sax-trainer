@@ -17,6 +17,7 @@ import { hit, touchAt } from './practice-run.ts';
 import { draw, held, isSheet, latched, playerKeys, say, showNote, song } from './screen.ts';
 import { openSettings } from './settings.ts';
 import { refresh } from './site.ts';
+import { rest } from '../ui/drift.ts';
 import { state } from './state.ts';
 import { prefs } from './storage.ts';
 import { editKey } from './write-notes.ts';
@@ -98,7 +99,8 @@ export function stopAll(keep = false) {
   state.job++;
   clearTimeout(state.settle);
   noteOff();
-  state.songClock = null;
+  rest(score.el);
+  state.songClock = state.held = null;
   if (!keep) { stopBand(); if (state.mode !== 'drums') state.drums?.stopPattern(); }
   keepAwake(false);
   if (state.listening || state.working) { state.listening = state.working = false; state.shown = null; }

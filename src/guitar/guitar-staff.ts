@@ -145,6 +145,8 @@ function tabMarks(p, x, y, next) {
     const n = Number(fx.slice(1));
     if (/^b\d/.test(fx)) out += `<path class="art" d="M${f(x + 7)} ${y}q8 0 8 -13m-3 4l3 -5 3 5"/><text class="tab-say" x="${f(x + 15)}" y="${y - 19}">${quarter(n)}</text>`;
     else if (/^r\d/.test(fx)) out += `<path class="art" d="M${f(x + 7)} ${y}q6 0 6 -13q6 0 6 11m-2.5 -4l2.5 4 2.5 -4"/><text class="tab-say" x="${f(x + 13)}" y="${y - 17}">${quarter(n)}</text>`;
+    else if (/^p\d/.test(fx)) out += `<path class="art" d="M${f(x + 9)} ${y}v-13m-3 4l3 -5 3 5"/><text class="tab-say" x="${f(x + 9)}" y="${y - 19}">${quarter(n)}</text>`;
+    else if (/^q\d/.test(fx)) out += `<path class="art" d="M${f(x + 7)} ${y}v-13q8 0 8 11m-2.5 -4l2.5 4 2.5 -4"/><text class="tab-say" x="${f(x + 9)}" y="${y - 19}">${quarter(n)}</text>`;
     else if (/^n\d/.test(fx)) out += `<path class="art" d="M${f(x + 7)} ${y}q3 0 3 -11t3 11t3 -11t3 11"/>`;
     else if (fx === 'gi') out += `<path class="art" d="M${f(x - 15)} ${y + 4}L${f(x - 7)} ${y - 3}"/>`;
     else if (fx === 'ga') out += `<path class="art" d="M${f(x - 15)} ${y - 4}L${f(x - 7)} ${y + 3}"/>`;

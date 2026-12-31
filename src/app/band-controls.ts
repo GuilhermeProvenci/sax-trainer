@@ -1,9 +1,10 @@
 // Tom, parte e volumes de quem toca junto.
 import { setBandVolume, setMix } from '../audio/band.ts';
-import { bandChanged, voicesNow } from './listen.ts';
+import { isSax, muteSax, ownSax, saxOn, setHeard } from './heard.ts';
+import { bandChanged, others, voicesNow } from './listen.ts';
 import { quit } from './modes.ts';
 import { keepScores } from './my-scores.ts';
-import { base, song } from './screen.ts';
+import { base, song, songOf } from './screen.ts';
 import { state } from './state.ts';
 import { prefs, setPref } from './storage.ts';
 
@@ -16,7 +17,7 @@ function toggleBand(opener: HTMLElement, shown: () => object) {
   state.band = state.band ? null : { opener, own: true, mixes: [], mix: {}, who: {}, ...shown() };
 }
 export const openSongBand = (opener: HTMLElement) => toggleBand(opener, () => ({
-  voices: voicesNow(), part: song().part, picked: new Set(prefs.band[song().id] ?? []), own: prefs.own, mixes: base().mixes ?? [], mix: prefs.mix[song().id] ?? {},
+  voices: voicesNow(), part: song().part, picked: new Set(others().map((v) => v.id)), own: saxOn(song().id), mixes: base().mixes ?? [], mix: prefs.mix[song().id] ?? {},
 }));
 export const openDrumBand = (opener: HTMLElement) => toggleBand(opener, () => {
   const { song: id, voices, picked } = state.drumDesk.band();
@@ -31,9 +32,15 @@ export const openGuitarBand = (opener: HTMLElement) => toggleBand(opener, () => 
 export function pickBand(ids: Iterable<string>) {
   const picked = new Set(ids), list = [...picked];
   state.band = { ...state.band, picked };
-  if (state.mode === 'guitar') { setPref('guitarBand', { ...prefs.guitarBand, [state.guitarDesk.band().song]: list }); state.guitarDesk.bandChanged(); return; }
-  if (state.mode === 'drums') { setPref('drumBand', { ...prefs.drumBand, [state.drumDesk.band().song]: list }); state.drumDesk.bandChanged(); return; }
-  setPref('band', { ...prefs.band, [song().id]: list });
+  if (state.mode === 'guitar' || state.mode === 'drums') {
+    // o instrumento da tela não está no quadro, mas segue soando nas outras
+    const desk = state.mode === 'guitar' ? state.guitarDesk : state.drumDesk, { song: id, mine } = desk.band(), s = songOf(id);
+    muteSax(id, !list.some((v) => isSax(s, v)));
+    setHeard(id, [...list.filter((v) => !isSax(s, v)), ...mine ? [mine] : []]);
+    desk.bandChanged();
+    return;
+  }
+  setHeard(song().id, list);
   bandChanged();
 }
 export function pickVoices(ids: readonly string[], on: boolean) {
@@ -47,7 +54,7 @@ export function pickOwn(own: boolean) {
   state.band = { ...state.band, own };
   if (state.mode === 'guitar') { setPref('guitarOwn', own); state.guitarDesk.bandChanged(); return; }
   if (state.mode === 'drums') { setPref('drumOwn', own); drumPart(); return; }
-  setPref('own', own);
+  ownSax(song().id, own);
   bandChanged();
 }
 export function mixVoice(id: string, times: number) {

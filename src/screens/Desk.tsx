@@ -106,7 +106,7 @@ function Tray() {
       <Picked />
       <Ideas />
       <div id="tray-play">
-        <button id="desk-listen" className="primary" onClick={listenDesk}>{listening ? 'Parar' : some ? 'Ouvir trecho' : 'Ouvir'}</button>
+        <button id="desk-listen" className="primary" onClick={listenDesk}>{listening ? (some ? 'Parar' : 'Pausar') : some ? 'Ouvir trecho' : 'Ouvir'}</button>
         <button id="desk-practice" onClick={practiceDesk}>{some ? 'Praticar trecho' : 'Praticar'}</button>
         <button id="desk-video" onClick={filmPicked}>Gerar vídeo</button>
       </div>

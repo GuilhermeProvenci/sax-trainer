@@ -19,8 +19,9 @@ export function pause(ms) {
   return new Promise((resolve) => setTimeout(resolve, Math.max(0, ms)));
 }
 // a música como está guardada: é nela que se mexe (corrigir, trocar de parte, remover)
+export const songOf = (id: string) => [...SONGS, ...mine, ...local].find((s) => s.id === id);
 export function base() {
-  return [...SONGS, ...mine, ...local].find((s) => s.id === prefs.song) ?? SONGS[0];
+  return songOf(prefs.song) ?? SONGS[0];
 }
 // a que se vê e se toca, no tom escolhido; a página original fica no tom impresso
 const toned: { from: any; semitones?: number; song?: any } = { from: null };

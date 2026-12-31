@@ -198,7 +198,7 @@ function chooseFingers(grips) {
     }
     const wait = k ? Math.max(0.06, grip.start - grips[k - 1].start) : 1;
     const inside = grip.events.flatMap((e) => e.played);
-    const bends = new Set(inside.filter((p) => p.note.fx?.some((f) => /^[brn]\d/.test(f))).map((p) => p.string));
+    const bends = new Set(inside.filter((p) => p.note.fx?.some((f) => /^[brnpq]\d/.test(f))).map((p) => p.string));
     const before = grips[k - 1]?.events.at(-1).played ?? [];
     const slides = new Set(before.filter((p) => p.note.fx?.includes('gl')).map((p) => p.string));
     const next = options.map((pick) => {

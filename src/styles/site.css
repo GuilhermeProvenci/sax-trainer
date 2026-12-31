@@ -372,7 +372,7 @@ rect.drum-cursor { fill: #ffd36b; fill-opacity: .6; pointer-events: none; }
 #drum-tray.fixed :is(#drum-figure, #drum-force) { display: none; }
 #drum-about label { grid-template-columns: 70px 1fr; }
 #drum-play { flex: none; width: 300px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-#drum-play .range, #drums-mix[hidden] + #drums-video { grid-column: 1 / -1; }
+#drum-play :is(.range, .version), #drums-mix[hidden] + #drums-video { grid-column: 1 / -1; }
 #drum-play button { padding-inline: 8px; }
 /* de onde se vê o kit, no canto do palco */
 [data-mode='drums'] #drum-views { grid-area: stage; z-index: 2; align-self: start; justify-self: end; display: flex; margin: 8px 24px 0 0; }
@@ -425,6 +425,7 @@ rect.drum-cursor { fill: #ffd36b; fill-opacity: .6; pointer-events: none; }
 #guitar-play { display: grid; grid-auto-flow: column; align-items: center; gap: 8px; }
 #guitar-play[hidden], #guitar-chords[hidden], #guitar-mix[hidden] { display: none; }
 #guitar-play .range { width: 200px; }
+#guitar-play .version { width: 150px; }
 #guitar-loop[aria-pressed='true'] { border-color: var(--brass); color: var(--brass); }
 #guitar-chords { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; }
 #guitar-roots { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -1027,6 +1028,7 @@ kbd { font: 600 12px var(--text); padding: 1px 6px; border: 1px solid var(--line
   [data-mode='guitar'] #guitar-tray { padding: 10px 12px 14px; }
   #guitar-parts { flex-direction: column; gap: 6px; }
   #guitar-play { width: 100%; grid-auto-flow: row; grid-template-columns: 1fr 1fr; }
+  #guitar-play .version { width: auto; grid-column: 1 / -1; }
   #guitar-views { max-width: 100%; }
   #guitar-views button { padding: 0 8px; }
   #score-bar { padding: 8px 12px; gap: 8px; }

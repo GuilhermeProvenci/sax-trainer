@@ -2,15 +2,22 @@
 // As gravações (guitarra-pura) são limpas. A distorção age sobre a guitarra inteira, não nota por
 // nota: é isso que faz um acorde soar como um acorde distorcido.
 
-const POINTS = 90;            // pontos da curva de altura por segundo
+const POINTS = 200;           // pontos da curva de altura por segundo
 const ease = (x) => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t); };
 
 // Quantos semitons a nota sai da altura escrita ao longo dela, ou null quando não sai.
 // fx: bN sobe N quartos de tom (b4 = um tom), rN sobe e volta, nN sobe e volta três vezes,
 //     vb vibrato, gi/ga chega de baixo/de cima, go cai no fim, gl escorrega até `glide` semitons.
+//     pN já começa em cima, qN começa em cima e desce
+// Quanto a corda leva para chegar ao alto, em segundos: muda de música para música (src/app/bends.ts).
+export const BEND = 0.08;
+let rise = BEND;
+export const setBendTime = (seconds: number) => { rise = seconds; };
+
 export function pitchCurve(fx, seconds, glide = 0) {
-  const moves = (fx ?? []).filter((f) => /^(?:[brn]\d+|vb|gi|ga|go|gl)$/.test(f) && (f !== 'gl' || glide));
+  const moves = (fx ?? []).filter((f) => /^(?:[brnpq]\d+|vb|gi|ga|go|gl)$/.test(f) && (f !== 'gl' || glide));
   if (!moves.length || seconds <= 0) return null;
+  const up = Math.min(rise, seconds * 0.6), down = Math.min(rise * 1.25, seconds * 0.4);
   const count = Math.max(8, Math.ceil(seconds * POINTS));
   return Float32Array.from({ length: count }, (_, i) => {
     const t = (i / (count - 1)) * seconds;
@@ -18,8 +25,10 @@ export function pitchCurve(fx, seconds, glide = 0) {
     let shift = 0;
     for (const move of moves) {
       const size = Number(move.slice(1)) / 2;
-      if (move[0] === 'b') shift += size * ease(t / Math.min(0.16, seconds * 0.4));
-      else if (move[0] === 'r') shift += size * (ease(part / 0.3) - ease((part - 0.5) / 0.3));
+      if (move[0] === 'b') shift += size * ease(t / up);
+      else if (move[0] === 'p') shift += size;
+      else if (move[0] === 'q') shift += size * (1 - ease((t - seconds * 0.5) / down));
+      else if (move[0] === 'r') shift += size * (ease(t / Math.min(up, seconds * 0.4)) - ease((t - seconds * 0.5) / down));
       else if (move[0] === 'n') shift += size * (1 - Math.cos(part * 6 * Math.PI)) / 2;
       else if (move === 'vb') shift += 0.28 * ease((t - 0.1) / 0.25) * Math.sin(2 * Math.PI * 5.6 * t);
       else if (move === 'gi') shift -= 2 * (1 - ease(t / Math.min(0.09, seconds * 0.4)));

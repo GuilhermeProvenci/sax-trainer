@@ -12,6 +12,7 @@ import { Choices } from '../ui/choices.tsx';
 import { Field, Options } from '../ui/fields.tsx';
 import { Slider } from '../ui/range.tsx';
 import { Shelf } from '../ui/shelf.tsx';
+import { VersionPick } from './VersionPick.tsx';
 import { useAppClass } from './app-class.ts';
 
 export function DrumScreen() {
@@ -129,8 +130,9 @@ function Tray({ fixed }: { fixed: boolean }) {
         </div>
       </div>
       <div id="drum-play">
-        <button id="drums-play" className="primary" onClick={() => act.toggle?.()}>{playing === 'all' ? 'Parar' : 'Tocar'}</button>
+        <button id="drums-play" className="primary" onClick={() => act.toggle?.()}>{playing === 'all' ? 'Pausar' : 'Tocar'}</button>
         <button id="drum-loop" aria-pressed={playing === 'bar'} onClick={() => act.loop?.()}>Ouvir o compasso</button>
+        <VersionPick id="drums-version" />
         <label className="range"><span>Andamento <output id="drums-bpm">{page && Math.round(tempo)}</output></span><Slider id="drums-tempo" min={40} max={220} step={1} value={tempo} onSlide={(bpm) => act.tempo?.(bpm)} onRest={() => act.tempoSet?.()} /></label>
         <button id="drums-mix" aria-expanded={opened} aria-controls="band" title="Escolher os outros instrumentos e o volume de cada um" className={band?.picked ? 'has-band' : ''} hidden={!band} onClick={(event) => openDrumBand(event.currentTarget)}>{band ? `Ouvir junto (${band.picked} de ${band.total})` : 'Ouvir junto'}</button>
         <button id="drums-video" title="Fazer um vídeo da bateria, sozinha ou com o sax" disabled={silent} onClick={openDrumVideo}>Gerar vídeo</button>

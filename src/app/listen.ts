@@ -2,18 +2,22 @@
 import type { Listener } from '../core/types.ts';
 import { keepAwake, noteOff, noteOn, studio, unlockAudio } from '../audio/audio.ts';
 import { isPlaying, loadBand, setActive, setMix, startBand } from '../audio/band.ts';
+import { setBendTime } from '../audio/guitar-tones.ts';
 import { ALTO_TRANSPOSITION } from '../core/notes.ts';
 import { pulse, tempoMap, timeline } from '../music/arrangement.ts';
 import { forceAt, forceCurve } from '../music/dynamics.ts';
 import { phrase } from '../music/expression.ts';
 import { noteFor } from '../music/practice.ts';
 import { setCurrent } from './explore.ts';
+import { saxOn } from './heard.ts';
 import { release, stopAll } from './keys.ts';
+import { quit } from './modes.ts';
 import { video } from './make-video.ts';
 import { sayRest } from './original-sheet.ts';
 import { score } from './parts.ts';
 import { loopItems } from './repeat.ts';
 import { draw, isSheet, pause, say, showNote, song } from './screen.ts';
+import { bendOf } from './bends.ts';
 import { state } from './state.ts';
 import { prefs, setPref } from './storage.ts';
 
@@ -21,7 +25,7 @@ export function voicesNow() {
   return [...song().voices ?? [], ...state.drumDesk?.voicesFor(song().id) ?? []];
 }
 export function others() { const ids = prefs.band[song().id] ?? []; return voicesNow().filter((v) => v.id !== song().part && ids.includes(v.id)); }
-export const ownSounds = () => prefs.own || !voicesNow().length;
+export const ownSounds = () => saxOn(song().id) || !voicesNow().length;
 export const hasCompany = () => voicesNow().some((v) => v.id !== song().part);
 // no tempo quem faz a parte principal é a pessoa; sem banda, a batida guia
 const activeVoices = () => (video.playing ? filmVoices() : [...(ownSounds() && !state.take ? ['lead'] : []), ...(prefs.metronome || (state.take && !others().length) ? ['click'] : []), ...(prefs.metronome || prefs.countIn || state.take ? ['count'] : []), ...others().map((v) => v.id)]);
@@ -55,7 +59,7 @@ export function timing(items) {
 
 // Monta a banda a partir do compasso (ou da nota) pedido e devolve o relógio dela.
 // at(t): ela já vinha tocando na Bateria; em que tempo está a hora t do áudio.
-export function openBand(items, from, beat, countIn, region, soon, at = null) {
+export function openBand(items, from, beat, countIn, region, soon, at = null, spot = null) {
   const { starts, lengths, warp } = timing(items);
   const span = (n) => { const start = warp(n.start); return { ...n, start, beats: warp(n.start + (n.beats ?? 0)) - start, swell: n.swell?.map(([at, times]) => [warp(n.start + at) - start, times]) }; };
   const written = pulse(song());
@@ -87,19 +91,20 @@ export function openBand(items, from, beat, countIn, region, soon, at = null) {
   // pula o silêncio do começo, mas só até o compasso em que alguém entra
   const { ctx } = studio();
   const when = ctx.currentTime + soon;
-  let begin = at ? Math.max(0, at(when)) : starts[from] ?? 0;
+  let begin = at ? Math.max(0, at(when)) : spot ?? starts[from] ?? 0;
   const first = Math.min(...voices.filter((v) => active.includes(v.id) || (state.take && v.lead)).map((v) => v.notes.find((n) => n.start >= begin - 1e-6)?.start ?? Infinity));
   const entry = bars.findLast((b) => b.start <= first + 1e-6);
-  if (!region && !at && Number.isFinite(first) && entry.start > begin) begin = entry.start;
+  if (!region && !at && spot == null && Number.isFinite(first) && entry.start > begin) begin = entry.start;
   const bar = bars.findLast((b) => b.start <= begin + 1e-6);
   const count = [];
   // voz à parte: tocando no tempo ela se ouve mesmo sem metrônomo
   if (countIn) for (let t = bar.full; t > 1e-6; t -= bar.beat) count.push({ start: begin - t, strong: t === bar.full });
   const lost = countIn ? bar.full : 0;
   setMix(prefs.mix[song().id] ?? {});
+  setBendTime(bendOf(song().id));
   setActive(active);
   startBand([...voices, { id: 'count', sound: 'click', notes: count }, { id: 'click', sound: 'click', notes: cut(clicks).filter((c) => c.start >= begin - 1e-6) }], {
-    from: begin - lost, beat: beat / 1000, when, key: (song().key ?? 0) - 3, transposition: prefs.pitch === 'alto' ? 0 : -ALTO_TRANSPOSITION, resume: !!at,
+    from: begin - lost, beat: beat / 1000, when, key: (song().key ?? 0) - 3, transposition: prefs.pitch === 'alto' ? 0 : -ALTO_TRANSPOSITION, resume: !!at || spot != null,
   });
   if (at) state.drums?.stopPattern(when);
   const late = ctx.outputLatency || 0;     // fone sem fio atrasa: a tela espera o som
@@ -154,6 +159,19 @@ export function speedUp() {
   return `Agora a ${prefs.tempo}%.`;
 }
 
+// Pausa: o som para e a nota, os dedos e a marca ficam onde estão.
+export function holdSong() {
+  const { shown, songClock } = state;
+  if (!songClock) { quit(); return; }
+  const { ctx } = studio(), spot = Math.max(0, songClock(ctx.currentTime - (songClock.alone ? 0 : ctx.outputLatency || 0)));
+  stopAll();
+  state.shown = shown;
+  state.held = { song: song().id, spot, current: score.current };
+  draw();
+}
+// O ponto em que a música ficou pausada; null: não está, ou a pessoa já foi para outra nota.
+export const heldSpot = (): number | null => (state.held?.song === song().id && state.held.current === score.current ? state.held.spot : null);
+
 export function relisten() {
   return listen(song().items, { from: Math.max(0, score.current), beat: songBeat(), countIn: false });
 }
@@ -161,32 +179,38 @@ export function relisten() {
 // Toca uma lista de notas sozinho, mexendo o sax e as mãos.
 // only: { a, b }, toca só estas notas, uma vez.
 // at(t): a música já vem tocando na Bateria (ver openBand).
-export async function listen(items, { from = 0, beat, countIn = true, note: news = '', soon = 0.15, only = null, onClock = null, at = null }) {
+export async function listen(items, { from = 0, beat, countIn = true, note: news = '', soon = 0.15, only = null, onClock = null, at = null, spot = null }: { from?: number; beat: number; countIn?: boolean; note?: string; soon?: number; only?: { a: number; b: number } | null; onClock?: any; at?: any; spot?: number | null }) {
   stopAll(!!at);
+  state.held = null;
   state.result = null;
   const mine = state.job;
   state.listening = true;
+  if (at) state.songClock = at;           // trocando de tela de novo antes de ela entrar, a música ainda segue
   const region: { from: any; to: any; once?: boolean } | null = only ? { from: only.a, to: only.b, once: true } : state.mode === 'songs' && !at ? loopItems() : null;
-  if (region && (from < region.from || from > region.to)) from = region.from;
+  if (region && (from < region.from || from > region.to)) { from = region.from; spot = null; }
+  if (spot != null) {                      // continuando da pausa: a nota em que ela caiu, mesmo no meio
+    const { starts, lengths } = timing(items), k = starts.findIndex((s, i) => s + lengths[i] > spot + 1e-6);
+    if (k >= 0) from = k; else spot = null;
+  }
   if (needsBand() || onClock || at) {
     keepAwake(true);
     say(news || 'Preparando os instrumentos…');
     const [loaded] = await Promise.all([loadVoices(), unlockAudio()]);
     if (mine !== state.job) return;
     say(loaded ? news : NO_SOUND);
-    const clock = openBand(items, from, beat, countIn && (prefs.metronome || prefs.countIn), region, soon, at);
+    const clock = openBand(items, from, beat, countIn && (prefs.metronome || prefs.countIn), region, soon, at, spot);
     if (state.mode === 'songs') state.songClock = clock.at;
     onClock?.(clock);
     await followBand(items, { ...clock, region, mine });
     return;
   }
   // sem outra voz soando, não faz esperar as pausas do começo
-  while (!region && items[from] && !items[from].pitch) from++;
+  while (!region && spot == null && items[from] && !items[from].pitch) from++;
   const line = timeline(items);
   const touches = state.mode === 'songs' ? phrase(line, pulse(song()).bars, song().dynamics, prefs.depth) : phrase(line);
   const attacks = items.filter((item) => item.pitch && !item.tied);
   const { starts, lengths } = timing(items);
-  let time = performance.now() + 60;
+  let time = performance.now() + 60, skip = spot == null ? 0 : Math.max(0, spot - starts[from]);      // o que já soou da primeira nota
   const next = (i) => {
     if (i !== region?.to) return i + 1;
     if (region.once) return items.length;
@@ -200,11 +224,12 @@ export async function listen(items, { from = 0, beat, countIn = true, note: news
     await pause(time - performance.now());
     if (mine !== state.job) return;
     const item = items[i];
-    const length = lengths[i] * beat;
-    const again = i === region?.from;
+    const gone = skip, length = (lengths[i] - gone) * beat;
+    const again = i === region?.from || (i === from && spot != null);
+    skip = 0;
     // sem banda, o relógio é o da página
     const began = time;
-    if (state.mode === 'songs') state.songClock = Object.assign(() => starts[i] + Math.min(lengths[i], Math.max(0, performance.now() - began) / beat), { alone: true });
+    if (state.mode === 'songs') state.songClock = Object.assign(() => starts[i] + Math.min(lengths[i], gone + Math.max(0, performance.now() - began) / beat), { alone: true });
     if (item.tied && !again) { score.pass(i); time += length; continue; }
     if (item.pitch) {
       const note = noteFor(item.pitch);
@@ -219,7 +244,7 @@ export async function listen(items, { from = 0, beat, countIn = true, note: news
       noteOff();
       if (items[i - 1]?.pitch) sayRest(items, i);
       for (const [k, stop] of restStops(i).entries()) {
-        await pause(time + (stop.t / item.beats) * length - performance.now());
+        await pause(time + ((stop.t / item.beats) * lengths[i] - gone) * beat - performance.now());
         if (mine !== state.job) return;
         score.pass(i, k);
       }
@@ -256,7 +281,7 @@ export async function follow(items, { first, until, starts, lengths, lap, total,
     if (past > laps * lap) onLap(++laps);
     const item = items[i];
     if (until(past + starts[i] + lengths[i]) < 0) continue;
-    if (item.tied && i !== region?.from) { score.pass(i); continue; }
+    if (item.tied && i !== region?.from && i !== first) { score.pass(i); continue; }
     if (item.pitch) onNote(item, i);
     else {
       if (i === first || items[i - 1]?.pitch) sayRest(items, i);

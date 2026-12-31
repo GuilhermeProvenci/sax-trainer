@@ -10,6 +10,7 @@ import { loadBand, startBand, stopBand, setActive, setMix, isPlaying } from '../
 import { studio } from '../audio/audio.ts';
 import { flushSync } from 'react-dom';
 import { drums, useDrums } from './drum-store.ts';
+import { drift, hold, rest } from '../ui/drift.ts';
 
 const STORE = 'sax-trainer.drums.v1';
 const NAMES = { rock: 'Rock', metal: 'Metal, com dois bumbos', jazz: 'Jazz', pop: 'Pop' };
@@ -19,13 +20,14 @@ const { setState: show, getState: now } = useDrums;
 // songs(): [{ id, title, meter, changes, items, bpm, tempos, voices, part }]
 // footHat(): se o pé esquerdo marca o tempo no chimbal onde ele está livre (drum-motion.ts)
 // pickedOf(song, voices): os ids das vozes que acompanham; mixOf(id): o volume de cada uma
-export function createDrumDesk({ kit, songs, mixOf, pickedOf, onLink, footHat = () => 'nao' }) {
+export function createDrumDesk({ kit, songs, mixOf, pickedOf, onLink, onOpen = (_: any) => {}, own: ownOn = () => true, footHat = () => 'nao' }) {
   let own = [];
   try { own = JSON.parse(localStorage.getItem(STORE)) ?? []; } catch { /* começa vazio */ }
   const keep = () => { try { localStorage.setItem(STORE, JSON.stringify(own)); return true; } catch { return false; } };
 
   let chosen = 'groove:rock';
   let shown = null;            // { id, title, meter, bpm, bars, sections, song, mine }
+  let held = null;                 // pausada: { at, cursor }, o ponto exato em que ficou
   let cursor = { bar: 0, at: 0 };
   let figure = 0.5;            // passo do cursor e da grade
   let force = 'normal';
@@ -119,6 +121,7 @@ export function createDrumDesk({ kit, songs, mixOf, pickedOf, onLink, footHat = 
     stop();
     shown = open(id) ?? open('groove:rock');
     chosen = shown.id;
+    onOpen(shown);
     // o kit do automático ganha as peças que esta partitura pede
     kit.setHeavy?.(shown.heavy || false, used());
     cursor = { bar: 0, at: 0 };
@@ -160,7 +163,7 @@ export function createDrumDesk({ kit, songs, mixOf, pickedOf, onLink, footHat = 
     if (now.top < seen.top || now.bottom > seen.bottom) sheet.scrollTop += now.top - seen.top - 8;
     // na faixa as linhas ficam lado a lado: acompanha o compasso para o lado
     const spot = rect.getBoundingClientRect();
-    if (spot.left < seen.left + 40 || spot.right > seen.right - seen.width * 0.25) sheet.scrollLeft += spot.left - seen.left - seen.width * 0.2;
+    if (spot.left < seen.left + 40 || spot.right > seen.right - seen.width * 0.25) { hold(sheet); sheet.scrollLeft += spot.left - seen.left - seen.width * 0.2; } else if (playing && !shown.mine && !wide) drift(sheet, spot.left);
   }
 
   // O que há debaixo do ponteiro: { bar, at, piece, row }
@@ -321,12 +324,15 @@ export function createDrumDesk({ kit, songs, mixOf, pickedOf, onLink, footHat = 
   }
 
   // at(t): a música já vem tocando noutra tela; em que tempo dela está a hora t do áudio
-  async function play({ only = null, from = null, at = null } = {}) {
+  async function play({ only = null, from = null, at = null, incoming = null } = {}) {
     stop();
-    const token = playing = { only, band: !!at };       // vindo de outra tela, a banda de lá ainda toca
+    const heldFrom = only == null ? heldAt() : null;
+    held = null;
+    const token = playing = { only, band: !!at, incoming, warp: null };       // vindo de outra tela, a banda de lá ainda toca
     buttons();
     const song = only == null ? songOf(shown.song) : null;
     const { notes, total, warp } = sequence(only);
+    token.warp = warp;
     const voices = song ? companions(song, warp) : [];
     const picked = song ? pickedOf(song, voices) : [];
     if (!picked.length) voices.length = 0;
@@ -335,14 +341,14 @@ export function createDrumDesk({ kit, songs, mixOf, pickedOf, onLink, footHat = 
     if (!ready) { stop(); show({ hint: 'O som da bateria não carregou. Recarregue a página.' }); return; }
     const { ctx } = studio();
     const when = ctx.currentTime + (at ? 0.12 : 0.2);
-    const start = at ? Math.max(0, at(when)) : from ?? (only == null ? warp(shown.bars.slice(0, cursor.bar).reduce((sum, b) => sum + b.beats, 0)) : 0);
+    const start = at ? Math.max(0, at(when)) : from ?? heldFrom ?? (only == null ? warp(shown.bars.slice(0, cursor.bar).reduce((sum, b) => sum + b.beats, 0)) : 0);
     token.band = voices.length > 0;
     if (at && !token.band) stopBand(when);
     kit.playPattern({ name: chosen, notes, total, bpm: bpmNow(), when, from: start, once: !!song, onEnd: () => stop() });
     if (token.band) {
       setMix(mixOf(song.id));
       setActive(picked);
-      startBand(voices, { from: start, beat: 60 / bpmNow(), when, key: (song.key ?? 0) - 3, resume: at != null || from != null });
+      startBand(voices, { from: start, beat: 60 / bpmNow(), when, key: (song.key ?? 0) - 3, resume: at != null || from != null || heldFrom != null });
     }
     follow();
   }
@@ -356,12 +362,13 @@ export function createDrumDesk({ kit, songs, mixOf, pickedOf, onLink, footHat = 
   }
 
   // ---------------------------------------------------------------- os outros instrumentos
+  const voiceId = () => (shown.mine ? `bat:${shown.mine.id}` : shown.blank ? null : chosen.split(':').slice(2).join(':'));
   // As vozes que podem acompanhar esta bateria, para o quadro "Ouvir junto".
   function band() {
     const song = songOf(shown?.song);
     if (!song) return null;
     const voices = companions(song);
-    return { song: song.id, voices, picked: pickedOf(song, voices), mixes: [] };
+    return { song: song.id, voices, picked: pickedOf(song, voices), mixes: [], mine: ownOn() ? voiceId() : null };
   }
   function bandLabel() {
     const company = band();
@@ -372,26 +379,50 @@ export function createDrumDesk({ kit, songs, mixOf, pickedOf, onLink, footHat = 
     bandLabel();
     const now = band();
     if (!playing || playing.only != null || !now) return;
-    if (!isPlaying()) { play({ from: kit.position() ?? 0 }); return; }
+    if (!isPlaying()) { reband(); return; }
     setActive(now.picked);
     await loadBand(now.voices.filter((v) => now.picked.includes(v.id)).map((v) => v.sound)).catch(() => {});
   }
 
-  // Trocando de tela com a música tocando: { song, at(t), bpm }, e quem recebe é que a encerra.
+  // Outra banda por baixo da mesma batida, que não para.
+  async function reband() {
+    const token = playing, song = songOf(shown.song), voices = companions(song, token.warp), picked = pickedOf(song, voices);
+    await loadBand(voices.filter((v) => picked.includes(v.id)).map((v) => v.sound)).catch(() => {});
+    if (playing !== token || kit.position() == null) return;
+    const { ctx } = studio(), when = ctx.currentTime + 0.12;
+    token.band = true;
+    setMix(mixOf(song.id));
+    setActive(picked);
+    startBand(voices, { from: kit.timeAt(when), beat: 60 / bpmNow(), when, key: (song.key ?? 0) - 3, resume: true });
+  }
+  // Mudou a versão do sax.
+  function versionChanged() { bandLabel(); if (playing?.warp && playing.only == null && kit.position() != null) reband(); }
+
+  // A música da folha e o ponto em que se está; null: nenhuma.
+  function place() {
+    if (!songOf(shown?.song)) return null;
+    let spot = playing && playing.only == null ? kit.position() : null;
+    spot ??= heldAt();
+    if (spot == null) { sequence(null); spot = played.findLast((p) => p.bar < cursor.bar || (p.bar === cursor.bar && p.at <= cursor.at + 1e-4))?.t ?? 0; }
+    return { song: shown.song, spot, bpm: bpmNow() };
+  }
+  // Trocando de tela com a música tocando, ou ainda para entrar: { at(t), bpm, heard }, e quem recebe é que a encerra.
   function handOver() {
-    if (!playing || playing.only != null || !songOf(shown.song) || kit.position() == null) return null;
-    const { song } = shown, bpm = bpmNow(), drums = shown.mine ? `bat:${shown.mine.id}` : chosen.split(':').slice(2).join(':');
+    const live = kit.position() != null;
+    if (!playing || playing.only != null || !songOf(shown.song) || (!live && !playing.incoming)) return null;
+    const { incoming } = playing, { picked, mine } = band(), bpm = bpmNow();
     playing = null;
     cancelAnimationFrame(frame);
     buttons();
-    return { song, at: kit.timeAt, bpm, drums };
+    return { at: live ? kit.timeAt : incoming.at, bpm, heard: [...picked, ...mine ? [mine] : []] };
   }
   // a bateria desta música: a que já estava na tela, ou a primeira dela
   function drumsOf(id) {
     const now = open(chosen);
     if (now?.song === id) return chosen;
     const song = songOf(id);
-    return `song:${id}:${song ? drumVoices(song)[0]?.id ?? '' : ''}`;
+    const mine = song && !drumVoices(song).length && own.find((o) => o.song === id);
+    return mine ? `mine:${mine.id}` : `song:${id}:${song ? drumVoices(song)[0]?.id ?? '' : ''}`;
   }
 
   function follow() {
@@ -414,6 +445,7 @@ export function createDrumDesk({ kit, songs, mixOf, pickedOf, onLink, footHat = 
     playing = null;
     cancelAnimationFrame(frame);
     kit.stopPattern();
+    rest(drums.sheet);
     if (band) stopBand();
     buttons();
     if (shown) mark(cursor.bar, cursor.at);
@@ -430,7 +462,14 @@ export function createDrumDesk({ kit, songs, mixOf, pickedOf, onLink, footHat = 
   }
   const press = (p) => (shown.mine ? toggle(p.piece) : kit.hit(p.piece));
 
-  const flip = () => (playing && playing.only == null ? stop() : play());
+  const heldAt = () => (held?.cursor === cursor && held.id === chosen ? held.at : null);
+  // pausa: a marca fica na batida em que parou. Escrevendo a sua, o cursor é o da escrita e não sai do lugar.
+  function holdHere() {
+    const at = kit.position(), spot = at == null || shown.mine ? null : played.findLast((p) => p.t <= at + 1e-4);
+    if (spot) { cursor = { bar: spot.bar, at: Math.floor(spot.at / figure + 1e-6) * figure }; held = { at, cursor, id: chosen }; }
+    stop();
+  }
+  const flip = () => (playing && playing.only == null ? holdHere() : play());
   Object.assign(drums.act, {
     choose,
     fresh: () => create(`Minha bateria ${own.length + 1}`, '4/4', 100, Array(4).fill('rw')),
@@ -502,13 +541,19 @@ export function createDrumDesk({ kit, songs, mixOf, pickedOf, onLink, footHat = 
 
   return {
     key,
-    // on: a música que vinha tocando no sax, { song, at(t), bpm }
+    // on: a música da outra tela, { song, spot, bpm } e, tocando, at(t)
     enter(on = null) {
-      choose(on ? drumsOf(on.song) : chosen);
-      if (!on) return;
+      // parada e sem bateria escrita, fica a folha que já estava aqui
+      const known = on && (on.at || own.some((o) => o.song === on.song) || drumVoices(songOf(on.song)).length || open(chosen)?.song === on.song);
+      choose(known ? drumsOf(on.song) : chosen);
+      if (!on || shown.song !== on.song) { if (on?.at) stopBand(); return; }
       tempoShown(on.bpm);
-      play({ at: on.at });
+      if (on.at) { play({ at: on.at, incoming: on }); return; }
+      sequence(null);
+      const spot = on.spot > 0 && played.findLast((p) => p.t <= on.spot + 1e-3);
+      if (spot) { cursor = { bar: spot.bar, at: Math.floor(spot.at / figure) * figure }; mark(cursor.bar, cursor.at, true); }
     },
+    place, versionChanged,
     handOver,
     filmed,
     get chosen() { return chosen; },

@@ -7,6 +7,7 @@ import { chooseMicrophone, unfoldMicrophone } from '../app/microphone.ts';
 import { redraw } from '../app/modes.ts';
 import { micDelay } from '../app/play-in-time.ts';
 import { toggleEar } from '../app/sax-ear.ts';
+import { bendOf, pickBend, resetBend } from '../app/bends.ts';
 import { guitarChoice, guitarSound, openSettings, pickGuitar, setGuitarTone, setNames, setPitch } from '../app/settings.ts';
 import { draw } from '../app/screen.ts';
 import { useSite } from '../app/site.ts';
@@ -97,9 +98,9 @@ const DIALS: { id: Dial; label: string; min: number; max: number; step: number; 
   { id: 'echo', label: 'Eco', min: 0, max: 100, step: 5, words: (n) => (n ? `${n}%` : 'nenhum') },
 ];
 function GuitarSettings({ hidden }: { hidden: boolean }) {
-  const { chosen, match, amp, clean, plugged, dials } = useSite(() => {
+  const { chosen, match, amp, clean, plugged, dials, song, bend, ownBend } = useSite(() => {
     const { amp, tone, now } = guitarSound();
-    return { ...guitarChoice(), amp, plugged: !!tone.amp, clean: ['limpo', 'jazz', 'cristal'].includes(tone.amp), dials: now as Record<Dial, number> };
+    return { ...guitarChoice(), amp, plugged: !!tone.amp, clean: ['limpo', 'jazz', 'cristal'].includes(tone.amp), dials: now as Record<Dial, number>, song: state.deskSong, bend: Math.round(bendOf(state.deskSong) * 1000), ownBend: prefs.bends?.[state.deskSong] != null };
   });
   const models = MODELS as Record<string, { name: string; hint: string }>;
   const again = () => state.guitarDesk?.again();
@@ -121,6 +122,14 @@ function GuitarSettings({ hidden }: { hidden: boolean }) {
             <label key={id} className="range"><span>{label} <output id={`guitar-${id}-value`}>{words(dials[id])}</output></span><Slider id={`guitar-${id}`} {...size} value={dials[id]} disabled={!plugged || (id === 'drive' && clean)} onSlide={(n) => setGuitarTone({ ...prefs.guitarTone, [id]: n })} onRest={again} /></label>
           ))}
           <button id="guitar-try" onClick={() => state.guitarDesk?.sample()}>Ouvir uma amostra</button>
+        </div>
+      </details>
+      <details open hidden={!song}>
+        <summary>Bends nesta música</summary>
+        <div className="group">
+          <label className="range"><span>Tempo para subir <output id="guitar-bend-value">{`${bend} ms`}</output></span><Slider id="guitar-bend" min={20} max={400} step={10} value={bend} onSlide={pickBend} onRest={again} /></label>
+          <p className="small">Menos é mais rápido. Vale só para esta música, em todas as telas.</p>
+          <button id="guitar-bend-reset" hidden={!ownBend} onClick={() => { resetBend(); again(); }}>Voltar ao original</button>
         </div>
       </details>
     </div>

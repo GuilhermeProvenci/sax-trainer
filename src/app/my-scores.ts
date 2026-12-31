@@ -5,9 +5,10 @@ import { finish as finishSong } from '../music/songs.ts';
 import { loadPages, savePages } from '../score/sheet-file.ts';
 import { compose } from '../score/sheet-parts.ts';
 import { setCurrent } from './explore.ts';
-import { setMode } from './modes.ts';
+import { muteSax } from './heard.ts';
+import { flowing, setMode } from './modes.ts';
 import { score } from './parts.ts';
-import { base, plural, say, song } from './screen.ts';
+import { base, plural, say, song, songOf } from './screen.ts';
 import { refresh } from './site.ts';
 import { state } from './state.ts';
 import { local, mine, opened, prefs, setPref } from './storage.ts';
@@ -57,22 +58,38 @@ export function rewritten({ shift, octave, moved }) {
   return [other, moved ? `${moved} ${moved > 1 ? 'notas mudaram' : 'nota mudou'} de oitava para caber no sax.` : ''].filter(Boolean).join(' ');
 }
 
-// Troca a parte na tela sem sair do compasso em que se está.
+// Guarda a outra parte da música: as da pasta trazem todas prontas; as da pessoa se remontam.
+function turnTo(s, id) {
+  if (s.choose) {
+    setPref('parts', { ...prefs.parts, [s.id]: id });
+    local[local.indexOf(s)] = s.choose(id);
+  } else {
+    s.part = id;
+    compose(s);
+    keepScores();
+  }
+}
+// Na Bateria e na Guitarra: outra versão do sax, com a música andando ou não.
+export function chooseVersion(id: string) {
+  turnTo(songOf(state.deskSong), id);
+  muteSax(state.deskSong, false);          // quem escolhe uma versão quer ouvi-la
+  refresh();
+  (state.mode === 'drums' ? state.drumDesk : state.guitarDesk).versionChanged();
+}
+// Troca a parte na tela sem sair do compasso em que se está. Ouvindo, a música não para.
 export function choosePart(id) {
-  const old = base();
+  const old = base(), on = state.loop?.song === old.id ? null : flowing();
   const bar = old.items[score.current]?.bar;
   if (old.choose) {
-    setPref('parts', { ...prefs.parts, [old.id]: id });
-    local[local.indexOf(old)] = old.choose(id);
-    setMode('songs');
+    turnTo(old, id);
+    setMode('songs', { on });
     if (!song().levels) say(rewritten(song()));
   } else if (old.sheets) {
-    old.part = id;
-    compose(old);
-    keepScores();
-    setMode('songs');
+    turnTo(old, id);
+    setMode('songs', { on });
     say(old.auto ? rewritten(old) : 'Lendo as notas desta parte.');
   } else addScore(old.id, opened.get(old.id), old.title, id, { alone: old.alone, by: old.by, title: old.title });
+  if (on) return;
   const i = bar == null ? -1 : song().items.findIndex((item) => item.bar >= bar && item.pitch && !item.tied);
   if (i >= 0) setCurrent(i);
 }

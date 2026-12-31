@@ -30,7 +30,7 @@ export function createTimeline(part, at) {
 function moves(note, at) {
   if (!note.fx) return {};
   const seconds = at(note.start + note.beats) - at(note.start);
-  const bend = pitchCurve(note.fx.filter((f) => /^(?:[brn]\d+|vb)$/.test(f)), seconds);
+  const bend = pitchCurve(note.fx.filter((f) => /^(?:[brnpq]\d+|vb)$/.test(f)), seconds);
   const slide = pitchCurve(note.fx.filter((f) => /^g[iaol]$/.test(f)), seconds, note.glide);
   return { seconds, bend, slide };
 }

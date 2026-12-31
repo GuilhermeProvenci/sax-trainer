@@ -32,9 +32,24 @@ try {
   put('tempo', '80'); await wait(20);
   assert.equal(text('tempo-value'), '80%');
   $('song-listen').click();
-  await until(() => text('song-listen') === 'Parar', 'começar a ouvir');
+  await until(() => text('song-listen') === 'Pausar', 'começar a ouvir');
+  // pausa de verdade: para no ponto, com a nota na tela, e continua dali
+  const { state } = await load('src/app/state.ts'), { studio } = await load('src/audio/audio.ts');
+  const spot = () => state.songClock(studio().ctx.currentTime);
+  await until(() => state.songClock && spot() > 1.7, 'passar da primeira nota');
+  const stoodAt = spot(), name = text('note-name');
+  $('song-listen').click(); await wait(300);
+  assert.equal(text('song-listen'), 'Continuar');
+  assert.equal(state.listening, false);
+  assert.ok(Math.abs(state.held.spot - stoodAt) < 0.15, 'guarda o ponto exato');
+  assert.equal(text('note-name'), name, 'a nota continua na tela');
+  assert.ok(state.shown?.size, 'e os dedos também');
+  $('song-listen').click(); await until(() => state.songClock, 'continuar');
+  assert.ok(Math.abs(spot() - stoodAt) < 0.4, `segue de onde parou (${stoodAt.toFixed(2)} -> ${spot().toFixed(2)})`);
+  await wait(300); assert.equal(text('song-listen'), 'Pausar');
   $('song-listen').click(); await wait(20);
-  assert.equal(text('song-listen'), 'Ouvir');
+  all('#score .note')[0].dispatchEvent(new window.MouseEvent('click', { bubbles: true })); await wait(20);
+  // outra nota escolhida: a pausa não vale mais
   $('score-expand').click(); await wait(30);
   assert.equal($('score-bar').hidden, false);
   $('bar-loop').click(); await wait(20);

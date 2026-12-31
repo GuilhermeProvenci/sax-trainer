@@ -31,7 +31,7 @@ try {
   button('#drum-list', 'Com compasso vazio').click();
   $('drums-play').click();
   for (let i = 0; i < 50 && at == null; i++) await wait(10);
-  assert.equal($('drums-play').textContent, 'Parar');
+  assert.equal($('drums-play').textContent, 'Pausar');
   const spot = () => { const [cursor] = all('#drum-sheet-score .drum-cursor').filter((r) => !r.hasAttribute('hidden')); return cursor && `${cursor.closest('svg').dataset.row}:${Math.round(cursor.getAttribute('x'))}`; };
   const seen = new Set();
   for (at = 0; at < 12; at++) { frame(); seen.add(spot()); }

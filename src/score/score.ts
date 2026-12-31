@@ -1,4 +1,5 @@
 // A pauta: a escala inteira do sax ou uma melodia, com notas clicáveis.
+import { drift, hold, rest } from '../ui/drift.ts';
 import { parsePitch, noteName, staffStep } from '../core/notes.ts';
 import { isHairpin } from '../music/dynamics.ts';
 import { glide, stopGlide } from '../core/glide.ts';
@@ -579,6 +580,7 @@ export class Score {
     this.el.innerHTML = head == null ? drawing : `<div class="leaf">${head}${drawing}</div>`;
     this.current = -1;
     stopGlide(this.el);
+    rest(this.el);
     this.line = null;
     this.el.scrollLeft = this.el.scrollTop = 0;
     this.el.querySelector('.note')?.setAttribute('tabindex', '0');
@@ -633,8 +635,10 @@ export class Score {
       return;
     }
     if (box.left < view.left + 40 || box.right > view.left + view.width * 0.7) {
+      hold(this.el);
       this.el.scrollTo({ left: this.el.scrollLeft + box.left - view.left - view.width * 0.3, behavior });
-    }
+    } else if (follow) drift(this.el, box.left);
+    if (!follow) rest(this.el);
   }
 
   // A nota mais perto deste ponto da folha, mesmo fora da pauta: para arrastar uma seleção.
