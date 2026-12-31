@@ -4,12 +4,13 @@
 // Tudo em unidades do modelo. Cada unidade é um conjunto móvel ou um grupo de peças
 // paradas, com dois movimentos: `spread` (o sax inteiro aberto) e `apart` (a peça
 // escolhida desmontada em sapatilha, copo, braço, rubi).
+import type { Vec3 } from '../core/types.ts';
 import * as THREE from 'three';
 
 const v = (x, y, z) => new THREE.Vector3(x, y, z);
 
 // Para onde cada unidade vai com o sax aberto, visto da frente e um pouco da direita.
-const SPREAD = {
+const SPREAD: Record<string, Vec3> = {
   C_SMALL: [112, 62, 40], B: [86, 40, 34], BIS: [116, 14, 40], A: [84, -4, 34], G: [104, -26, 38], FRONT_F: [86, 74, 34], FRONT_F_LEVER: [58, 92, 26],
   GS_CUP: [70, -30, 40], GS_TOUCH: [104, -64, 40],
   LOW_CS_TOUCH: [118, 10, 10], LOW_B: [138, 0, 30], LOW_BB: [168, 14, 40], LOW_CS_CUP: [-4, -46, 90],
@@ -22,11 +23,11 @@ const SPREAD = {
   NECK: [-10, 58, 0], NECK_VENT: [-10, 58, 0], MOUTH: [-54, 75, 0], LIGATURE: [-96, 91, 0], REED: [-64, 49, 0], GUARDS: [104, -46, 30],
 };
 // Para que lado cada peça sai do tubo: a direção em que a sapatilha se afasta do furo.
-const OUT = {
+const OUT: Record<string, Vec3> = {
   upper: [0.82, 0, 0.57], lower: [0.65, 0, 0.76], side: [-0.83, 0, 0.56], front: [0, 0, 1],
 };
-const AXIS = [-0.93, 0.36, 0]; // da boquilha, para fora da boca do tudel
-const OUT_OF = {
+const AXIS: Vec3 = [-0.93, 0.36, 0]; // da boquilha, para fora da boca do tudel
+const OUT_OF: Record<string, Vec3> = {
   C_SMALL: OUT.upper, B: OUT.upper, BIS: OUT.upper, A: OUT.upper, G: OUT.upper, FRONT_F: OUT.upper, FRONT_F_LEVER: OUT.upper,
   GS_CUP: OUT.lower, GS_TOUCH: [0.7, 0, -0.7], FS: OUT.lower, F: OUT.lower, E: OUT.lower, D: OUT.lower,
   LOW_CS_TOUCH: [0.7, 0, -0.7], LOW_B: OUT.front, LOW_BB: OUT.front, LOW_CS_CUP: OUT.front, LOW_C: OUT.front, LOW_EB: [-0.92, -0.24, -0.3],
@@ -58,7 +59,7 @@ const kindOf = (mesh, padBox) => {
 // na oitava, cada conjunto é uma peça com nome
 const OCTAVE_KIND = { OCT_THUMB: 'thumb', OCT_SWIVEL: 'swivel', OCT_BODY: 'vent', OCT_NECK_PIN: 'pin', OCT_NECK: 'octave' };
 // peças paradas que têm nome próprio
-const STATIC_KIND = [[/^Tudel/, 'neck'], [/^Espiga/, 'tenon'], [/^Cortiça/, 'cork'], [/^Suportes da chave/, 'holders'], [/^Furo de oitava do tudel/, 'neckVent'], [/^Furo de oitava do corpo/, 'bodyVent'],
+const STATIC_KIND: [RegExp, string][] = [[/^Tudel/, 'neck'], [/^Espiga/, 'tenon'], [/^Cortiça/, 'cork'], [/^Suportes da chave/, 'holders'], [/^Furo de oitava do tudel/, 'neckVent'], [/^Furo de oitava do corpo/, 'bodyVent'],
   [/^mouth piece_black/, 'mouth'], [/^mouth piece_Material/, 'reed'], [/^mouth piece_brass\.001/, 'ligature']];
 const boxOf = (mesh) => {
   mesh.geometry.computeBoundingBox();
@@ -177,7 +178,7 @@ export class Exploder {
   }
 
   // Por onde a peça sai: o caminho dela, ou o que o mecanismo escolhido pede.
-  _path({ id, lift }, own = {}) { return own[id] ? v(...own[id]) : lift; }
+  _path({ id, lift }, own: Record<string, Vec3> = {}) { return own[id] ? v(...own[id]) : lift; }
 
   _rank(unit) {
     const { y } = this.center(unit.id, true);

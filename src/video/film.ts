@@ -1,5 +1,6 @@
 // Luz e lente de cinema para os vídeos: a mesma cena do site, com caixas de luz num quarto
 // escuro, fundo azul e brilho. Só é carregado quando se abre a tela de vídeo.
+import type { Vec3 } from '../core/types.ts';
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -22,7 +23,7 @@ export function createFilm({ renderer, scene, scale, handsRoot }) {
     room.background = dark;
     const box = (color, power, [w, h], at) => {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(w * spread, h * Math.min(spread, 1.4)), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(power * gain), side: THREE.DoubleSide }));
-      m.position.set(...at);
+      m.position.set(...at as Vec3);
       m.lookAt(0, 0, 0);
       room.add(m);
     };
@@ -32,7 +33,7 @@ export function createFilm({ renderer, scene, scale, handsRoot }) {
     box(0xffb45e, 5, [1, 5], [-3, -1, 6]);
     box(0x3450b0, 2.2, [9, 3], [0, -5, 2]);
     const made = pmrem.fromScene(room, blur);
-    room.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
+    room.traverse((o: any) => { o.geometry?.dispose(); o.material?.dispose(); });
     return made;
   };
   const light = boxes(new THREE.Color(0x05070f), 0.015);
@@ -119,7 +120,7 @@ export function createFilm({ renderer, scene, scale, handsRoot }) {
       if (!group) return;
       soft ??= boxes(new THREE.Color(0.08, 0.09, 0.115), 0.03, 0.2, 1.7);
       const dress = (m) => { if (!m?.isMeshStandardMaterial || dressed.has(m)) return; dressed.set(m, [m.envMap, m.envMapIntensity]); m.envMap = soft.texture; m.envMapIntensity = 1; };
-      group.traverse((o) => [o.material].flat().forEach(dress));
+      group.traverse((o: any) => [o.material].flat().forEach(dress));
       dress(floor.material);
       group.position.set(...KIT.at);
       group.rotation.y = KIT.turn;
@@ -164,7 +165,7 @@ export function createFilm({ renderer, scene, scale, handsRoot }) {
       const el = (shot.el * Math.PI) / 180;
       const unit = shot.meters ? 1 : scale;
       const d = shot.dist * unit;
-      at.set(...shot.at).multiplyScalar(unit);
+      at.set(...shot.at as Vec3).multiplyScalar(unit);
       cam.aspect = w / h;
       cam.near = Math.max(0.004, d * 0.05);
       cam.far = d + (see === 'sax' ? 6 : 14);

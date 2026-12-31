@@ -1,6 +1,8 @@
 // Formas básicas da bateria 3D: torneadas, hastes, tubos e caixas chanfradas. Só números, sem
 // Three.js, para poder ser conferido fora do navegador. Medidas em metros, y para cima.
 // Um sólido é { p: posições, n: normais, uv, t: triângulos }, tudo em listas corridas.
+import type { Vec3 } from '../core/types.ts';
+
 const { sin, cos, PI, hypot, min, max, abs } = Math;
 
 // ---------------------------------------------------------------- rotações (3x3 por linhas) e vetores
@@ -9,7 +11,7 @@ export const ry = (a) => [cos(a), 0, sin(a), 0, 1, 0, -sin(a), 0, cos(a)];
 export const rz = (a) => [cos(a), -sin(a), 0, sin(a), cos(a), 0, 0, 0, 1];
 export const mul = (a, b) => Array.from({ length: 9 }, (_, i) => { const r = i - (i % 3), c = i % 3; return a[r] * b[c] + a[r + 1] * b[c + 3] + a[r + 2] * b[c + 6]; });
 export const spin = (m, [x, y, z]) => [m[0] * x + m[1] * y + m[2] * z, m[3] * x + m[4] * y + m[5] * z, m[6] * x + m[7] * y + m[8] * z];
-export const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+export const add = (a, b, k = 1): Vec3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 export const sub = (a, b) => add(a, b, -1);
 export const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 export const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -165,7 +167,7 @@ export function box([x, y, z], chamfer = 0.0015, taper = 1) {
 }
 
 // ---------------------------------------------------------------- listas de [sólido, material]
-export const shift = (items, t, r) => items.map(([s, m]) => [moved(s, t, r), m]);
+export const shift = (items, t, r?) => items.map(([s, m]) => [moved(s, t, r), m]);
 // n cópias em volta de y
 export const ring = (n, items, start = 0) => Array.from({ length: n }, (_, k) => shift(items, [0, 0, 0], ry(start + (k * 2 * PI) / n))).flat();
 

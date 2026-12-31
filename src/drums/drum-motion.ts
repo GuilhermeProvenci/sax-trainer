@@ -15,6 +15,8 @@ export class Swing {
   x: number;
   z: number;
   limit: any;
+  declare loss: number;
+  declare twist: number;
 
   constructor({ rate, loss, size, twist = 0, limit = 0.45 }) {
     Object.assign(this, { w: rate * TAU, loss, size, twist, limit, x: 0, z: 0, vx: 0, vz: 0 });

@@ -13,8 +13,8 @@ const median = (list) => { const s = [...list].sort((a, b) => a - b); return s.l
 
 // measured: { midi: cents } -> função midi -> cents. Entre duas notas medidas vai de uma
 // à outra; o tubo muda com a chave de oitava, então cada registro tem a sua linha.
-export function offsets(measured) {
-  const all = Object.entries(measured ?? {}).map(([midi, cents]) => [Number(midi), cents]).sort((a, b) => a[0] - b[0]);
+export function offsets(measured): (midi: number) => number {
+  const all = Object.entries<number>(measured ?? {}).map(([midi, cents]): [number, number] => [Number(midi), cents]).sort((a, b) => a[0] - b[0]);
   if (!all.length) return () => 0;
   const parts = [all.filter(([m]) => m < REGISTER), all.filter(([m]) => m >= REGISTER)];
   return (midi) => {
@@ -39,7 +39,7 @@ function perMillimetre(midi) {
 // -> { millimetres: quanto puxar a boquilha (negativo: empurrar), odd: [{ midi, cents }],
 //      as notas que a boquilha não explica, spread }
 export function diagnose(measured) {
-  const all = Object.entries(measured).map(([midi, cents]) => ({ midi: Number(midi), cents, per: perMillimetre(Number(midi)) }));
+  const all = Object.entries<number>(measured).map(([midi, cents]) => ({ midi: Number(midi), cents, per: perMillimetre(Number(midi)) }));
   // a mediana não se deixa levar por uma nota que saiu errada
   const millimetres = median(all.map(({ cents, per }) => cents / per));
   const rest = all.map(({ midi, cents, per }) => ({ midi, cents: cents - millimetres * per }));
@@ -91,7 +91,7 @@ export class Needle {
   reset() { this.recent = []; this.at = null; this.midi = null; }
 
   // pinned: a nota em que o afinador está fixo, ou null; offset: o que este sax costuma errar
-  feed(exact, pinned = null, offset = () => 0) {
+  feed(exact, pinned = null, offset: (midi: number) => number = () => 0) {
     this.recent = [...this.recent.slice(-4), exact];
     const now = median(this.recent);
     if (this.at == null || Math.abs(now - this.at) > 0.5) this.at = exact;     // outra nota: vai direto

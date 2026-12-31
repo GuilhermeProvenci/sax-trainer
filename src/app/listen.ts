@@ -1,4 +1,5 @@
 // Ouvir junto.
+import type { Listener } from '../core/types.ts';
 import { keepAwake, noteOff, noteOn, studio, unlockAudio } from '../audio/audio.ts';
 import { isPlaying, loadBand, setActive, setMix, startBand } from '../audio/band.ts';
 import { $, byId } from '../core/dom.ts';
@@ -179,7 +180,7 @@ export async function listen(items, { from = 0, beat, countIn = true, note: news
   const mine = state.job;
   state.listening = true;
   controls();
-  const region = only ? { from: only.a, to: only.b, once: true } : state.mode === 'songs' && !at ? loopItems() : null;
+  const region: { from: any; to: any; once?: boolean } | null = only ? { from: only.a, to: only.b, once: true } : state.mode === 'songs' && !at ? loopItems() : null;
   if (region && (from < region.from || from > region.to)) from = region.from;
   if (needsBand() || onClock || at) {
     keepAwake(true);
@@ -255,7 +256,7 @@ function endListening() {
 // Diz se chegou ao fim sem ninguém interromper.
 // Por onde a marca passa durante uma pausa, batida a batida.
 const restStops = (i) => (state.mode === 'songs' && !isSheet() && score.track?.get(i)) || [];
-export async function follow(items, { first, until, starts, lengths, lap, total, region, mine }, { onNote, onLap = () => {} }) {
+export async function follow(items, { first, until, starts, lengths, lap, total, region, mine }, { onNote, onLap = () => {} }: { onNote: Listener; onLap?: Listener }) {
   let past = 0;               // tempos das voltas já dadas
   const next = (i) => {
     if (i !== region?.to) return i + 1;

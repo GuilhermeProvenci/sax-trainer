@@ -1,6 +1,7 @@
 // Partitura guardada compasso a compasso, como está impressa, mais o caminho a tocar
 // (ritornelos, casas). Vira a mesma lista de notas das outras músicas. Também leva a
 // parte de outro instrumento para o sax alto e monta a linha do tempo de cada voz.
+import type { Change } from '../core/types.ts';
 import { parseScore, finish } from './songs.ts';
 import { placeDynamics } from './dynamics.ts';
 import { pitchToMidi, midiToPitch, parsePitch, ALTO_TRANSPOSITION } from '../core/notes.ts';
@@ -102,7 +103,7 @@ export function rekey(song, semitones) {
     if (item.bar !== bar) { bar = item.bar; key = song.changes?.[bar]?.key ?? key; }
     return item.pitch ? { ...item, pitch: transpose(item.pitch, base + turn(key), semitones) } : item;
   });
-  const changes = Object.fromEntries(Object.entries(song.changes ?? {}).map(([b, c]) => [b, c.key == null ? c : { ...c, key: newKey(c.key) }]));
+  const changes = Object.fromEntries(Object.entries<Change>(song.changes ?? {}).map(([b, c]) => [b, c.key == null ? c : { ...c, key: newKey(c.key) }]));
   return { ...song, key: newKey(song.key ?? 0), changes, ...pick(fitRange(items)) };
 }
 const pick = ({ items, moved, octave }) => ({ ...finish({ items }), moved, octave });
@@ -125,7 +126,7 @@ export function tempoMap({ bpm, tempos }) {
 }
 
 // O que uma voz toca: [{ start, beats, midi }], em tempos (semínimas), na altura que soa.
-export function timeline(items, shift = ALTO_TRANSPOSITION) {
+export function timeline(items, shift: number = ALTO_TRANSPOSITION) {
   const out = [];
   let start = 0;
   for (const item of items) {

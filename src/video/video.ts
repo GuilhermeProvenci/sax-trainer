@@ -1,5 +1,6 @@
 // Gerar vídeo: o sax, a bateria ou os dois, com ou sem a partitura, tocando o que está aberto. Monta os
 // quadros num canvas e grava junto com o som do site (MediaRecorder), enquanto a música toca.
+import type { Change } from '../core/types.ts';
 import { melodyMarkup } from '../score/score.ts';
 import { systemMarkup, span, xOf, HEIGHT } from '../drums/drum-staff.ts';
 
@@ -38,7 +39,7 @@ const STYLE = `svg{color:${INK}}.staff,.ledger,.bar{stroke:${INK};stroke-width:.
 // Só os compassos from a to, com o tom e o compasso que valem ali.
 export function cutBars({ items, key = 0, meter = null, changes, numbers, marks, dynamics }, from, to) {
   const inside = {};
-  for (const [bar, change] of Object.entries(changes ?? {}).sort((a, b) => a[0] - b[0])) {
+  for (const [bar, change] of Object.entries<Change>(changes ?? {}).sort((a, b) => Number(a[0]) - Number(b[0]))) {
     if (Number(bar) <= from) { key = change.key ?? key; meter = change.meter ?? meter; } else if (Number(bar) <= to) inside[bar] = change;
   }
   const first = items.findIndex((i) => i.bar >= from);
@@ -98,7 +99,7 @@ export function drumRows({ bars, meter, sections, time }, first, last, { lineWid
     const to = tape ? left + some.length * width + (at + per > last ? 8 : 0) : wide;
     const shift = tape ? end - from : 0;
     some.forEach((bar, k) => {
-      const hits = [...new Set(bar.hits.map((h) => h.at))].sort((a, b) => a - b);
+      const hits = [...new Set<number>(bar.hits.map((h) => h.at))].sort((a, b) => a - b);
       if (!hits.length || hits[0] > 1e-3) hits.unshift(0);
       for (const h of hits) moments.push({ t: time(at + k, h), x: xOf(row, per, k, h, bar.beats, wide) + shift, row: tape ? 0 : row, note: bar.hits.length > 0, wide: 20 });
     });
@@ -129,9 +130,9 @@ export async function prepare({ part, mates, starts, lengths, style, label, drum
     t: starts[part.first + k] + (item.beats ? (stop.t / item.beats) * lengths[part.first + k] : 0), x: stop.x + shift[stop.row], row: rows === 1 ? 0 : stop.row, note: !!item.pitch, wide: item.pitch ? 30 : 22,
   }))).sort((a, b) => a.t - b.t);
   const panel = layout === 'both' && format === 'tall';
-  const sheet = {};
+  const sheet: Record<string, any> = {};
   const drums = staff === 'drums' && drum;
-  const make = async (lineWidth, scale, tape) => { if (drums) return engraveDrums(drum, a, b, { lineWidth, scale, tape }); const drawn = await engrave(part, mates, { lineWidth, names, scale, style, label, tape }); return { ...drawn, scale, moments: moments(drawn) }; };
+  const make = async (lineWidth, scale, tape?) => { if (drums) return engraveDrums(drum, a, b, { lineWidth, scale, tape }); const drawn = await engrave(part, mates, { lineWidth, names, scale, style, label, tape }); return { ...drawn, scale, moments: moments(drawn) }; };
   const staffs = drums ? 1 : 1 + mates.length * 0.7;
   if (layout === 'both' && !panel) { const k = (h * 0.235 * Math.min(1.6, staffs)) / (160 * staffs + 10); sheet.strip = await make(1500, k, true); }
   if (panel || layout === 'turns' || layout === 'score') {

@@ -67,7 +67,7 @@ const SCALES = Float64Array.from({ length: SIZE }, (_, i) => (i < 3 ? 0.05 : 1))
 const START = { pos: [0.075, 0, -0.045], fingers: [0, 0.35, 0.65, 0.3] };
 
 export function solveGrip(hand, neck, body, grip, from = null) {
-  const targets = new Map(grip.fingers.map((g) => [g.finger, pressPoint(neck, g, hand.fingers[g.finger].radius)]));
+  const targets = new Map<number, ReturnType<typeof pressPoint>>(grip.fingers.map((g) => [g.finger, pressPoint(neck, g, hand.fingers[g.finger].radius)]));
   // onde cada dedo ficaria se todos apertassem: a mão à vontade nesta posição
   const homes = [...targets].map(([n, t]) => t.y + 0.026 * (n - 1));
   const home = homes.length ? homes.reduce((a, b) => a + b, 0) / homes.length : -(grip.home ?? pressAt(3));
@@ -159,7 +159,7 @@ function missOf(hand, x, targets) {
 // A palheta: a ponta, o meio (onde os dedos a seguram) e o lado de cada um. A mão vem de cima do corpo,
 // a palma virada para as cordas; o polegar fica do lado grave e o indicador, dobrado, do lado agudo.
 export const PICK = { tip: [0, -0.505, 0.0015], up: unit([-0.12, -0.1, 1]), held: 0.0175 };
-const PICKING = fromAxes(...(() => { const y = unit([0.74, 0.62, -0.18]), x = unit(add(cross(y, [0, 0, -1]), y, 0)); const z = unit(cross(x, y)); return [unit(cross(y, z)), y, z]; })());
+const PICKING = fromAxes(...(() => { const y = unit([0.74, 0.62, -0.18]), x = unit(add(cross(y, [0, 0, -1]), y, 0)); const z = unit(cross(x, y)); return [unit(cross(y, z)), y, z] as const; })());
 const EDGE = 0.168;            // meia largura do corpo onde o antebraço passa
 export const pickWrist = (x) => ({ pos: [x[0], x[1], x[2]], q: mul(fromVector(x[3], x[4], x[5]), PICKING) });
 

@@ -8,9 +8,8 @@ O pedido é poder gerar de forma assíncrona, e isso vem junto com uma reestrutu
 - Vídeo: desenhar quadro a quadro fora do tempo real (`drawFrame` já recebe o instante; falta
   codificar com `VideoEncoder`) e montar o som com `OfflineAudioContext` (hoje `src/audio/audio.ts` tem
   um contexto só, global).
-- Código: separado por tela, em TypeScript e com componentes (31/12/2026, `docs/ESTRUTURA.md`). Falta baixar as
-  pendências de tipo em `tools/type-debt.json` e levar aos componentes o que ainda monta botões à mão (afinador,
-  marcador de dedos, adicionar partitura, quadro da banda).
+- Código: separado por tela, em TypeScript e com componentes (31/12/2026, `docs/ESTRUTURA.md`), sem
+  erros de tipo. Falta dar tipo ao que ainda passa como `any` fora dos componentes.
 
 ## Mais opções no vídeo (pedido em 25/12/2026)
 

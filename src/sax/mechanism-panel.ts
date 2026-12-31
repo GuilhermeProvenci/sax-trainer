@@ -6,13 +6,8 @@ import { identify, noteFor } from '../music/practice.ts';
 import { $ } from '../core/dom.ts';
 import { Shelf } from '../ui/shelf.tsx';
 import { keepInView, renderInto } from '../ui/render-into.ts';
+import { PieceCups, PieceKinds } from './piece-views.tsx';
 
-const make = (tag, text, className) => {
-  const el = document.createElement(tag);
-  if (text != null) el.textContent = text;
-  if (className) el.className = className;
-  return el;
-};
 // que pedaços cada conjunto do modelo tem
 const LEVERS = ['GS_TOUCH', 'FRONT_F', 'HIGH_FS_TOUCH'];
 const ROLLERS = ['LOW_CS_TOUCH', 'LOW_B', 'LOW_BB', 'LOW_EB', 'LOW_C'];
@@ -57,7 +52,7 @@ export class MechanismPanel {
     $('piece-work').addEventListener('click', on.onWork);
     $('piece-sound').checked = sound;
     $('piece-sound').addEventListener('change', (event) => on.onSound((event.target as HTMLInputElement).checked));
-    $('spread').addEventListener('input', (event) => on.onSpread((event.target as HTMLInputElement).value / 100));
+    $('spread').addEventListener('input', (event) => on.onSpread(Number((event.target as HTMLInputElement).value) / 100));
   }
 
   open(m) {
@@ -76,19 +71,13 @@ export class MechanismPanel {
     $('piece-work').textContent = m.demo ? 'Ver funcionando' : 'Montar';
 
     this.cups = CUPS.filter(({ id }) => m.parts.includes(id) || m.also.includes(id));
-    $('piece-cups').replaceChildren(...this.cups.map(({ id }) => {
-      const row = make('li');
-      row.dataset.cup = id;
-      row.append(make('i'), make('span', CUP_NAMES[id]), make('b'));
-      return row;
-    }));
-    $('piece-kinds').replaceChildren(...kindsOf(m).map((kind) => {
-      const row = make('li');
-      row.append(make('strong', PIECES[kind].name), make('span', PIECES[kind].about));
-      row.addEventListener('pointerenter', () => this.on.onKind(kind));
-      row.addEventListener('pointerleave', () => this.on.onKind(null));
-      return row;
-    }));
+    this.drawCups();
+    renderInto('piece-kinds', PieceKinds, { onKind: this.on.onKind, list: kindsOf(m).map((id) => ({ id, ...PIECES[id] })) });
+  }
+
+  // state: quanto cada furo está fechado, de 0 a 1; sem ele, só os nomes
+  drawCups(state = null) {
+    renderInto('piece-cups', PieceCups, { list: this.cups.map(({ id, open }) => ({ id, name: CUP_NAMES[id], open: state ? (open ? state[id] < 0.5 : state[id] > 0.5) : undefined })) });
   }
 
   close() {
@@ -114,12 +103,6 @@ export class MechanismPanel {
     const note = step?.[2] ? noteFor(step[2]) : keys.size || step ? identify(keys)?.note : null;
     $('piece-note').textContent = note ? nameOf(note.pitch) : '';
     $('piece-step').textContent = step ? step[1] : keys.size ? '' : 'Em repouso.';
-    const state = solveLinkage(keys);
-    for (const row of $('piece-cups').children) {
-      const { open } = CUPS.find((c) => c.id === row.dataset.cup);
-      const isOpen = open ? state[row.dataset.cup] < 0.5 : state[row.dataset.cup] > 0.5;
-      row.classList.toggle('shut', !isOpen);
-      row.lastChild.textContent = isOpen ? 'aberto' : 'fechado';
-    }
+    this.drawCups(solveLinkage(keys));
   }
 }

@@ -50,7 +50,7 @@ export function parseABC(text, { meter = '4/4', key = 0, unit = null } = {}) {
   for (let i = 0; i < Math.abs(key); i++) signs[key > 0 ? SHARPS[i] : SHARPS[6 - i]] = key > 0 ? '#' : 'b';
 
   const bars = [];
-  let bar = { notes: [] };
+  let bar: { notes: any[]; start?: boolean; end?: boolean; ending?: number; last?: any } = { notes: [] };
   let local = new Map();
   let triplet = 0;
   let broken = null;
@@ -100,7 +100,7 @@ export function parseABC(text, { meter = '4/4', key = 0, unit = null } = {}) {
     if (token[0] === '[') {
       const [, inside, tail] = /^\[(.*)\](.*)$/.exec(token);
       const all = inside.match(/[_=^]*[A-Ga-g][,']*[\d/]*/g);
-      const top = all.map((t) => [pitchOf(t, signs, local), lengthOf(/[\d/]*$/.exec(t)[0])]).sort((a, b) => height(a[0]) - height(b[0])).at(-1);
+      const top = all.map((t): [any, number] => [pitchOf(t, signs, local), lengthOf(/[\d/]*$/.exec(t)[0])]).sort((a, b) => height(a[0]) - height(b[0])).at(-1);
       add(top[0], top[1] * lengthOf(tail));
       continue;
     }

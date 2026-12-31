@@ -3,14 +3,14 @@
 import { restLength } from './sheet-digits.ts';
 import { readStaff, toBars, tokenOf, beatsOf } from './sheet-notes.ts';
 
-const METERS = [[4, '4/4'], [3, '3/4'], [2, '2/4'], [1.5, '3/8']];
+const METERS: [number, string][] = [[4, '4/4'], [3, '3/4'], [2, '2/4'], [1.5, '3/8']];
 const REST = { 4: 'rw', 3: 'rh.', 2: 'rh', 1.5: 'rq.' };
 const near = (a, b) => Math.abs(a - b) < 1e-6;
-const sumOf = (events) => events.reduce((n, e) => n + beatsOf(e), 0);
+const sumOf = (events): number => events.reduce((n, e) => n + beatsOf(e), 0);
 // pausas que completam `beats` tempos
 const fill = (beats) => {
   const out = [];
-  for (const [name, size] of [['h', 2], ['q', 1], ['e', 0.5], ['s', 0.25]]) while (beats > size - 1e-6) { out.push(`r${name}`); beats -= size; }
+  for (const [name, size] of [['h', 2], ['q', 1], ['e', 0.5], ['s', 0.25]] as [string, number][]) while (beats > size - 1e-6) { out.push(`r${name}`); beats -= size; }
   return out;
 };
 

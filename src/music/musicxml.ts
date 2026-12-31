@@ -113,7 +113,7 @@ function undouble({ dots, ...note }) {
 }
 
 // Timbre e naipe do "Ouvir junto", pelo nome da parte.
-const SOUNDS = [
+const SOUNDS: [RegExp, string, string][] = [
   [/clarinet|clarone|flaut|flute|oboe|fagote|bassoon/i, 'outro', 'Madeiras'],
   [/sax/i, 'sax', 'Saxofones'],
   [/trombon|posaune|euph|bombardin|tuba/i, 'trombone', 'Trombones'],
@@ -124,7 +124,7 @@ const SOUNDS = [
   [/piano|teclado|keyboard|klavier|[óo]rg[ãa]o|\borgan\b/i, 'piano', 'Base'],
 ];
 const FULL = ['guitarra', 'piano', 'bateria'];     // tocam acordes e várias vozes
-const soundOf = (name) => SOUNDS.find(([test]) => test.test(name))?.slice(1) ?? ['outro', 'Outros'];
+const soundOf = (name): string[] => SOUNDS.find(([test]) => test.test(name))?.slice(1) as string[] ?? ['outro', 'Outros'];
 
 function readPart(measures) {
   let divisions = 1;

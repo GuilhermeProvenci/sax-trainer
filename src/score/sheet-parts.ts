@@ -31,7 +31,7 @@ export const INSTRUMENTS = [
   ...list('Outros', 'outro', [['do', 'Outro, em Dó (violino, voz)', 0, /\bviolin\w*|\bviola\b|\bvo(z|ice|cal)\b/i]]),
 ];
 // "Bass Trombone" é trombone, "Bass Clarinet" é clarinete: o baixo só ganha sozinho
-export const guessInstrument = (text) => INSTRUMENTS.filter((i) => i.test.test(text)).sort((a, b) => (a.id === 'baixo') - (b.id === 'baixo'))[0]?.id ?? null;
+export const guessInstrument = (text) => INSTRUMENTS.filter((i) => i.test.test(text)).sort((a, b) => Number(a.id === 'baixo') - Number(b.id === 'baixo'))[0]?.id ?? null;
 
 // Páginas da parte do sax alto num PDF com texto. labels: o que está escrito no alto,
 // à esquerda, de cada página. -> { pages, instrument } ou null
@@ -54,7 +54,7 @@ export function findPart(labels) {
 export const pagesKey = (s, part) => (part.id === '1' ? s.id : `${s.id}:${part.id}`);
 export const partOf = (s) => s.sheets.find((p) => p.id === s.part) ?? s.sheets[0];
 
-export function newPart(s, instrument, pages) {
+export function newPart(s, instrument, pages?) {
   const { name, group, sound, shift } = INSTRUMENTS.find((i) => i.id === instrument) ?? INSTRUMENTS[0];
   const { sheets } = s;
   const same = sheets.filter((p) => p.instrument === instrument).length;
@@ -68,7 +68,7 @@ const READ = ['items', 'meter', 'key', 'changes', 'numbers', 'marks', 'range', '
 export function adopt(s, reader) {
   if (s.kind !== 'sheet' || s.sheets) return s;
   s.sheets = [];
-  const part = newPart(s, 'alto', s.pages);
+  const part: any = newPart(s, 'alto', s.pages);
   if (s.items?.length) part.frozen = Object.fromEntries(READ.map((k) => [k, s[k]]));
   if (s.edited) Object.assign(part, { edited: true, reader });
   delete s.edited;
@@ -77,7 +77,7 @@ export function adopt(s, reader) {
   return s;
 }
 
-const written = (part, bpm) => arrange({ ...part.data, bpm: bpm ?? part.data.bpm });
+const written = (part, bpm?) => arrange({ ...part.data, bpm: bpm ?? part.data.bpm });
 export function voicesOf(s) {
   const voices = s.sheets.filter((p) => p.data || p.frozen).map((p) => ({
     id: p.id, name: p.name, group: p.group, sound: p.sound,

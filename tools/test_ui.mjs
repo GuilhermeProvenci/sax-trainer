@@ -51,6 +51,38 @@ try {
   value = 5; range();
   assert.equal(input.value, '5');
 
+  // mais de um apertado: cada botão diz se está
+  renderInto('a', Choices, { onPick: () => {}, options: [{ id: 1, label: 'Um', on: true }, { id: 2, label: 'Dois', on: false }, { id: 3, label: 'Três', on: true }] });
+  assert.deepEqual(pressed('a'), ['Um', 'Três']);
+
+  // banda: a parte da pessoa fica fora da lista, o naipe fica no meio-termo e avisa todas as vozes dele
+  const { BandList } = await vite.ssrLoadModule('/src/audio/band-views.tsx');
+  got = [];
+  const voices = [{ id: 'alto', name: 'Sax alto', group: 'Saxofones' }, { id: 'g1', name: 'Guitarra 1', group: 'Base' }, { id: 'g2', name: 'Guitarra 2', group: 'Base', made: true }];
+  renderInto('b', BandList, { voices, part: 'alto', own: true, who: {}, picked: new Set(['g1']), mix: { g1: 0.5 }, onOwn: (on) => got.push(on), onPick: (ids, on) => got.push([ids, on]), onMix: (id, times) => got.push([id, times]) });
+  const [mine, section, first] = all('b', 'input[type=checkbox]'), [volume] = all('b', 'input[type=range]');
+  assert.deepEqual([all('b', '.voices .voice').length, section.indeterminate, first.checked, volume.value], [2, true, true, '50']);
+  mine.click(); first.click();
+  volume.value = '150'; volume.dispatchEvent(new window.Event('input', { bubbles: true }));
+  assert.deepEqual(got, [false, [['g1'], false], ['g1', 1.5]]);
+  assert.match($('b').textContent, /o que guitarra 2 toca foi inventado/);
+
+  // páginas do PDF: a miniatura só vem quando a página aparece, uma vez, e troca com o arquivo
+  const { PdfPages } = await vite.ssrLoadModule('/src/score/score-views.tsx');
+  const eyes = new Map(), tick = () => new Promise((done) => setTimeout(done, 30));
+  globalThis.IntersectionObserver = class { constructor(seen) { this.seen = seen; } observe(el) { eyes.set(el, this); } disconnect() { this.seen = () => {}; } };
+  got = [];
+  const pages = (file, chosen) => renderInto('c', PdfPages, { file, count: 2, chosen: new Set(chosen), draw: async (i) => { got.push(i); return document.createElement('canvas'); }, onPick: () => {} });
+  pages(1, [0]);
+  for (let i = 0; i < 50 && eyes.size < 2; i++) await tick();
+  assert.deepEqual([got, pressed('c')], [[], ['1']]);
+  const [page] = all('c', 'button');
+  eyes.get(page).seen([{ isIntersecting: true }]); await tick();
+  pages(1, [0, 1]); await tick();
+  assert.deepEqual([got, page.querySelectorAll('canvas').length, pressed('c')], [[0], 1, ['1', '2']], 'marcar uma página não apaga a miniatura');
+  pages(2, []); await tick();
+  assert.equal(all('c', 'canvas').length, 0, 'outro arquivo começa sem miniaturas');
+
   // menos e mais param nos limites
   got = [];
   renderInto('d', Stepper, { id: 'toms', label: 'Tons', value: 3, min: 1, max: 3, onStep: (by) => got.push(by) });

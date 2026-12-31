@@ -181,7 +181,7 @@ export class HandPlacement {
   register(side, scene) {
     const root = scene.getObjectByName(`Hand${side}Root`);
     if (!root) return null;
-    const hand = {
+    const hand: Record<string, any> = {
       side,
       scene,
       root,
@@ -416,8 +416,8 @@ export class HandPlacement {
     wrist.matrixWorld.decompose(v3(), new THREE.Quaternion(), hand.handScaleRest);
     hand.handFromRoot = wrist.matrixWorld.clone().invert().multiply(hand.root.matrixWorld);
 
-    const knuckle = {};
-    const tip = {};
+    const knuckle: Record<string, THREE.Vector3> = {};
+    const tip: Record<string, THREE.Vector3> = {};
     for (const finger of FINGERS) {
       const base = this.bone(hand, `${finger}_1`);
       if (base) knuckle[finger] = base.getWorldPosition(v3());
@@ -599,7 +599,7 @@ export class HandPlacement {
   // keys, palm toward the tube, fingers pointing to the front.
   _fitBase(hand) {
     const home = HOME[hand.side];
-    const sections = {};
+    const sections: Record<string, any> = {};
     const contacts = {};
     // Points marked with the mouse (Low C: all six main fingers pressing) win
     // over the key parts, whose heights are off (they are back levers).
@@ -1292,7 +1292,7 @@ export class HandPlacement {
     };
     for (const hand of this.hands.values()) {
       if (!hand.ready) continue;
-      for (const s of Object.values(hand.tube.sections)) ball(s.center, 0x3399ff, 0.004);
+      for (const s of Object.values<any>(hand.tube.sections)) ball(s.center, 0x3399ff, 0.004);
       ball(hand.thumbRest, 0xff33cc);
       if (hand.debugArm) {
         ball(hand.debugArm.S, 0xff3333, 0.008); // shoulder

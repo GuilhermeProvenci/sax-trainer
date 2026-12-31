@@ -14,7 +14,7 @@ export function showLevel(volume, clipped = false) {
   if (volume != null && now - levelAt < 60) return;
   levelAt = now;
   const part = volume ? Math.max(0, Math.min(1, 1 + (20 * Math.log10(volume)) / 60)) : 0;    // 60 dB na barra
-  $('mic-level').firstElementChild.style.width = `${Math.round(part * 100)}%`;
+  ($('mic-level').firstElementChild as HTMLElement).style.width = `${Math.round(part * 100)}%`;
   $('mic-level').classList.toggle('clipped', clipped);
   $('mic-level').classList.toggle('low', part < 0.35);
   if (part >= 0.35) quietSince = now;

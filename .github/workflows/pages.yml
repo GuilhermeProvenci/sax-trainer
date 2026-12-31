@@ -1,4 +1,4 @@
-# Confere e publica o site. Vale depois de trocar, uma vez, Settings > Pages > Source para "GitHub Actions".
+# Confere e publica o site. No GitHub, Settings > Pages > Source fica em "GitHub Actions".
 name: Publicar
 on:
   push:

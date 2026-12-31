@@ -62,7 +62,7 @@ export function hear(input, inputRate) {
 // `cents` é sempre a distância até a nota afinada; `exact`, a altura que soou.
 export class NoteTracker {
   noise: number;
-  offset: () => number;
+  offset: (midi: number) => number;
   expected: any;
   midi: any;
   at: number;
@@ -204,7 +204,7 @@ export async function openEar(onEvent, { onLost = () => {}, device = '' } = {}) 
   raw.fftSize = WINDOW;
   const source = ctx.createMediaStreamSource(stream);
   source.connect(raw);
-  let last = source;
+  let last: AudioNode = source;
   for (const q of RUMBLE.steps) {
     const filter = ctx.createBiquadFilter();
     filter.type = 'highpass';

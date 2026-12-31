@@ -109,7 +109,7 @@ function voice(hits, beats, unit, x, up) {
   for (let start = 0; start < beats - 1e-4; start += unit) {
     const end = Math.min(beats, start + unit);
     const inside = hits.filter((h) => h.at >= start - 1e-4 && h.at < end - 1e-4);
-    const onsets = [...new Set(inside.map((h) => +h.at.toFixed(3)))].sort((a, b) => a - b);
+    const onsets = [...new Set<number>(inside.map((h) => +h.at.toFixed(3)))].sort((a, b) => a - b);
     const figure = (length) => (length >= 0.9 ? 'q' : length >= 0.4 ? 'e' : 's');
     // o bumbo não leva pausas: a página fica limpa, como se escreve para bateria
     if (!onsets.length) { if (up && hits.length) out += rest(figure(end - start), x(start + (end - start) / 4)); continue; }

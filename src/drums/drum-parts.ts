@@ -130,7 +130,7 @@ export const kickPatch = (y) => [[rod([0, y + 0.0004, 0], [0, y + 0.0014, 0], 0.
 
 // ---------------------------------------------------------------- pratos: origem no furo, onde o prato balança
 // proporções: cúpula, altura dela, curva do corpo e o quanto ele cai só perto da borda
-const SHAPE = { ataque: [0.27, 0.086, 0.104, 1.7], conducao: [0.275, 0.11, 0.087, 1.7], splash: [0.283, 0.094, 0.102, 1.7], chimbal: [0.258, 0.096, 0.079, 1.7] };
+const SHAPE: Record<string, [number, number, number, number]> = { ataque: [0.27, 0.086, 0.104, 1.7], conducao: [0.275, 0.11, 0.087, 1.7], splash: [0.283, 0.094, 0.102, 1.7], chimbal: [0.258, 0.096, 0.079, 1.7] };
 const THICK = 0.0016;
 const profiles = new Map();
 export function cymbalProfile(type, R) {
@@ -163,7 +163,7 @@ export function cymbalPlate({ type, R }) {
 // ---------------------------------------------------------------- pedais
 // No espaço do pedal a origem é o chão embaixo do eixo, +z para o baterista. A ponta da sapata puxa
 // a corrente, que desce do lado da pele e gira a came: o batedor vai para a frente.
-export const PEDAL = { press: 0.1, board: 0.28, cam: 0.036, axle: 0.15, shaft: 0.165, off: 0.062, heel: 0.026, x: 0.022, link: 0.01, links: 14, arm: 0.028, armAt: 0.4, springAt: 0.04, springX: 0.084 };
+export const PEDAL: Record<string, number> = { press: 0.1, board: 0.28, cam: 0.036, axle: 0.15, shaft: 0.165, off: 0.062, heel: 0.026, x: 0.022, link: 0.01, links: 14, arm: 0.028, armAt: 0.4, springAt: 0.04, springX: 0.084 };
 PEDAL.hinge = PEDAL.board * cos(PEDAL.press) - PEDAL.cam;
 PEDAL.toe = PEDAL.heel + PEDAL.board * sin(PEDAL.press);        // altura da ponta com o pé no fundo
 const TILT = asin((PEDAL.off - 0.022) / PEDAL.shaft);           // inclinação do batedor encostado na pele

@@ -1,5 +1,6 @@
 // Guitarra 3D: a cena, a câmera e o relógio do que as mãos fazem. A guitarra, as cordas e as mãos moram em
 // guitar-rig.ts; o som é o da banda (band.ts). Aqui só se diz em que hora da música se está.
+import type { Vec3 } from '../core/types.ts';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -21,7 +22,7 @@ function createFade() {
     add(side, root, shoulder) {
       const uniforms = sides[side] = { armFade: fade, armWrist: { value: new THREE.Vector3() }, armElbow: { value: new THREE.Vector3(0, -1, 0) }, armShoulder: { value: shoulder } };
       const seen = new Set();
-      root.traverse((o) => {
+      root.traverse((o: any) => {
         if (!o.isMesh || seen.has(o.material)) return;
         seen.add(o.material);
         o.material.transparent = true;
@@ -110,7 +111,7 @@ export function createGuitar({ viewport, onLoading, onError }) {
   function bring(id) {
     if (!bodies.has(id)) {
       const got = Promise.all([load(`guitarras/${id}.glb`), fetch(assetUrl(`guitarras/${id}.json`)).then((r) => { if (!r.ok) throw new Error(`${id}.json: ${r.status}`); return r.json(); })]).then(([{ scene: body }, data]) => {
-        body.traverse((o) => {
+        body.traverse((o: any) => {
           if (!o.isMesh) return;
           o.castShadow = o.receiveShadow = true;
           if (o.material.map) o.material.map.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
@@ -147,7 +148,7 @@ export function createGuitar({ viewport, onLoading, onError }) {
     });
     rig = createGuitarRig({ guitar, data, arms: { L: L.scene, R: R.scene }, ask: (queue) => workers.forEach((worker, k) => worker.postMessage({ queue: queue.filter((_, i) => i % workers.length === k) })) });
     for (const worker of workers) worker.postMessage(rig.numbers);
-    for (const [side, arm] of [['L', L.scene], ['R', R.scene]]) fade.add(side, arm, new THREE.Vector3(...rig.bodies[side].shoulder).applyMatrix4(rig.space));
+    for (const [side, arm] of [['L', L.scene], ['R', R.scene]] as const) fade.add(side, arm, new THREE.Vector3(...rig.bodies[side].shoulder).applyMatrix4(rig.space));
     for (const mesh of rig.hands.meshes()) { mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; }
     scene.add(rig.group);
     rig.setPart(null);
@@ -258,7 +259,7 @@ export function createGuitar({ viewport, onLoading, onError }) {
     const at = now(), { left, right } = rig.update(at, origin == null);
     for (const [side, wrist] of [['L', left], ['R', right]]) {
       const hand = rig.hands.hands.get(side);
-      if (wrist && hand?.elbow) fade.place(side, world(...wrist.pos, moved), hand.elbow);
+      if (wrist && hand?.elbow) fade.place(side, world(...wrist.pos as Vec3, moved), hand.elbow);
     }
     const goal = hands === 'dim' ? 1 : 0, step = dt / 0.45;
     fade.fade.value += Math.max(-step, Math.min(step, goal - fade.fade.value));

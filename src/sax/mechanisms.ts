@@ -16,7 +16,8 @@ const DOWN_TO_C = [...DOWN_TO_D, 'RPC'];
 const PALMS = ['OCT', 'PALM_D', 'PALM_Eb'];
 const TOP_F = [...PALMS, 'SIDE_E', 'PALM_F'];
 
-export const GROUPS = [
+export interface Mechanism { id: string; name: string; key?: string; parts: string[]; also?: string[]; with?: string[]; [more: string]: any }
+export const GROUPS: { id?: string; name?: string; items: Mechanism[]; [more: string]: any }[] = [
   { name: 'Mão esquerda', items: [
     {
       id: 'si', name: 'Si', key: 'L1', parts: ['B'], also: ['C_SMALL'],

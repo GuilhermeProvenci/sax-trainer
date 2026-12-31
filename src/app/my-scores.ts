@@ -31,7 +31,7 @@ export async function reopenScores() {
   if (list.includes(base())) { renderSongs(); bandLabels(); }
 }
 
-export function addScore(id, xml, fallback, part, { alone, by, title: named } = {}) {
+export function addScore(id, xml, fallback, part, { alone, by, title: named }: { alone?: number; by?: string; title?: string } = {}) {
   const read = parseMusicXML(xml, part, alone);
   const next = finishSong({ ...read, id, alone, title: named ?? read.title ?? fallback, by: by ?? read.by });
   const at = mine.findIndex((s) => s.id === id);

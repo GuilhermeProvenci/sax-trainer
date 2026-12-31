@@ -1,5 +1,6 @@
 // Trecho marcado na mesa de escrever: das notas a até b da música que está na tela.
 // Copiar, colar, repetir, mover, virar do avesso, apagar. Sem DOM.
+import type { Change } from '../core/types.ts';
 import { partOf, compose, remember, locate } from '../score/sheet-parts.ts';
 import { overwrite, addBar, emptyBar, read, show, shiftTables, cursor } from './writing.ts';
 import { meterAt, transpose, LOW, HIGH } from './arrangement.ts';
@@ -98,7 +99,7 @@ export function removeBars(s, range) {
   return { index: cursor(s, Math.min(first, data.measures.length - 1), 0) };
 }
 
-const keyAt = (s, bar) => { let key = s.key ?? 0; for (const [from, change] of Object.entries(s.changes ?? {})) if (Number(from) <= bar && change.key != null) key = change.key; return key; };
+const keyAt = (s, bar) => { let key = s.key ?? 0; for (const [from, change] of Object.entries<Change>(s.changes ?? {})) if (Number(from) <= bar && change.key != null) key = change.key; return key; };
 // Graus da escala a partir do Dó 0, com o acidente que a armadura dá.
 export const stepIndex = (pitch) => { const { letter, octave } = parsePitch(pitch); return octave * 7 + LETTERS.indexOf(letter); };
 export const pitchAt = (index, key) => { const letter = LETTERS[((index % 7) + 7) % 7]; return `${letter}${signOf(letter, { 1: key }, 1)}${Math.floor(index / 7)}`; };

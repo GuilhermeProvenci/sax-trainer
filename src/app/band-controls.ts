@@ -18,21 +18,21 @@ export function setupBandControls() {
   for (const id of ['song-part', 'bar-part']) byId(id).addEventListener('change', (event) => { choosePart((event.target as HTMLInputElement).value); (event.target as HTMLElement).blur(); });
   for (const id of ['song-band', 'bar-band']) byId(id).addEventListener('click', (event) => {
     if (!panel.open) panel.render({ voices: voicesNow(), part: song().part, picked: prefs.band[song().id] ?? [], own: prefs.own, mixes: base().mixes, mix: prefs.mix[song().id] });
-    panel.toggle(event.currentTarget);
+    panel.toggle(event.currentTarget as HTMLElement);
   });
   $('drums-mix').addEventListener('click', (event) => {
     if (!panel.open) {
       const { song: id, voices, picked } = state.drumDesk.band();
       panel.render({ voices, picked, own: prefs.drumOwn !== false, mix: prefs.mix[id], self: { label: 'A bateria', mix: DRUM_PART, hint: 'Desmarque para tocar na sua bateria com a banda acompanhando.' } });
     }
-    panel.toggle(event.currentTarget);
+    panel.toggle(event.currentTarget as HTMLElement);
   });
   $('guitar-mix').addEventListener('click', (event) => {
     if (!panel.open) {
       const { song: id, voices, picked, own } = state.guitarDesk.band();
       panel.render({ voices, picked, own: prefs.guitarOwn !== false, mix: prefs.mix[id], self: { label: 'A guitarra', mix: own, hint: 'Desmarque para tocar na sua guitarra com a banda acompanhando.' } });
     }
-    panel.toggle(event.currentTarget);
+    panel.toggle(event.currentTarget as HTMLElement);
   });
   $('band-all').addEventListener('click', () => panel.all(true));
   $('band-none').addEventListener('click', () => panel.all(false));

@@ -10,10 +10,12 @@ import { LOOSE } from './original-sheet.ts';
 import { base, say } from './screen.ts';
 import { state } from './state.ts';
 import { mine, prefs, setPref } from './storage.ts';
+import { PdfPages } from '../score/score-views.tsx';
+import { renderInto } from '../ui/render-into.ts';
 
 // Escolher, num PDF com a banda inteira, as páginas da parte que interessa.
 let pdf = null;
-let chosen = new Set();
+let chosen = new Set<number>();
 let source = null;            // o arquivo aberto, para guardar com a partitura
 let receiver = null;           // partitura que recebe a parte; null: partitura nova
 
@@ -21,11 +23,22 @@ export function closePages() {
   pdf?.close();
   pdf = null;
   $('pages').hidden = true;
-  $('pages-grid').replaceChildren();
+  drawPages();
 }
 
+let fileCount = 0;
+function drawPages() {
+  const now = pdf;
+  renderInto('pages-grid', PdfPages, {
+    file: fileCount,
+    count: now?.count ?? 0,
+    chosen,
+    draw: (i) => now.draw(i, 460).catch(() => null),
+    onPick(i) { if (!chosen.delete(i)) chosen.add(i); markPages(); },
+  });
+}
 function markPages(write = true) {
-  [...$('pages-grid').children].forEach((button, i) => button.setAttribute('aria-pressed', String(chosen.has(i))));
+  drawPages();
   if (write) $('pages-list').value = formatPages(chosen);
   $('pages-open').disabled = !chosen.size;
 }
@@ -37,6 +50,7 @@ async function choosePages(file, into = null) {
   source = file;
   receiver = into;
   const mineNow = pdf;
+  fileCount++;
   $('pages-title').textContent = into ? `Outra parte de “${into.title}”` : 'Que páginas são a sua parte?';
   $('pages-name-row').hidden = !!into;
   $('pages-open').textContent = into ? 'Adicionar' : 'Abrir';
@@ -45,23 +59,6 @@ async function choosePages(file, into = null) {
   $('pages-name').value = file.name.replace(/\.pdf$/i, '').replace(/^[0-9a-f]{10,}[_-]/i, '').replace(/[_\s]+/g, ' ').trim().slice(0, 60);
   $('pages-status').textContent = `${pdf.count} páginas. Clique nas ${into ? 'dessa' : 'da sua'} parte ou escreva os números, como 1-3.`;
   $('pages').hidden = false;
-  const watch = new IntersectionObserver((entries) => entries.forEach(async ({ isIntersecting, target }) => {
-    if (!isIntersecting) return;
-    watch.unobserve(target);
-    const small = await mineNow.draw(Number(target.dataset.i), 460).catch(() => null);
-    if (small && pdf === mineNow) target.prepend(small);
-  }), { root: $('pages-grid'), rootMargin: '300px' });
-  $('pages-grid').replaceChildren(...Array.from({ length: pdf.count }, (_, i) => {
-    const button = document.createElement('button');
-    const number = document.createElement('span');
-    button.dataset.i = i;
-    button.setAttribute('aria-label', `Página ${i + 1}`);
-    number.textContent = i + 1;
-    button.append(number);
-    button.addEventListener('click', () => { if (!chosen.delete(i)) chosen.add(i); markPages(); });
-    watch.observe(button);
-    return button;
-  }));
   markPages();
   $('pages-list').focus();
   $('pages-list').select();
@@ -70,7 +67,7 @@ async function choosePages(file, into = null) {
   const before = formatPages(chosen);
   const found = findPart(await mineNow.heads().catch(() => []));
   if (!found || pdf !== mineNow || formatPages(chosen) !== before) return;
-  chosen = new Set(found.pages);
+  chosen = new Set<number>(found.pages);
   markPages();
   $('pages-grid').children[found.pages[0]].scrollIntoView({ block: 'nearest' });
   $('pages-status').textContent = `Pelo texto do PDF, o sax alto está ${found.pages.length > 1 ? 'nas páginas' : 'na página'} ${formatPages(chosen)}. Confira nas miniaturas.`;
@@ -102,7 +99,7 @@ export function setupOpenFile() {
   $('pages-instrument').append(...INSTRUMENTS.map((i) => new Option(i.name, i.id)));
 
   $('pages-list').addEventListener('input', (event) => {
-    chosen = new Set(parsePages((event.target as HTMLInputElement).value, pdf.count) ?? []);
+    chosen = new Set<number>(parsePages((event.target as HTMLInputElement).value, pdf.count) ?? []);
     markPages(false);
   });
   $('pages-cancel').addEventListener('click', closePages);

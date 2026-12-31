@@ -63,7 +63,7 @@ const AMPS = {
     after: [['highpass', 110, 0.8], ['peaking', 1100, 0.8, 4], ['peaking', 2800, 0.8, 3], ['lowpass', 4800, 0.8]], level: 0.16,
   },
 };
-for (const amp of Object.values(AMPS)) amp.give = amp.drive.length > 1 ? 0.03 : 0.5;
+for (const amp of Object.values<any>(AMPS)) amp.give = amp.drive.length > 1 ? 0.03 : 0.5;
 
 // Os timbres da tela Guitarra. 'musica': o que a partitura pede.
 // times: iguala o volume de um para outro (medido em LUFS)

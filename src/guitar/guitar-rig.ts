@@ -1,5 +1,6 @@
 // A guitarra em cena: o modelo, as seis cordas, a palheta e as duas mãos. Recebe uma parte já digitada
 // (fretboard.ts) e, a cada quadro, a hora da música; o resto sai dela.
+import type { Vec3, Quat } from '../core/types.ts';
 import * as THREE from 'three';
 import { GuitarHands } from './guitar-hands.ts';
 import { createNeck, solvePick, pickWrist, wristOf, PICK } from './guitar-grip.ts';
@@ -71,12 +72,12 @@ export function createGuitarRig({ guitar, data, arms, ask }) {
     row.still = key;
     const base = neck.stringX(s, y), stop = y ? [base + shift, y, 0.0004 + r] : [nut[0], 0, nut[2] + r];
     const put = (i, x, py, z) => { for (let k = 0; k < SIDES; k++) { const a = (k / SIDES) * Math.PI * 2; row.position.setXYZ(i * SIDES + k, x + Math.cos(a) * r, py, z + Math.sin(a) * r); } };
-    put(0, ...tail);
+    put(0, ...tail as Vec3);
     for (let i = 0; i <= SEGMENTS; i++) {
       const t = i / SEGMENTS, away = Math.sin(Math.PI * t) * swing;
       put(i + 1, bridge[0] + (stop[0] - bridge[0]) * t + away, bridge[1] + (stop[1] - bridge[1]) * t, bridge[2] + r + (stop[2] - bridge[2] - r) * t + away * 0.25);
     }
-    if (y) { put(SEGMENTS + 2, nut[0], 0, nut[2] + r); row.head = true; } else put(SEGMENTS + 2, ...post);
+    if (y) { put(SEGMENTS + 2, nut[0], 0, nut[2] + r); row.head = true; } else put(SEGMENTS + 2, ...post as Vec3);
     row.position.needsUpdate = true;
   }
   // do capotraste à tarraxa, parado
@@ -130,8 +131,8 @@ export function createGuitarRig({ guitar, data, arms, ask }) {
     const r = fromVector(0, 0, spin), tip = [x, y, z];
     const wrist = { pos: add(tip, turn(r, sub(grasp.pos, PICK.tip))), q: mul(r, grasp.q) };
     wrist.pos[2] -= muted * 0.004;
-    pick.position.set(...tip);
-    pick.quaternion.set(...r).multiply(pick.userData.rest);
+    pick.position.set(...tip as Vec3);
+    pick.quaternion.set(...r as Quat).multiply(pick.userData.rest);
     hands.pose('R', held.x, wrist, bodies.R, space);
     return wrist;
   }
@@ -158,7 +159,7 @@ export function createGuitarRig({ guitar, data, arms, ask }) {
   let gaveAt = 0;
   function separate(x, holding, wrist, now) {
     const pose = (v, n) => { const i = (n - 1) * 4; return finger(left.fingers[n], v[i], v[i + 1], v[i + 2], v[i + 3]).p; };
-    const own = thumb(left.thumb, x, THUMB).p, from = Array.from(x.subarray(FINGER(1), THUMB)), held = new Set(holding), poses = {};
+    const own = thumb(left.thumb, x, THUMB).p, from = Array.from<number>(x.subarray(FINGER(1), THUMB)), held = new Set<number>(holding), poses = {};
     const passed = now - gaveAt, keep = passed >= 0 && passed < 0.2 ? Math.exp(-passed / 0.05) : 0;
     gaveAt = now;
     let bent = 0;                            // quem aperta também se desfaz devagar, sem a polpa sair da corda
@@ -273,7 +274,7 @@ export function createGuitarRig({ guitar, data, arms, ask }) {
   }
   // quiet: a música está parada nesta hora; nada balança
   function update(now, quiet = false) {
-    const { pressed = new Map(), wrist, x } = drawLeft(now) ?? {};
+    const { pressed = new Map(), wrist, x }: { pressed?: Map<any, any>; wrist?: any; x?: any } = (drawLeft(now) as any) ?? {};
     const hand = drawPick(times ? pickAt(times, now) : { string: 2.5, lift: 1, muted: 0 });
     drawStrings(pressed, now, quiet);
     return { left: wrist, right: hand, state: x };

@@ -1,4 +1,5 @@
 // Gerar compasso: três ideias que combinam com a música.
+import type { Change } from '../core/types.ts';
 import { $ } from '../core/dom.ts';
 import { KINDS as IDEAS, ideas } from '../music/ideas.ts';
 import { noteFor } from '../music/practice.ts';
@@ -42,9 +43,8 @@ function drawIdeas() {
   $('ideas-about').textContent = many === 1 ? `Ideias para o compasso ${barNumber(from)}` : `Ideias para os compassos ${barNumber(from)} a ${barNumber(from + many - 1)}`;
   $('ideas-next').textContent = many === 1 ? 'Próximo compasso' : 'Próximos compassos';
   drawKinds();
-  const key = Object.entries(s.changes ?? {}).reduce((now, [bar, change]) => (Number(bar) <= from && change.key != null ? change.key : now), s.key ?? 0);
-  $('ideas-list').replaceChildren(...state.idea.lists.map((list, k) => {
-    const button = document.createElement('button');
+  const key = Object.entries<Change>(s.changes ?? {}).reduce((now, [bar, change]) => (Number(bar) <= from && change.key != null ? change.key : now), s.key ?? 0);
+  state.idea.cards = state.idea.lists.map((list, k) => {
     let bar = from;
     let left = null;
     const size = (b) => s.items.filter((i) => i.bar === b).reduce((sum, i) => sum + i.beats, 0);
@@ -56,13 +56,14 @@ function drawIdeas() {
     const { width, height, svg } = melodyMarkup(items, { style: prefs.names, names: many === 1, key, editing: true });
     // sem o vazio de cima, que só as notas muito agudas usam
     const top = items.some((t) => t.pitch && noteFor(t.pitch).midi > 81) ? 6 : 34;
-    button.innerHTML = `<svg viewBox="0 ${top} ${width} ${height - top - 4}" aria-hidden="true">${svg.replace(/ (tabindex|role|aria-label)="[^"]*"/g, '')}</svg>`;
-    button.setAttribute('aria-label', `Ideia ${k + 1}: pôr na partitura e ouvir`);
-    button.title = 'Pôr na partitura e ouvir';
-    button.setAttribute('aria-pressed', 'false');
-    button.addEventListener('click', () => useIdea(k));
-    return button;
-  }));
+    return {
+      id: k,
+      spoken: `Ideia ${k + 1}: pôr na partitura e ouvir`,
+      hint: 'Pôr na partitura e ouvir',
+      drawing: `<svg viewBox="0 ${top} ${width} ${height - top - 4}" aria-hidden="true">${svg.replace(/ (tabindex|role|aria-label)="[^"]*"/g, '')}</svg>`,
+    };
+  });
+  drawCards();
   chooseToEdit(range.a);
   pick(range);
 }
@@ -73,6 +74,8 @@ const drawKinds = () => renderInto('ideas-kinds', Choices, {
   onPick(kind) { state.idea.kind = kind; drawIdeas(); },
   options: IDEAS.map(([id, label]) => ({ id, label })),
 });
+
+const drawCards = () => renderInto('ideas-list', Choices, { options: state.idea.cards, chosen: state.idea.used, onPick: useIdea });
 
 function useIdea(k) {
   if (state.listening) quit();
@@ -86,7 +89,7 @@ function useIdea(k) {
   const range = area.barRange(s, from, from + many - 1);
   afterEdit(range.a);
   pick(range);
-  [...$('ideas-list').children].forEach((button, n) => button.setAttribute('aria-pressed', String(n === k)));
+  drawCards();
   // com o compasso de antes, para ouvir como encaixa
   const before = from > 0 ? area.barRange(s, from - 1) : range;
   listen(song().items, { from: before.a, beat: songBeat(), countIn: false, only: { a: before.a, b: range.b } });

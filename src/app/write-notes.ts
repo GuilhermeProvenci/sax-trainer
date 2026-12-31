@@ -1,4 +1,5 @@
 // Escrever: cada nota escolhida entra logo depois da marcada.
+import type { Change } from '../core/types.ts';
 import { $, byId } from '../core/dom.ts';
 import { noteFor } from '../music/practice.ts';
 import { finish as finishSong } from '../music/songs.ts';
@@ -15,6 +16,7 @@ import { name, say, song } from './screen.ts';
 import { state } from './state.ts';
 import { Keys } from '../ui/keys.tsx';
 import { renderInto } from '../ui/render-into.ts';
+import { Choices } from '../ui/choices.tsx';
 
 export const pen = { value: 'q', dot: false };
 const PEN = { w: 4, h: 2, q: 1, e: 0.5, s: 0.25, t: 0.125 };
@@ -34,16 +36,23 @@ export function setWriting(on) {
   setPen();
 }
 
-function setPen(next) {
+function setPen(next?: string) {
   if (next === '.') pen.dot = !pen.dot; else if (next) { pen.value = next; pen.dot = false; }
-  for (const button of $('pen').children) button.setAttribute('aria-pressed', String(button.dataset.pen === '.' ? pen.dot : button.dataset.pen === pen.value));
+  renderInto('pen', Choices, {
+    mark: 'pen',
+    onPick: setPen,
+    options: [
+      ...FIGURES.map(([id, label]) => ({ id, on: id === pen.value, drawing: glyph(id), spoken: label, hint: `${label} (tecla ${{ w: 7, h: 6, q: 5, e: 4, s: 3, t: 2 }[id]})` })),
+      { id: '.', on: pen.dot, label: 'Ponto', hint: 'Ponto de aumento (tecla ponto)' },
+    ],
+  });
 }
 
 // Esta letra com o acidente que a armadura dá naquele ponto da música.
 export function inKey(letter, octave, i) {
   const { items, changes = {} } = song();
   let { key = 0 } = song();
-  for (const [bar, change] of Object.entries(changes)) if (Number(bar) <= items[i].bar && change.key != null) key = change.key;
+  for (const [bar, change] of Object.entries<Change>(changes)) if (Number(bar) <= items[i].bar && change.key != null) key = change.key;
   const sign = key > 0 && 'FCGDAEB'.slice(0, key).includes(letter) ? '#' : key < 0 && 'BEADGCF'.slice(0, -key).includes(letter) ? 'b' : '';
   return `${letter}${sign}${octave}`;
 }
@@ -141,20 +150,11 @@ export function respell(i, sign) {
 }
 
 export function setupWriteNotes() {
-  $('pen').append(...FIGURES.map(([value, label]) => {
-    const button = document.createElement('button');
-    button.dataset.pen = value;
-    button.title = `${label} (tecla ${{ w: 7, h: 6, q: 5, e: 4, s: 3, t: 2 }[value]})`;
-    button.setAttribute('aria-label', label);
-    button.innerHTML = glyph(value);
-    return button;
-  }), Object.assign(document.createElement('button'), { textContent: 'Ponto', title: 'Ponto de aumento (tecla ponto)' }));
-  $('pen').lastElementChild.dataset.pen = '.';
+  setPen();
 
   $('write-on').addEventListener('click', () => setWriting(!state.writing));
-  $('pen').addEventListener('click', (event) => { const next = (event.target as HTMLElement).closest('button')?.dataset.pen; if (next) setPen(next); });
   $('pen-rest').addEventListener('click', () => write(null));
-  for (const [id, way] of [['pen-up', 7], ['pen-down', -7]]) byId(id).addEventListener('click', () => change('step', way));
+  for (const [id, way] of [['pen-up', 7], ['pen-down', -7]] as const) byId(id).addEventListener('click', () => change('step', way));
   $('bar-add').addEventListener('click', bars(addBar));
   $('bar-cut').addEventListener('click', bars(removeBar));
   $('edit-mark').addEventListener('change', ({ target }) => { const mark = (target as HTMLInputElement).value; bars((s, i) => setDynamic(s, i, mark === 'none' ? null : mark))(); (target as HTMLElement).blur(); });

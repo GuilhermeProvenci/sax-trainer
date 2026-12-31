@@ -43,7 +43,7 @@ function ledgers(x, step) {
 
 const accidental = (sign, x, step) => `<path class="ink" d="${ACCIDENTAL[sign].d}" transform="translate(${f(x)} ${f(yOf(step) - ACCIDENTAL[sign].middle * UNIT)}) scale(${UNIT})"/>`;
 
-function head(x, step, hollow, wide) {
+function head(x, step, hollow?, wide?) {
   const y = yOf(step);
   const outer = `<ellipse class="${hollow ? 'hollow' : 'ink'}" cx="${x}" cy="${y}" rx="${wide ? 6.6 : 5.6}" ry="${hollow ? 3.7 : 4.4}" transform="rotate(${wide ? 0 : -22} ${x} ${y})"/>`;
   return outer;
@@ -52,14 +52,14 @@ function head(x, step, hollow, wide) {
 const spoken = (pitch, style) => `${noteName(pitch, style)}${parsePitch(pitch).octave}`.replace('♯', ' sustenido ').replace('♭', ' bemol ');
 
 // tall: até onde vai o fundo da nota; em grupo, atravessa as pautas de todos
-function column(i, x, width, pitch, inner, label, style, height = HEIGHT, tall = height) {
+function column(i, x, width, pitch, inner, label?, style?, height = HEIGHT, tall = height) {
   return `<g class="note" data-i="${i}" data-step="${pitch ? staffStep(pitch) : ''}" role="button" tabindex="-1" aria-label="${pitch ? spoken(pitch, style) : 'Pausa'}">
     <rect class="column" x="${f(x - width / 2)}" y="3" width="${f(width)}" height="${tall - 6}" rx="7"/>
     ${inner}${label ? `<text class="name" x="${x}" y="${height - 11}">${noteName(pitch, style)}</text>` : ''}</g>`;
 }
 
 // Todas as notas do sax, uma por coluna.
-export function scaleMarkup(notes, { style, mastered = () => false }) {
+export function scaleMarkup(notes, { style, mastered = () => false }: { style: any; mastered?: (pitch: string) => boolean }) {
   const gap = 35;
   const width = LEFT + notes.length * gap + 10;
   const body = notes.map(({ pitch }, i) => {
@@ -86,7 +86,7 @@ export const signature = (key) => (key > 0 ? SHARPS.slice(0, key).map((s) => [..
 const grace = (n) => (n.marks?.includes('ap') ? 14 : 0);      // lugar para a notinha da apojatura
 
 // Junta as notas em compassos e decide acidentes, larguras e grupos de colcheias.
-function measure(items, { meter, key, changes, marks, editing, group = false }) {
+function measure(items, { meter, key, changes, marks, editing, group = false }: { meter?: any; key?: any; changes?: any; marks?: any; editing?: boolean; group?: boolean }) {
   let bars = [];
   items.forEach((item, i) => {
     let bar = bars.at(-1);
@@ -157,10 +157,10 @@ function align(all, marks) {
   for (let b = 0; b < count; b++) {
     const row = all.map((bars) => bars[b]);
     const spot = (t) => Math.round(t * 1000);
-    const times = [...new Set(row.flatMap(({ notes, time }) => [...notes.map((n) => spot(n.at)), spot(time)]))].sort((x, y) => x - y);
+    const times = [...new Set<number>(row.flatMap(({ notes, time }) => [...notes.map((n) => spot(n.at)), spot(time)]))].sort((x, y) => x - y);
     const wide = times.slice(1).map((end, k) => Math.max(8, ...row.flatMap(({ notes }) => notes.filter((n) => spot(n.at) <= times[k] && spot(n.at + n.beats) >= end)
       .map((n) => (n.width * (end - times[k])) / Math.max(1, spot(n.at + n.beats) - spot(n.at))))));
-    const signs = new Set(row.flatMap(({ notes }) => notes.filter((n) => n.sign).map((n) => spot(n.at))));
+    const signs = new Set<number>(row.flatMap(({ notes }) => notes.filter((n) => n.sign).map((n) => spot(n.at))));
     for (const bar of row) {
       for (const n of bar.notes) {
         n.width = wide.reduce((sum, w, k) => (times[k] >= spot(n.at) && times[k + 1] <= spot(n.at + n.beats) ? sum + w : sum), 0);
@@ -268,7 +268,7 @@ function arch(x1, y1, x2, y2) {
 }
 const crest = (n) => Math.min(yOf(n.step), n.end ?? 999) - 5;
 
-function noteMarkup(n, { style, names, height, tall, mate = false }) {
+function noteMarkup(n, { style, names, height, tall, mate = false }: { style?: any; names?: any; height?: number; tall?: number; mate?: boolean }) {
   const { x, step } = n;
   let inner = ledgers(x, step) + head(x, step, 'wh'.includes(n.value), n.value === 'w');
   if (n.sign) inner += accidental(n.sign, x - 18, step);
@@ -569,7 +569,7 @@ export class Score {
   // fill: a pauta ocupa a largura toda; senão mantém o tamanho e rola de lado
   // page: várias linhas, que rolam para baixo
   // head: o alto da folha, na mesa de escrever
-  render({ width, height, svg, tall, track = null }, { fill = false, page = false, label, head = null }) {
+  render({ width, height, svg, tall, track = null }: { width: number; height: number; svg: string; tall?: number; track?: any }, { fill = false, page = false, label, head = null }: { fill?: boolean; page?: boolean; label: string; head?: string | null }) {
     this.tall = tall;
     this.track = track;
     this.page = page;

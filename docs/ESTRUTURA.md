@@ -35,27 +35,30 @@ renderInto('guitar-kinds', Choices, { options, chosen: chord.kind, onPick: (id) 
 ```
 
 Chamar de novo com dados novos muda só o que ficou diferente. O lugar passa a ser do componente: não use `replaceChildren` nem `append` nele.
+No lugar do `id` também serve um elemento.
 
 | Componente | Para |
 |---|---|
 | `Shelf` | listas com título, nome e detalhe: Músicas, Partitura, Bateria, Guitarra, Mecanismos |
-| `Choices` | botões em que só um fica apertado: vistas, modelos, acordes, figuras, kits, vídeo |
+| `Choices` | botões que ficam apertados, em geral um só: vistas, modelos, acordes, figuras, kits, vídeo. Com `on`, mais de um |
 | `Range`, `Ranges` | controles deslizantes com o valor escrito |
 | `Stepper` | menos, a conta e mais |
 | `Checks` | caixas de marcar |
 | `Keys` | botões que agem na hora |
 
-O que só serve a um instrumento fica na pasta dele (`src/drums/kit-views.tsx`). A aparência vem de `src/styles/site.css`.
+O que só serve a uma parte fica na pasta dela, num `*-views.tsx`: kit da bateria, banda, afinador, peças do sax, busca e páginas
+de partitura. Ainda são feitos à mão os cartões de acorde da guitarra, as páginas da partitura e as duas telas de calibração
+(marcador de dedos e teclas). A aparência vem de `src/styles/site.css`.
 
 ## Tipos
 
-- `src/ui` segue a regra cheia do TypeScript (`tsconfig.ui.json`).
-- O resto veio de JavaScript e ainda tem pendências, contadas por arquivo em `tools/type-debt.json`. Nenhum arquivo pode piorar e
-  arquivo novo começa em zero. Depois de consertar: `node tools/typecheck.mjs --save`.
+- O projeto inteiro passa sem erros, e `npm run check` reprova o primeiro que aparecer.
+- `src/ui` e todo `.tsx` seguem a regra cheia (`tsconfig.ui.json`). No resto, que veio de JavaScript, o que o TypeScript
+  não consegue deduzir ainda passa como `any`: ao mexer num arquivo, dê tipo ao que tocar.
+- Tipos usados em vários lugares ficam em `src/core/types.ts`.
 - Os testes rodam o `.ts` direto no Node, por isso os imports levam a extensão.
 
 ## Publicar
 
-O site agora precisa ser montado, então o GitHub Pages não pode mais servir a branch `main` como ela está.
-Quem monta e publica é `.github/workflows/pages.yml`. **Antes do primeiro push em `main`**, troque no GitHub
-Settings > Pages > Source para "GitHub Actions". Depois disso, todo push em `main` publica, se `npm run check` passar.
+O site precisa ser montado antes de ir ao ar. Quem faz isso é `.github/workflows/pages.yml`: todo push em `main`
+publica, se `npm run check` passar. No GitHub, Settings > Pages > Source fica em "GitHub Actions".

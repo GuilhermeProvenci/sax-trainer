@@ -17,7 +17,7 @@ export interface PageElements {
   'measure': HTMLDivElement;
   'measure-live': HTMLDivElement;
   'measure-count': HTMLParagraphElement;
-  'measure-hold': HTMLElement;
+  'measure-hold': HTMLProgressElement;
   'measure-skip': HTMLButtonElement;
   'measure-cancel': HTMLButtonElement;
   'measure-result': HTMLDivElement;
@@ -354,7 +354,7 @@ export interface PageElements {
   'count-in': HTMLInputElement;
   'latch': HTMLInputElement;
   'reset-progress': HTMLButtonElement;
-  'mic-settings': HTMLElement;
+  'mic-settings': HTMLDetailsElement;
   'mic': HTMLSelectElement;
   'mic-level': HTMLDivElement;
   'mic-state': HTMLParagraphElement;

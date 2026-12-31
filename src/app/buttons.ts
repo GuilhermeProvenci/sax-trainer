@@ -122,7 +122,7 @@ export function setupButtons() {
   bindCheck('metronome', 'metronome', () => bandChanged());
   bindCheck('count-in', 'countIn');
   bindCheck('score-names', 'scoreNames', () => redraw());
-  for (const [id, key, read] of [['score-size', 'scoreSize', String], ['depth', 'depth', Number]]) {
+  for (const [id, key, read] of [['score-size', 'scoreSize', String], ['depth', 'depth', Number]] as const) {
     byId(id).value = prefs[key];
     byId(id).addEventListener('change', (event) => { setPref(key, read((event.target as HTMLInputElement).value)); redraw(); });
   }

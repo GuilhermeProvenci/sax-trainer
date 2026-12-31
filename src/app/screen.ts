@@ -26,7 +26,7 @@ export function base() {
   return [...SONGS, ...mine, ...local].find((s) => s.id === prefs.song) ?? SONGS[0];
 }
 // a que se vê e se toca, no tom escolhido; a página original fica no tom impresso
-const toned = { from: null };
+const toned: { from: any; semitones?: number; song?: any } = { from: null };
 export function song() {
   const from = base();
   const semitones = prefs.original && from.kind === 'sheet' ? 0 : prefs.tones[from.id] ?? 0;

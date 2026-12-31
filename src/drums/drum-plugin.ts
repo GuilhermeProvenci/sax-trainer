@@ -16,7 +16,7 @@ export function createDrumPlugin({ kit, audition, onFoot = () => {} }) {
     let saved = { chosen: AUTO, own: [], edit: null, foot: 'nao' };
   try { saved = { ...saved, ...JSON.parse(localStorage.getItem(STORE)) }; } catch { /* começa do zero */ }
   const keep = () => { try { localStorage.setItem(STORE, JSON.stringify(saved)); } catch { /* sem espaço */ } };
-  let heavy = false;
+  let heavy: boolean | string = false;
   let used = { letters: new Set(), twoFeet: false };       // o que a partitura na tela pede
 
   const preset = (id) => PRESETS[id]?.kit ?? saved.own.find((o) => o.id === id)?.kit;

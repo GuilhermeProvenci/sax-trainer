@@ -14,6 +14,8 @@ import { barNumber, loopItems, setLoop } from './repeat.ts';
 import { draw, pause, playable, say, showNote, song, title } from './screen.ts';
 import { state } from './state.ts';
 import { bests, prefs, save, setPref } from './storage.ts';
+import { Tally } from '../audio/tuner-views.tsx';
+import { renderInto } from '../ui/render-into.ts';
 
 // As notas da pessoa, em milissegundos da música, com a duração das ligadas somada.
 function toPlay(items, { starts, lengths, begin, region, beat, lap }, turn = 0) {
@@ -41,7 +43,7 @@ export function clearVerdicts(id = null) {
   $('take').hidden = true;
 }
 
-export function takeTime(now) {
+export function takeTime(now?: number) {
   return state.take.clock.elapsed(now);
 }
 
@@ -155,14 +157,9 @@ function showTake(result, { speed, complete }) {
     : record ? `${best ? `Seu melhor até agora: antes era ${best.percent}% a ${best.speed}% do andamento.` : `${percent}% das notas, a ${speed}% do andamento.`}`
       : `A ${speed}% do andamento. Seu melhor: ${best.percent}% das notas a ${best.speed}%.`;
   if (record) { bests[key] = { percent, speed }; save('sax-trainer.takes.v1', bests); }
-  $('take-kinds').replaceChildren(...KINDS.filter((kind) => result[kind] || kind === 'on').map((kind) => {
-    const row = document.createElement('li');
-    row.className = kind;
-    const sign = document.createElement('b');
-    sign.textContent = VERDICTS[kind];
-    row.append(sign, `${result[kind]} ${VERDICT_NAMES[kind][result[kind] === 1 ? 0 : 1]}`);
-    return row;
-  }));
+  renderInto('take-kinds', Tally, {
+    list: KINDS.filter((kind) => result[kind] || kind === 'on').map((kind) => ({ kind, sign: VERDICTS[kind], words: `${result[kind]} ${VERDICT_NAMES[kind][result[kind] === 1 ? 0 : 1]}` })),
+  });
   const x = (ms) => 170 + Math.max(-1, Math.min(1, ms / 250)) * 160;
   $('take-spread').hidden = !offsets.length;
   $('take-spread').firstElementChild.innerHTML = `<rect class="zone" x="${x(-90)}" width="${x(90) - x(-90)}" height="58"/><path class="middle" d="M170 0V58"/>${

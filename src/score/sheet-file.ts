@@ -30,7 +30,7 @@ export async function openPdf(file) {
   try { pdf = await lib.getDocument({ data: await file.arrayBuffer(), isEvalSupported: false }).promise; } catch (error) {
     throw new Error(error?.name === 'PasswordException' ? 'Este PDF tem senha.' : 'Não consegui abrir este PDF.', { cause: error });
   }
-  let turn = Promise.resolve();  // uma página por vez: escaneamentos são pesados
+  let turn: Promise<any> = Promise.resolve();  // uma página por vez: escaneamentos são pesados
   const draw = async (i, width) => {
     const page = await pdf.getPage(i + 1);
     const viewport = page.getViewport({ scale: width / page.getViewport({ scale: 1 }).width });
@@ -77,7 +77,7 @@ function store(mode, run) {
 }
 export const savePages = (id, blobs) => store('readwrite', (s) => s.put(blobs, id));
 export const removePages = (id) => store('readwrite', (s) => s.delete(id));
-export const loadPages = (id) => store('readonly', (s) => s.get(id));
+export const loadPages = (id: string): Promise<any> => store('readonly', (s) => s.get(id));
 
 // ---------------------------------------------------------------- abrir para tocar
 const ready = new Map();        // id -> Promise<[{ url, ink, w, h, read }]>
@@ -155,7 +155,7 @@ export async function closeSheet(id) {
 
 // "1-3, 5" -> [0, 1, 2, 4]
 export function parsePages(text, count) {
-  const out = new Set();
+  const out = new Set<number>();
   for (const part of text.split(/[,;\s]+/).filter(Boolean)) {
     const m = part.match(/^(\d+)(?:[-–a](\d+))?$/);
     if (!m) return null;

@@ -16,7 +16,7 @@ import { Ranges } from '../ui/range.tsx';
 import { renderInto } from '../ui/render-into.ts';
 
 const signedStep = (n) => (n ? `${n > 0 ? 'mais claro' : 'mais escuro'} ${Math.abs(n)}` : 'neutro');
-const KNOBS = {
+const KNOBS: Record<string, [(n: number) => string, (n: number) => void]> = {
   bright: [signedStep, (n) => setStyle({ bright: n })],
   keys: [(n) => (n ? `${n}%` : 'nenhum'), (n) => setStyle({ keys: n / 100 })],
   echo: [(n) => `${n}%`, (n) => setStyle({ echo: n / 100 })],
@@ -52,7 +52,7 @@ export function setupSoundSettings() {
     await Promise.all([loadBand(['sax']), unlockAudio()]);
     if (mine !== state.job) return;
     let start = 0;
-    const notes = TRY.flatMap(([pitch, beats, loud]) => { const from = start; start += beats; return pitch ? [{ start: from, beats, loud, midi: noteFor(pitch).midi + ALTO_TRANSPOSITION }] : []; });
+    const notes = TRY.flatMap(([pitch, beats, loud]: [string, number, number]) => { const from = start; start += beats; return pitch ? [{ start: from, beats, loud, midi: noteFor(pitch).midi + ALTO_TRANSPOSITION }] : []; });
     setActive(['lead']);
     startBand([{ id: 'lead', lead: true, sound: 'sax', notes }], { beat: 0.55, when: studio().ctx.currentTime + 0.1, transposition: prefs.pitch === 'alto' ? 0 : -ALTO_TRANSPOSITION });
     await pause((start + 1) * 550);

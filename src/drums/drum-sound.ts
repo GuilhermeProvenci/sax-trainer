@@ -3,6 +3,7 @@
 //
 // Os efeitos ficam num caminho só, por onde passa o kit todo, e nenhum deles pode aumentar o
 // volume: saturar cada batida em separado, sem compensar, já deixou o rock 20 dB mais alto.
+import type { Listener } from '../core/types.ts';
 import { makeKit, voiceOf, driveCurve, driveMakeup, DRIVE_ROOM } from './drum-kit.ts';
 
 const LEVEL = 0.7;              // mesmo canal de saída da banda
@@ -62,7 +63,7 @@ export function createDrumSound({ ctx, out, reverb, take }) {
   setKit(makeKit());
 
   // Um toque. gain: volume; loud: força escrita (escolhe a gravação); until: quando é abafado.
-  function fire(piece, when, gain, { loud = 0.75, until = Infinity, foot = null, part: played = false, onEnd } = {}) {
+  function fire(piece, when, gain, { loud = 0.75, until = Infinity, foot = null, part: played = false, onEnd }: { loud?: number; until?: number; foot?: string | null; part?: boolean; onEnd?: Listener } = {}) {
     const voice = voiceOf(kit, piece, foot);
     if (!voice) return null;
     // enquanto o kit escolhido não chega, toca a gravação natural da peça

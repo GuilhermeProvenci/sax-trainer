@@ -1,6 +1,7 @@
 // Monta a bateria pedida (drum-layout.ts) com as peças de drum-parts.ts e mexe nela: baquetas, os dois
 // pés, chimbal, pratos e peles. Tudo segue o relógio do som que se ouve, em segundos.
 // Não usa canvas nem áudio: tools/test_drum_rig.mjs roda isto fora do navegador.
+import type { Vec3 } from '../core/types.ts';
 import * as THREE from 'three';
 import { layoutOf, lean, axisOf, aimFor, pieceFor, lettersOf } from './drum-layout.ts';
 import { merge, moved, shift, mul, rx, ry, spin, add } from './drum-geometry.ts';
@@ -27,7 +28,7 @@ export function createRig(materials) {
 
   const meshOf = (data, material) => {
     const g = new THREE.BufferGeometry();
-    for (const [name, size] of [['position', 3], ['normal', 3], ['uv', 2]]) g.setAttribute(name, new THREE.BufferAttribute(data[name], size));
+    for (const [name, size] of [['position', 3], ['normal', 3], ['uv', 2]] as const) g.setAttribute(name, new THREE.BufferAttribute(data[name], size));
     g.setIndex(new THREE.BufferAttribute(data.index, 1));
     const mesh = new THREE.Mesh(g, materials[material] ?? new THREE.MeshStandardMaterial({ name: material }));
     mesh.name = material;
@@ -35,7 +36,7 @@ export function createRig(materials) {
     mesh.receiveShadow = true;
     return mesh;
   };
-  function node(name, items, at = [0, 0, 0], yaw = 0, parent = group) {
+  function node(name, items, at: Vec3 = [0, 0, 0], yaw = 0, parent = group) {
     const n = new THREE.Group();
     n.name = name;
     n.position.set(...at);
@@ -45,7 +46,7 @@ export function createRig(materials) {
     return n;
   }
   // pele com a forma "batida" guardada na malha
-  function skinNode(R, depth, r, at, parent, { shape = part.skin(R), material = 'pele', light = false } = {}) {
+  function skinNode(R, depth, r, at: Vec3, parent, { shape = part.skin(R), material = 'pele', light = false } = {}) {
     const turned = moved(shape, [0, 0, 0], r), mesh = meshOf(merge([[turned, material]])[material], material);
     const lay = (d) => { for (let i = 0; i < d.length; i += 3) d.set(spin(r, [d[i], d[i + 1], d[i + 2]]), i); return [new THREE.BufferAttribute(d, 3)]; };
     mesh.geometry.morphAttributes.position = lay(part.dent(shape, R, depth));
@@ -88,9 +89,9 @@ export function createRig(materials) {
 
     // bumbos deitados, cada um com o seu pedal
     for (const k of kicks) {
-      const r = mul(ry(k.yaw), rx(Math.PI / 2)), axis = spin(r, [0, 1, 0]), c = [k.x, k.y, k.z], face = part.kickSkinAt(k.H);
+      const r = mul(ry(k.yaw), rx(Math.PI / 2)), axis = spin(r, [0, 1, 0]), c: Vec3 = [k.x, k.y, k.z], face = part.kickSkinAt(k.H);
       const body = node(k.id, shift(part.kickBody(k), [0, 0, 0], r), c);
-      const on = (d) => axis.map((v) => v * d);
+      const on = (d) => axis.map((v) => v * d) as Vec3;
       parts.set(k.id, {
         spec: k, node: body, swing: new Swing(SWINGS.bumbo), hitAt: -9, power: 0, push: 0, left: [0, 0], axis, face,
         skin: skinNode(k.R, BASS.depth, r, on(face), body, { light: true }),
@@ -122,7 +123,7 @@ export function createRig(materials) {
     return layout;
   }
 
-  function pedal(at, yaw, fixed) {
+  function pedal(at: Vec3, yaw, fixed) {
     const { still: base, turning } = part.kickPedal();
     fixed.push(...shift(base, at, ry(yaw)));
     const place = new THREE.Group();
@@ -211,9 +212,10 @@ export function createRig(materials) {
 
   // ---------------------------------------------------------------- gestos marcados
   // letter: a da partitura; side: a mão; place: qual das peças iguais (L ou R), se não a da mão; foot: o pé do bumbo; when: hora do som; until: quando o chimbal fecha
-  function plan({ letter, side = null, place = null, foot = null, when, power = 0.75, until }) {
+  interface Gesture { letter: string; side?: string | null; place?: string | null; foot?: string | null; when: number; power?: number; until?: number }
+  function plan({ letter, side = null, place = null, foot = null, when, power = 0.75, until }: Gesture) {
     if (!layout) return;
-    if (letter === 'b') (feet[foot] ?? feet.R).queue.add({ when, power });
+    if (letter === 'b') (feet[foot] ?? feet['R']).queue.add({ when, power });
     if ('haf'.includes(letter)) hat.queue.add({ when, piece: letter, until });
     const stick = sticks[side], to = stick && aim(letter, side, place);
     if (!to) return;
@@ -273,17 +275,17 @@ export function createRig(materials) {
       if (p.front) moveBass(p, now - p.hitAt);
       else if (p.skin) p.skin.morphTargetInfluences[0] = skinAt(now - p.hitAt, p.power);
     }
-    for (const foot of Object.values(feet)) {
+    for (const foot of Object.values<any>(feet)) {
       const [last, next] = foot.queue.at(now);
       posePedal(foot, withSkin(kickAt(now, last?.when, next?.when), foot.drum.push / PEDAL.reach));
     }
-    const open = hatAt(now, ...hat.queue.at(now));
+    const open = hatAt(now, ...hat.queue.at(now) as [any, any]);
     hat.open = open;
     if (open < 0.1) parts.get('chimbal').swing.damp(Math.exp(-dt * 22));      // o pé fechado abafa
     hat.top.position.y = layout.hat.cup + open * HAT_GAP;
     hat.rod.position.y = open * HAT_GAP;
     hat.board.rotation.x = part.boardAngle(open * HAT_GAP);
-    for (const s of Object.values(sticks)) {
+    for (const s of Object.values<any>(sticks)) {
       const [last, next] = s.queue.at(now), pose = poseAt(now, last, next, s.home);
       s.node.position.set(...pose.pos);
       s.node.rotation.set(-(pose.pitch + pose.raise), pose.yaw, 0);
@@ -291,7 +293,7 @@ export function createRig(materials) {
   }
 
   function clear() {
-    group.traverse((o) => { if (o.isMesh) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); });
+    group.traverse((o: any) => { if (o.isMesh) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); });
     for (const t of targets) t.geometry.dispose();
     group.clear();
     parts = new Map(); feet = {}; sticks = {}; targets = []; hat = null; layout = null; before = null; still = null; solids = [];

@@ -181,7 +181,7 @@ export function ideas(s, item, { bars: many = 1, kind = 'same', seed = 1, amount
       * (next && !own ? sum(next.map((w, n) => w * NEXT[c][n])) / sum(next) : 1) * (kind === 'end' && targets.length > 1 && b === targets.at(-2) && c === 4 ? 4 : 1));
   };
 
-  const score = (line, slots, chord, previous, following) => {
+  const score = (line, slots, chord, previous, following?) => {
     let total = 0;
     let now = previous;
     line.forEach((index, i) => {

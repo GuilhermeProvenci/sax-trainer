@@ -49,7 +49,7 @@ export class KeyMapper {
     this.root = null;
     this.mapping = JSON.parse(localStorage.getItem(STORAGE) ?? '{}'); // partName -> [keyId]
     // saved by an older version: drop logical keys that no longer exist
-    for (const [part, keys] of Object.entries(this.mapping)) {
+    for (const [part, keys] of Object.entries<string[]>(this.mapping)) {
       const valid = keys.filter((k) => KEYS[k]);
       if (valid.length) this.mapping[part] = valid;
       else delete this.mapping[part];
@@ -293,7 +293,7 @@ export class KeyMapper {
     if (!this.legendEl) return;
     this.legendEl.innerHTML = '';
     const per = {};
-    for (const keys of Object.values(this.mapping)) for (const k of keys) per[k] = (per[k] ?? 0) + 1;
+    for (const keys of Object.values<string[]>(this.mapping)) for (const k of keys) per[k] = (per[k] ?? 0) + 1;
     for (const [key, n] of Object.entries(per)) {
       const chip = document.createElement('span');
       chip.style.cssText = `font-size:10.5px;padding:2px 7px;border-radius:20px;background:#${KEY_COLORS[key].clone().multiplyScalar(0.3).getHexString()};color:#${KEY_COLORS[key].getHexString()}`;
@@ -312,7 +312,7 @@ export class KeyMapper {
   _updateCounts() {
     if (!this.countEl) return;
     const per = {};
-    for (const keys of Object.values(this.mapping)) for (const k of keys) per[k] = (per[k] ?? 0) + 1;
+    for (const keys of Object.values<string[]>(this.mapping)) for (const k of keys) per[k] = (per[k] ?? 0) + 1;
     this.countEl.textContent = `${Object.keys(this.mapping).length} peças mapeadas, ${Object.keys(per).length}/${Object.keys(KEYS).length} teclas`;
   }
 

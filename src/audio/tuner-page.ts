@@ -4,6 +4,9 @@
 import { midiToPitch, noteName, ALTO_TRANSPOSITION } from '../core/notes.ts';
 import { Needle, LIMIT, offsets } from './tuning.ts';
 import { $, byId } from '../core/dom.ts';
+import { Choices } from '../ui/choices.tsx';
+import { renderInto } from '../ui/render-into.ts';
+import { mapCell } from './tuner-views.tsx';
 
 const CENTRE = { x: 320, y: 336 };
 const RADIUS = 272;
@@ -15,7 +18,7 @@ const point = (part, radius = RADIUS) => {
   const a = (part * SWEEP * Math.PI) / 180;
   return [CENTRE.x + radius * Math.sin(a), CENTRE.y - radius * Math.cos(a)];
 };
-const at = (part, radius) => point(part, radius).map((n) => n.toFixed(1)).join(' ');
+const at = (part, radius?) => point(part, radius).map((n) => n.toFixed(1)).join(' ');
 const arc = (from, to) => `M${at(from)}A${RADIUS} ${RADIUS} 0 0 ${to > from ? 1 : 0} ${at(to)}`;
 const clamp = (n, most = 1) => Math.max(-most, Math.min(most, n));
 
@@ -56,14 +59,10 @@ export class TunerPage {
     this.part = null;         // para onde ela vai; null: ninguém tocando
     this.listening = false;
     this._drawDial();
-    $('tuner-map').addEventListener('click', (event) => {
-      const cell = (event.target as HTMLElement).closest('button');
-      if (cell) this.pin(Number(cell.dataset.midi) === this.pinned ? null : Number(cell.dataset.midi));
-    });
     $('tuner-free').addEventListener('click', () => this.pin(null));
     $('tuner-clear').addEventListener('click', () => { this.taken.clear(); this._map(); });
     $('tuner-tone').addEventListener('click', () => this.onTone(this.pinned ?? this.last));
-    for (const [id, way] of [['tuner-a-less', -1], ['tuner-a-more', 1]]) {
+    for (const [id, way] of [['tuner-a-less', -1], ['tuner-a-more', 1]] as const) {
       byId(id).addEventListener('click', () => {
         this.reference = Math.max(430, Math.min(450, this.reference + way));
         this.onReference(this.reference);
@@ -84,7 +83,7 @@ export class TunerPage {
   // O que se mediu deste sax: um que soa meio tom fora ainda é reconhecido pela nota certa.
   learn(measured) {
     this.offset = offsets(measured);
-    this.wide = Object.values(measured).some((cents) => Math.abs(cents) > 40);
+    this.wide = Object.values<number>(measured).some((cents) => Math.abs(cents) > 40);
   }
 
   close() { this.active = false; cancelAnimationFrame(this.frame); }
@@ -111,7 +110,7 @@ export class TunerPage {
   }
 
   // ------------------------------------------------------------- escuta
-  hear({ type, exact }, now = performance.now()) {
+  hear({ type, exact }: { type: string; exact?: number }, now = performance.now()) {
     if (type === 'off') { this._silence(); return; }
     if (exact == null) return;
     const written = exact - 12 * Math.log2(this.reference / 440) - ALTO_TRANSPOSITION;
@@ -187,7 +186,7 @@ export class TunerPage {
     list.push(cents);
     if (list.length > 90) list.shift();
     this.taken.set(midi, list);
-    if (list.length >= 12 && list.length % 6 === 0) this._place(midi);
+    if (list.length >= 12 && list.length % 6 === 0) this._map();
   }
 
   // -> { midi: cents } das notas que já soaram firmes
@@ -196,20 +195,6 @@ export class TunerPage {
       const sorted = [...list].sort((a, b) => a - b);
       return [midi, Math.round(sorted[sorted.length >> 1])];
     }));
-  }
-
-  _place(midi) {
-    const cents = this.averages()[midi];
-    const cell = $('tuner-map').querySelector(`[data-midi="${midi}"]`);
-    if (cell) {
-      cell.classList.toggle('known', cents != null);
-      cell.classList.toggle('fine', cents != null && Math.abs(cents) <= 12);
-      cell.style.setProperty('--off', clamp((cents ?? 0) / (this.wide ? 100 : 60)));
-      const name = this.full(this._note(midi));
-      cell.setAttribute('aria-label', cents == null ? name : `${name}, ${Math.abs(cents)} cents ${cents < 0 ? 'baixa' : 'alta'}`);
-      cell.title = cents == null ? `Fixar em ${name}` : `${name}: ${cents > 0 ? '+' : cents < 0 ? '−' : ''}${Math.abs(cents)} cents`;
-    }
-    this._advice();
   }
 
   _advice() {
@@ -223,19 +208,23 @@ export class TunerPage {
   }
 
   _map() {
-    $('tuner-map').replaceChildren(...this.notes.map((note) => {
-      const cell = document.createElement('button');
-      cell.dataset.midi = note.midi;
-      cell.setAttribute('aria-pressed', String(note.midi === this.pinned));
-      const track = document.createElement('span');
-      track.className = 'track';
-      track.append(document.createElement('i'));
-      const label = document.createElement('span');
-      label.textContent = this.short(note);
-      cell.append(track, label);
-      return cell;
-    }));
-    for (const note of this.notes) this._place(note.midi);
+    const known = this.averages();
+    renderInto('tuner-map', Choices, {
+      mark: 'midi',
+      chosen: this.pinned,
+      onPick: (midi) => this.pin(midi === this.pinned ? null : midi),
+      options: this.notes.map((note) => {
+        const cents = known[note.midi], name = this.full(note), heard = cents != null;
+        return {
+          id: note.midi,
+          label: mapCell(this.short(note)),
+          className: heard ? `known${Math.abs(cents) <= 12 ? ' fine' : ''}` : undefined,
+          style: { '--off': clamp((cents ?? 0) / (this.wide ? 100 : 60)) },
+          spoken: heard ? `${name}, ${Math.abs(cents)} cents ${cents < 0 ? 'baixa' : 'alta'}` : name,
+          hint: heard ? `${name}: ${cents > 0 ? '+' : cents < 0 ? '−' : ''}${Math.abs(cents)} cents` : `Fixar em ${name}`,
+        };
+      }),
+    });
     this._advice();
   }
 

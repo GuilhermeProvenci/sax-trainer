@@ -22,7 +22,7 @@ const wholeRest = (full) => ({ pitch: null, tie: false, triplet: false, ...({ 4:
 // O acidente que a armadura dá a esta letra.
 export function signOf(letter, keys, n) {
   let key = 0;
-  for (const [from, k] of Object.entries(keys ?? {})) if (Number(from) <= n) key = k;
+  for (const [from, k] of Object.entries<number>(keys ?? {})) if (Number(from) <= n) key = k;
   if (key > 0 && 'FCGDAEB'.slice(0, key).includes(letter)) return '#';
   return key < 0 && 'BEADGCF'.slice(0, -key).includes(letter) ? 'b' : '';
 }

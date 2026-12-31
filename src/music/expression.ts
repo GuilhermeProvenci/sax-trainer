@@ -25,7 +25,7 @@ export function shape(notes, bars = []) {
 
 // O mesmo, obedecendo à dinâmica escrita: { force, swell }. swell: o quanto a nota cresce
 // ou some enquanto soa, [[tempos desde o começo, vezes a força inicial], …].
-export function phrase(notes, bars, dynamics, depth = 1) {
+export function phrase(notes, bars?, dynamics?, depth = 1) {
   const forces = shape(notes, bars);
   if (!dynamics?.length || !depth) return forces.map((force) => ({ force }));
   const points = forceCurve(dynamics, depth);

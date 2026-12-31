@@ -1,5 +1,6 @@
 // A cena 3D: sax, mãos, câmera e luz. Só desenha quando algo muda, para não
 // ocupar a placa de vídeo com a página parada.
+import type { Listener } from '../core/types.ts';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -40,7 +41,7 @@ const OFFLINE = {
 };
 
 // onPart(id): clicaram numa peça do sax aberto; nameOf(id): o nome dela
-export function createStage({ viewport, onLoading, onError, onHands, onPart = () => {}, nameOf = () => null }) {
+export function createStage({ viewport, onLoading, onError, onHands, onPart = () => {}, nameOf = () => null }: { viewport: any; onLoading?: Listener; onError?: Listener; onHands?: Listener; onPart?: Listener; nameOf?: (id: any) => string | null }) {
   let renderer;
   try {
     renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
@@ -357,7 +358,7 @@ export function createStage({ viewport, onLoading, onError, onHands, onPart = ()
   };
   // Monta as árvores nas folgas, para o primeiro clique não esperar.
   function plantTrees(waiting = [...solids]) {
-    const idle = window.requestIdleCallback ?? ((f) => setTimeout(() => {
+    const idle = window.requestIdleCallback ?? ((f: (deadline: Pick<IdleDeadline, 'timeRemaining'>) => void) => setTimeout(() => {
       const end = performance.now() + 8;
       f({ timeRemaining: () => end - performance.now() });
     }, 30));
@@ -368,7 +369,7 @@ export function createStage({ viewport, onLoading, onError, onHands, onPart = ()
   }
 
   // A malha mais próxima sob um ponto da tela, entre as aceitas.
-  function meshUnder(x, y, accept = () => true) {
+  function meshUnder(x, y, accept: (mesh: any) => boolean = () => true) {
     const { left, top, width, height } = renderer.domElement.getBoundingClientRect();
     ray.setFromCamera(new THREE.Vector2(((x - left) / width) * 2 - 1, 1 - ((y - top) / height) * 2), camera);
     let found = null;
@@ -450,7 +451,7 @@ export function createStage({ viewport, onLoading, onError, onHands, onPart = ()
     model.scale = 0.7 / Math.max(size.x, size.y, size.z);
     root.scale.setScalar(model.scale);
     root.updateMatrixWorld(true);
-    root.traverse((o) => {
+    root.traverse((o: any) => {
       if (!o.isMesh) return;
       solids.push(o);
       if (o.userData.oneSided) o.userData.late = 2;

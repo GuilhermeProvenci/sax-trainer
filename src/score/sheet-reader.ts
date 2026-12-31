@@ -18,7 +18,7 @@ function rowsAt({ ink, w, h }, slope) {
 
 // Página torta: a inclinação que deixa as linhas da pauta mais nítidas.
 function findSlope(page) {
-  let best = { score: -1, slope: 0 };
+  let best: { score: number; slope: number; rows?: any } = { score: -1, slope: 0 };
   for (let k = -12; k <= 12; k++) {
     const slope = k * 0.0008;
     const rows = rowsAt(page, slope);
@@ -370,7 +370,7 @@ export function readPage(page) {
     }
     staff.signs.sort((a, b) => a.x - b.x);
     for (const s of staff.signs) {
-      let best = { score: 0.8 };
+      let best: { score: number; step?: number } = { score: 0.8 };
       for (let step = Math.round(s.step) - 1; step <= Math.round(s.step) + 1; step++) {
         for (let d = 0.6; d <= 1.7; d += 0.08) {
           const x = s.x1 + d * space;

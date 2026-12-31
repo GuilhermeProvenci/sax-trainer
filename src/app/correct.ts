@@ -57,7 +57,7 @@ export function editState() {
   $('edit-bar').classList.toggle('odd', off || doubt);
   $('edit-value').value = item.value;
   const on = { dot: item.dotted, triplet: item.triplet, tie: !!s.items[i + 1]?.tied };
-  for (const button of $('edit').querySelectorAll('[data-edit]')) {
+  for (const button of $('edit').querySelectorAll<HTMLButtonElement>('[data-edit]')) {
     const { edit: action } = button.dataset;
     if (action in on) button.setAttribute('aria-pressed', String(on[action]));
     if (action === 'step' || action === 'tie') button.disabled = !item.pitch;

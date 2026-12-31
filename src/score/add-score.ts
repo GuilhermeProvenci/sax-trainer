@@ -3,6 +3,8 @@ import { searchCatalog, searchSession } from '../music/library.ts';
 import { INSTRUMENTS } from './sheet-parts.ts';
 import { ALTO_TRANSPOSITION } from '../core/notes.ts';
 import { $, byId } from '../core/dom.ts';
+import { renderInto } from '../ui/render-into.ts';
+import { FoundList } from './score-views.tsx';
 
 const make = (tag, props = {}, ...children) => { const node = Object.assign(document.createElement(tag), props); node.append(...children); return node; };
 const METERS = ['4/4', '3/4', '2/4', '6/8', '9/8', '12/8', '2/2', '5/4'];
@@ -15,7 +17,7 @@ export class AddScore {
   timer: number;
   now: any;
   noteName: any;
-  opener: Element;
+  opener: HTMLElement;
   wait: AbortController;
   onPick: any;
 
@@ -54,7 +56,7 @@ export class AddScore {
     $('new-key').value = chosen;
     $('new-copy').hidden = !current;
     $('new-copy').textContent = `Ou editar uma cópia de “${current}”`;
-    this.opener = document.activeElement;
+    this.opener = document.activeElement as HTMLElement;
     this.el.hidden = false;
     this.tab(tab);
   }
@@ -68,7 +70,7 @@ export class AddScore {
 
   tab(name) {
     this.now = name;
-    for (const button of $('add-tabs').children) button.setAttribute('aria-selected', String(button.dataset.tab === name));
+    for (const button of $('add-tabs').children as Iterable<HTMLElement>) button.setAttribute('aria-selected', String(button.dataset.tab === name));
     for (const id of ['find', 'new', 'file']) byId(`add-${id}`).hidden = id !== name;
     $({ find: 'find', new: 'new-title', file: 'song-open' }[name]).focus();
   }
@@ -79,14 +81,14 @@ export class AddScore {
     this.wait?.abort();
     this.wait = new AbortController();
     $('find-ideas').hidden = !!query;
-    if (query.length < 2) { $('find-list').replaceChildren(); $('find-status').textContent = ''; return; }
+    if (query.length < 2) { this.list([]); $('find-status').textContent = ''; return; }
     $('find-status').textContent = 'Procurando…';
     const lost = [];
     const found = { shelf: [], session: [] };
     const show = (done) => {
       if (turn !== this.turn) return;
       const list = [...found.shelf, ...found.session];
-      $('find-list').replaceChildren(...list.map((item) => this.row(item)));
+      this.list(list);
       $('find-status').textContent = [
         !done && !list.length ? 'Procurando…' : list.length ? `${list.length} ${list.length > 1 ? 'partituras' : 'partitura'}${done ? '' : ', e ainda procurando'}.` : 'Nada com esse nome nos acervos abertos. Músicas recentes têm direitos autorais e não aparecem aqui: escreva do zero ou abra um arquivo seu.',
         ...lost,
@@ -99,16 +101,19 @@ export class AddScore {
     show(true);
   }
 
-  row(item) {
-    const button = make('button', { type: 'button' }, make('span', { textContent: item.title }), make('small', { textContent: item.about }), make('small', { textContent: `${item.by[0].toUpperCase()}${item.by.slice(1)}, acervo ${item.shelf}` }));
-    button.addEventListener('click', async () => {
-      const turn = ++this.turn;
-      $('find-status').textContent = `Baixando “${item.title}”…`;
-      try {
-        await this.onPick(item, () => turn === this.turn);
-        if (turn === this.turn) this.close();
-      } catch (error) { if (turn === this.turn) $('find-status').textContent = error.message; }
+  list(items) {
+    renderInto('find-list', FoundList, {
+      onPick: (i) => this.take(items[i]),
+      list: items.map((item, i) => ({ id: String(i), title: item.title, about: item.about, source: `${item.by[0].toUpperCase()}${item.by.slice(1)}, acervo ${item.shelf}` })),
     });
-    return button;
+  }
+
+  async take(item) {
+    const turn = ++this.turn;
+    $('find-status').textContent = `Baixando “${item.title}”…`;
+    try {
+      await this.onPick(item, () => turn === this.turn);
+      if (turn === this.turn) this.close();
+    } catch (error) { if (turn === this.turn) $('find-status').textContent = error.message; }
   }
 }

@@ -1,111 +1,71 @@
-// Quadro "Ouvir junto": quais vozes da partitura tocam com a sua.
-const make = (tag, props = {}, ...children) => {
-  const node = Object.assign(document.createElement(tag), props);
-  node.append(...children);
-  return node;
-};
+// Quadro "Ouvir junto": escolher as vozes que acompanham, por naipe, e o volume de cada uma.
+import { Choices } from '../ui/choices.tsx';
+import { renderInto } from '../ui/render-into.ts';
+import { BandList, type BandListProps, type BandVoice } from './band-views.tsx';
+
+export interface BandMix { name: string; voices: string[] }
+interface Shown {
+  voices: BandVoice[];
+  part?: string;
+  picked: Iterable<string>;
+  own: boolean;
+  mixes?: BandMix[];
+  mix?: Record<string, number>;
+  self?: BandListProps['who'];
+}
+interface Listeners {
+  onPick: (ids: string[]) => void;                 // mudou a escolha
+  onOwn: (on: boolean) => void;                    // a parte da pessoa soa ou não
+  onMix: (id: string, times: number) => void;      // volume de uma voz
+}
 
 export class BandPanel {
-  el: any;
-  opener: any;
-  picked: Set<any>;
-  onPick: any;
-  onOwn: any;
+  el: HTMLElement;
+  on: Listeners;
+  opener: HTMLElement | null = null;
+  picked = new Set<string>();
+  shown: Shown | null = null;
 
-  // onMix(id, vezes): volume de uma voz; onPick(ids): mudou a escolha; onOwn(ligado): a parte da pessoa soa ou não
-  constructor(el, { onPick, onOwn, onMix }) {
+  constructor(el: HTMLElement, on: Listeners) {
     this.el = el;
-    this.opener = null;
-    Object.assign(this, { onPick, onOwn });
-    el.addEventListener('input', ({ target }) => { if (target.dataset.mix) onMix(target.dataset.mix, Number(target.value) / 100); });
-    el.querySelector('.mixes').addEventListener('click', ({ target }) => {
-      if (!target.dataset.mixes) return;
-      this.picked = new Set(target.dataset.mixes.split(' '));
-      this.mark();
-      this.onPick([...this.picked]);
-    });
-    el.addEventListener('change', ({ target }) => {
-      if (target.dataset.own) { this.onOwn(target.checked); return; }
-      if (!target.dataset.voices) return;
-      for (const id of target.dataset.voices.split(' ')) if (target.checked) this.picked.add(id); else this.picked.delete(id);
-      this.mark();
-      this.onPick([...this.picked]);
-    });
+    this.on = on;
     document.addEventListener('pointerdown', (event) => {
-      if (this.open && !el.contains(event.target) && !this.opener?.contains(event.target)) this.toggle(this.opener, false);
+      if (this.open && !el.contains(event.target as Node) && !this.opener?.contains(event.target as Node)) this.toggle(this.opener, false);
     });
   }
 
   get open() { return !this.el.hidden; }
 
   // self: como chamar a parte da pessoa: { label, hint, mix: id do volume dela, se tiver }
-  render({ voices, part, picked, own, mixes = [], mix = {}, self: who = {} }) {
-    this.picked = new Set(picked);
-    const check = (ids, label, className = '') => {
-      const input = make('input', { type: 'checkbox' });
-      input.dataset.voices = ids.join(' ');
-      return make('label', { className: `check ${className}` }, input, label);
-    };
-    this.el.querySelector('.mixes').replaceChildren(...mixes.map(({ name, voices: ids }) => {
-      const button = make('button', { textContent: name });
-      button.dataset.mixes = ids.join(' ');
-      return button;
-    }));
-    const volume = (id, name) => {
-      const range = make('input', { type: 'range', min: 0, max: 200, step: 10, value: Math.round((mix[id] ?? 1) * 100), title: `Volume: ${name}` });
-      range.dataset.mix = id;
-      range.setAttribute('aria-label', `Volume: ${name}`);
-      return range;
-    };
-    const row = (v) => make('div', { className: 'voice' }, check([v.id], v.name), volume(v.id, v.name));
-    const mine = voices.find((v) => v.id === part);
-    const self = make('input', { type: 'checkbox', checked: own });
-    self.dataset.own = '1';
-    const list = make('div', { className: 'voices' });
-    for (const group of new Set(voices.map((v) => v.group))) {
-      const inside = voices.filter((v) => v.group === group && v.id !== part);
-      if (!inside.length) continue;
-      const box = make('div', { role: 'group' });
-      box.setAttribute('aria-label', group);
-      if (inside.length > 1) box.append(check(inside.map((v) => v.id), group, 'section'));
-      box.append(...inside.map(row));
-      list.append(box);
-    }
-    this.el.querySelector('.band-list').replaceChildren(
-      make('div', { className: 'voice' }, make('label', { className: 'check own' }, self, who.label ?? `Sua parte, ${mine?.name ?? ''}`), ...(who.mix ? [volume(who.mix, who.label)] : [])),
-      make('p', { className: 'small', textContent: who.hint ?? 'Desmarque para tocar no seu sax com a banda acompanhando.' }),
-      list,
-    );
-    const made = voices.filter((v) => v.made && v.id !== part).map((v) => v.name.toLowerCase());
-    if (made.length) {
-      list.after(make('p', { className: 'small', textContent: `Onde a partitura deixa livre (só barras ou cifras), o que ${made.length > 1 ? `${made.slice(0, -1).join(', ')} e ${made.at(-1)} tocam` : `${made[0]} toca`} foi inventado aqui.` }));
-    }
-    this.mark();
+  render(shown: Shown) {
+    this.shown = shown;
+    this.picked = new Set(shown.picked);
+    this.draw();
   }
 
-  mark() {
-    for (const input of this.el.querySelectorAll('[data-voices]')) {
-      const ids = input.dataset.voices.split(' ');
-      const on = ids.filter((id) => this.picked.has(id)).length;
-      input.checked = on === ids.length;
-      input.indeterminate = on > 0 && on < ids.length;
-    }
-    for (const button of this.el.querySelectorAll('[data-mixes]')) {
-      const ids = button.dataset.mixes.split(' ');
-      button.setAttribute('aria-pressed', String(ids.length === this.picked.size && ids.every((id) => this.picked.has(id))));
-    }
+  draw() {
+    const { voices, part, own, mixes = [], mix = {}, self: who = {} } = this.shown, { picked } = this;
+    renderInto(this.el.querySelector<HTMLElement>('.mixes'), Choices, {
+      onPick: (name) => { this.picked = new Set(mixes[name].voices); this.changed(); },
+      options: mixes.map(({ name, voices: ids }, id) => ({ id, label: name, on: ids.length === picked.size && ids.every((v) => picked.has(v)) })),
+    });
+    renderInto(this.el.querySelector<HTMLElement>('.band-list'), BandList, {
+      voices, part, own, mix, who, picked,
+      onOwn: (on) => { this.shown.own = on; this.draw(); this.on.onOwn(on); },
+      onPick: (ids, on) => this.pick(ids, on),
+      onMix: (id, times) => { this.shown.mix = { ...this.shown.mix, [id]: times }; this.draw(); this.on.onMix(id, times); },
+    });
   }
 
-  all(on) {
-    for (const input of this.el.querySelectorAll('[data-voices]')) {
-      for (const id of input.dataset.voices.split(' ')) if (on) this.picked.add(id); else this.picked.delete(id);
-    }
-    this.mark();
-    this.onPick([...this.picked]);
+  pick(ids: string[], on: boolean) {
+    for (const id of ids) if (on) this.picked.add(id); else this.picked.delete(id);
+    this.changed();
   }
+  changed() { this.draw(); this.on.onPick([...this.picked]); }
+  all(on: boolean) { this.pick(this.shown.voices.filter((v) => v.id !== this.shown.part).map((v) => v.id), on); }
 
   // Abre junto do botão que chamou, sem sair da tela.
-  toggle(opener, open = !this.open) {
+  toggle(opener: HTMLElement | null, open = !this.open) {
     this.opener?.setAttribute('aria-expanded', 'false');
     this.opener = opener;
     this.el.hidden = !open;

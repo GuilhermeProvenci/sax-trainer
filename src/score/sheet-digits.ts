@@ -34,7 +34,7 @@ export function digitOf(strip, c) {
   const best = new Map();
   for (const [digit, r, model] of MODELS) {
     let far = Math.abs(Math.log(ratio / r)) * 0.15;
-    for (let i = 0; i < cells.length; i++) far += Math.abs(cells[i] - model[i] / 9) / cells.length;
+    for (let i = 0; i < cells.length; i++) far += Math.abs(cells[i] - Number(model[i]) / 9) / cells.length;
     if (far < (best.get(digit) ?? Infinity)) best.set(digit, far);
   }
   const [first, second] = [...best].sort((a, b) => a[1] - b[1]);
@@ -68,7 +68,7 @@ export function restLength({ ink, w }, read, staff, x) {
 }
 
 // [algarismo, largura / altura, tinta de 0 a 9 em cada casa da grade 12 x 16]
-const MODELS = [
+const MODELS: [number, number, string][] = [
   [0, 0.86, '000379973000005993399500049960069930189940049981499920029994799910019997899800008998999800008999999800008999899910019998799910019997499930039994189950059981039981189930004996699400000379973000'],
   [1, 0.58, '000068888700000399999800000899999800004999999800018999999800059679999800287169999800781069999800430069999800000069999800000069999800000069999800000069999800000069999800000389999930018999999996'],
   [2, 0.79, '004667986300058200289950498300049994899930039998999960039999799960059999289920189996014200599971000004996400000058510000002773000004028989863037079999999886499999999993794259999960750002688510'],

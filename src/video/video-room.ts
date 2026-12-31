@@ -14,7 +14,7 @@ const VIEWS = { sax: ['camera', CAMERAS], drums: ['kitCamera', KIT_CAMERAS], duo
 export class VideoRoom {
   site: any;
   state: string;
-  canvas: HTMLElement;
+  canvas: HTMLCanvasElement;
   ink: any;
   fill: (id: any, options: any) => void;
   cast: any;
@@ -41,7 +41,8 @@ export class VideoRoom {
   began: number;
   drawn: any;
   turn: any;
-  cut: (value: any) => void;
+  cut: (value?: any) => void;
+  declare playing: any;
   tape: { extension: string; stop: () => Promise<unknown>; };
 
   // site: { stage, music(from, to) -> dados da partitura, bars(), play({ from, to, onClock }) -> Promise,
@@ -73,7 +74,7 @@ export class VideoRoom {
     this.bars = { from, to: Math.min(Math.max(from, Number.isFinite(to) ? to : last), last) };
     $('video-from').max = $('video-to').max = this.count;
     $('video-from').value = this.bars.from + 1;
-    $('video-to').value = this.bars.to + 1;
+    $('video-to').value = String(this.bars.to + 1);
   }
 
   // cast: quem aparece ao abrir
@@ -203,7 +204,7 @@ export class VideoRoom {
       if (mine !== this.job || !this.open) return;
       this.sheet = sheet;
       [this.canvas.width, this.canvas.height] = [sheet.w, sheet.h];
-      this.canvas.parentElement.style.setProperty('--ratio', sheet.w / sheet.h);
+      this.canvas.parentElement.style.setProperty('--ratio', String(sheet.w / sheet.h));
       this.still = sheet.from + Math.min((sheet.to - sheet.from) * 0.35, 6 / this.beat);
       this.length = (sheet.to - sheet.from) * this.beat + 0.9 + TAIL;
       $('video-time').textContent = `${clockText(this.length)}, ${sheet.w} × ${sheet.h}`;
@@ -279,7 +280,7 @@ export class VideoRoom {
       const sound = await this.site.sound();
       if (turn !== this.turn) return;
       this.began = performance.now();
-      const done = new Promise((r) => { this.cut = r; });
+      const done = new Promise<any>((r) => { this.cut = r; });
       const played = this.site.play({ ...this.bars, cast: this.cast, onClock: (clock) => {
         this.clock = clock;
         this.began = performance.now();

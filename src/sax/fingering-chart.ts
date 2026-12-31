@@ -25,7 +25,7 @@ export class FingeringChart {
 
   constructor(el, { letters, onToggle }) {
     this.el = el;
-    const parts = Object.entries(SHAPES).map(([key, { c, r }]) => {
+    const parts = Object.entries<{ c?: number[]; r?: number[] }>(SHAPES).map(([key, { c, r }]) => {
       const [x, y] = c ?? r;
       const shape = c
         ? `<circle cx="${x}" cy="${y}" r="${c[2]}"/>`

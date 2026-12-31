@@ -91,7 +91,7 @@ export function drawShelf() {
   $('desk-listed').checked = !s.draft;
   const can = fixable();
   $('desk-key').disabled = $('desk-meter').disabled = !can || !!partOf(s).data.order;
-  $('desk-key').replaceChildren(...TONES.map((n) => { const { tonic, mode: kind, key } = toneOf(s, n); return new Option(tonic ? `${name(`${tonic}4`)} ${kind}` : accidentals(key), n, false, !n); }));
+  $('desk-key').replaceChildren(...TONES.map((n) => { const { tonic, mode: kind, key } = toneOf(s, n); return new Option(tonic ? `${name(`${tonic}4`)} ${kind}` : accidentals(key), n as unknown as string, false, !n); }));
   $('desk-meter').replaceChildren(...[...new Set([s.meter, '4/4', '3/4', '2/4', '6/8', '9/8', '12/8', '2/2', '5/4'])].map((m) => new Option(m, m, false, m === s.meter)));
   $('desk-bpm').value = s.bpm ?? 100;
 }

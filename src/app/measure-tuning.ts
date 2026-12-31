@@ -10,6 +10,8 @@ import { draw, name, say, showNote, title } from './screen.ts';
 import { openSettings } from './settings.ts';
 import { state } from './state.ts';
 import { save } from './storage.ts';
+import { Lines, MeasuredNotes } from '../audio/tuner-views.tsx';
+import { renderInto } from '../ui/render-into.ts';
 
 const signed = (cents) => (cents ? `${cents > 0 ? '+' : '−'}${Math.abs(cents)}` : '0');
 // Há dois Dós entre as notas medidas: diz qual.
@@ -103,30 +105,15 @@ function finishMeasuring() {
   tuningLabel();
   title('Assim soa o seu sax', true);
   say();
-  $('measure-notes').replaceChildren(...Object.entries(notes).map(([midi, cents]) => {
-    const row = document.createElement('li');
-    row.classList.toggle('fine', Math.abs(cents) <= 12);
-    const label = document.createElement('span');
-    label.textContent = fullName(BY_MIDI.get(Number(midi)));
-    const gauge = document.createElement('div');
-    gauge.className = 'gauge';
-    const dot = document.createElement('i');
-    dot.style.left = `${50 + Math.max(-46, Math.min(46, cents * 0.58))}%`;
-    gauge.append(dot);
-    const value = document.createElement('span');
-    value.className = 'cents';
-    value.textContent = signed(cents);
-    row.append(label, gauge, value);
-    return row;
-  }));
-  $('measure-advice').replaceChildren(...[...advice(notes), 'A partir de agora o site reconhece as notas contando com isto.'].map((text) => Object.assign(document.createElement('p'), { textContent: text })));
+  renderInto('measure-notes', MeasuredNotes, { list: Object.entries<number>(notes).map(([id, cents]) => ({ id, cents, name: fullName(BY_MIDI.get(Number(id))), words: signed(cents) })) });
+  renderInto('measure-advice', Lines, { list: [...advice(notes), 'A partir de agora o site reconhece as notas contando com isto.'] });
   $('measure-live').hidden = true;
   $('measure-result').hidden = false;
 }
 
 export function advice(notes) {
   const { millimetres, odd } = diagnose(notes);
-  const values = Object.values(notes);
+  const values = Object.values<number>(notes);
   if (values.every((c) => Math.abs(c) <= 12)) return ['Seu sax está afinado. Não precisa mexer na boquilha.'];
   const out = [];
   const step = Math.min(5, Math.round(Math.abs(millimetres)));

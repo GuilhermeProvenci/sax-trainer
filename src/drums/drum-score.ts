@@ -37,10 +37,10 @@ export const readBar = (text, meter = '4/4') => ({
 // Uma voz por força: '>p+bq & <rs cs'
 export function writeBar({ beats, hits }) {
   const layers = [];
-  for (const [loud, accent] of Object.entries(written).sort((a, b) => b[0] - a[0])) {
+  for (const [loud, accent] of Object.entries(written).sort((a, b) => Number(b[0]) - Number(a[0]))) {
     const mine = hits.filter((h) => near(h.loud, Number(loud)));
     if (!mine.length) continue;
-    const starts = [...new Set(mine.map((h) => Math.round(h.at / STEP) * STEP))].filter((at) => at < beats - 1e-4).sort((a, b) => a - b);
+    const starts = [...new Set<number>(mine.map((h) => Math.round(h.at / STEP) * STEP))].filter((at) => at < beats - 1e-4).sort((a, b) => a - b);
     const tokens = [];
     const rest = (length) => tokens.push(...figures(length).map((f) => `r${f}`));
     if (starts[0] > 1e-4) rest(starts[0]);

@@ -1,11 +1,12 @@
 // Escrever partitura: nota a nota, como num editor. Trabalha nos compassos guardados da
 // parte ('C5q re D5e'), e devolve onde o cursor ficou. Sem DOM.
+import type { Change } from '../core/types.ts';
 import { partOf, compose, remember, locate } from '../score/sheet-parts.ts';
 import { meterAt, transpose } from './arrangement.ts';
 import { readDynamics } from './dynamics.ts';
 import { ALTO_TRANSPOSITION } from '../core/notes.ts';
 
-const FIGURES = [[4, 'w'], [3, 'h.'], [2, 'h'], [1.5, 'q.'], [1, 'q'], [0.75, 'e.'], [0.5, 'e'], [0.375, 's.'], [0.25, 's'], [0.1875, 't.'], [0.125, 't']];
+const FIGURES: [number, string][] = [[4, 'w'], [3, 'h.'], [2, 'h'], [1.5, 'q.'], [1, 'q'], [0.75, 'e.'], [0.5, 'e'], [0.375, 's.'], [0.25, 's'], [0.1875, 't.'], [0.125, 't']];
 const near = (a, b) => Math.abs(a - b) < 1e-4;
 export const beatsIn = (meter) => { const [top, bottom] = meter.split('/').map(Number); return (top * 4) / bottom; };
 
@@ -182,7 +183,7 @@ export function setDynamic(s, i, mark) {
   // no mesmo lugar cabem um nível e um crescendo; sem marca, apaga os dois
   const kept = now.filter((d) => !near(d.at, at) || (mark && hairpin(d.mark) !== hairpin(mark)));
   if (mark) kept.push({ mark, at });
-  kept.sort((a, b) => a.at - b.at || hairpin(a.mark) - hairpin(b.mark));
+  kept.sort((a, b) => a.at - b.at || Number(hairpin(a.mark)) - Number(hairpin(b.mark)));
   remember(part);
   data.dynamics = { ...data.dynamics };
   if (kept.length) data.dynamics[n + 1] = kept.map((d) => `${d.mark}@${d.at}`).join(' '); else delete data.dynamics[n + 1];
@@ -200,7 +201,7 @@ export function toData(song) {
   });
   const keys = { 1: song.key ?? 0 };
   const meters = {};
-  for (const [bar, change] of Object.entries(song.changes ?? {})) {
+  for (const [bar, change] of Object.entries<Change>(song.changes ?? {})) {
     if (change.key != null) keys[Number(bar) + 1] = change.key;
     if (change.meter) meters[Number(bar) + 1] = change.meter;
   }

@@ -123,7 +123,7 @@ export function createGuitarDesk({ scene, songs, tuneOf, companionsOf, pickedOf,
     if (shown.chords) { drawChords(); return; }
     const { sheet } = shown, options = { style: style(), sections: shown.sections };
     box.innerHTML = Array.from({ length: Math.ceil(sheet.bars.length / sheet.per) }, (_, row) => systemMarkup(sheet, row, options)).join('');
-    for (const g of box.querySelectorAll('.note')) { const i = Number(g.dataset.i); if (nodes.has(i)) nodes.get(i).push(g); else nodes.set(i, [g]); }
+    for (const g of box.querySelectorAll<SVGElement>('.note')) { const i = Number(g.dataset.i); if (nodes.has(i)) nodes.get(i).push(g); else nodes.set(i, [g]); }
   }
   // Marca o evento e, com follow, rola até ele.
   function mark(i, follow = false) {
@@ -227,7 +227,7 @@ export function createGuitarDesk({ scene, songs, tuneOf, companionsOf, pickedOf,
   function lapsOf(bar, laps) {
     const a = bar.start, b = a + bar.beats, long = bar.beats, inside = (t) => t >= a - 1e-6 && t < b - 1e-6;
     const cut = (n, k) => ({ ...n, start: n.start - a + k * long, beats: Math.min(n.beats, b - n.start) });
-    const list = shown.part.events.filter((e) => inside(e.start) && e.played.length), used = [...new Set(list.map((e) => e.grip))];
+    const list = shown.part.events.filter((e) => inside(e.start) && e.played.length), used = [...new Set<number>(list.map((e) => e.grip))];
     const events = [], grips = [];
     for (let k = 0; k < laps; k++) for (const g of used) {
       const mine = list.filter((e) => e.grip === g).map((e) => ({ ...e, start: e.start - a + k * long, grip: grips.length, notes: e.notes.map((n) => cut(n, k)), played: e.played.map((p) => ({ ...p, note: cut(p.note, k) })) }));
@@ -353,7 +353,7 @@ export function createGuitarDesk({ scene, songs, tuneOf, companionsOf, pickedOf,
     holding = shown.part.grips[shown.part.events[i].grip];
     if (playing && playing.only == null) play({ from: tempoMap(songOf(shown.song))(shown.part.events[i].start) }); else { stop(); touchEvent(i); }
   };
-  $('guitar-score').addEventListener('click', (event) => { const g = (event.target as HTMLElement).closest('.note'); if (g && !shown.chords) go(Number(g.dataset.i)); });
+  $('guitar-score').addEventListener('click', (event) => { const g = (event.target as HTMLElement).closest<SVGElement>('.note'); if (g && !shown.chords) go(Number(g.dataset.i)); });
   function step(by) {
     const { events } = shown.part;
     for (let i = cursor + by; i >= 0 && i < events.length; i += by) if (events[i].played.length) { go(i); return; }

@@ -44,7 +44,7 @@ export const SIZE = 29;
 export const LIMITS = { open: 0.36, base: [-0.35, 1.5], middle: [0.03, 1.85], end: [-0.4, 1.2] };
 const THUMB_LIMITS = [[-0.6, 0.6], [-0.6, 0.6], [-0.35, 0.35], [-0.2, 0.95], [-0.2, 0.2], [-0.12, 0.12], [-0.45, 1.1]];
 const over = (v, limit) => (v > limit ? v - limit : 0);
-const outside = (v, [a, b]) => over(v, b) - over(a, v);
+const outside = (v: number, [a, b]: number[]) => over(v, b) - over(a, v);
 
 // hand: { fingers: { 1..4: { p1, q1, l1, l2, r12, r23, rest: [base, meio, ponta], tip, radius } }, thumb: { p0, p1, p2, q0, q1, q2, core, radius } }
 // Um dedo no espaço da mão. -> { q: [3 giros], p: [base, meio, ponta, bola da ponta] }
@@ -99,7 +99,7 @@ export function clearances(hand, poses, thumbAt, visit) {
 }
 
 // Levenberg-Marquardt com derivadas numéricas. cost(x) -> lista de resíduos (sempre do mesmo tamanho).
-export function solve(cost, start, { steps = 30, done = 1e-6, most = 0.35, scale } = {}) {
+export function solve(cost, start, { steps = 30, done = 1e-6, most = 0.35, scale }: { steps?: number; done?: number; most?: number; scale?: ArrayLike<number> } = {}) {
   const N = start.length;
   let x = Float64Array.from(start), r = cost(x), c = 0, damping = 0.02;
   for (const v of r) c += v * v;

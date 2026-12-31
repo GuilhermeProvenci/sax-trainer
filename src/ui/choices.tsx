@@ -6,6 +6,8 @@ export interface Choice<Id extends string | number> {
   drawing?: string;              // em vez do nome, um desenho já pronto em SVG
   hint?: string;                 // aparece ao parar o mouse
   spoken?: string;               // para quem ouve a tela, quando o botão é só um desenho
+  on?: boolean;                  // apertado ou não por conta própria, quando mais de um pode ficar
+  className?: string;
   style?: CSSProperties;
   hidden?: boolean;
   disabled?: boolean;
@@ -19,19 +21,19 @@ export interface ChoicesProps<Id extends string | number> {
   className?: string;
 }
 
-// Botões em que só um fica apertado por vez: vistas, modelos, tipos de acorde, figuras, kits.
+// Botões de escolha: em geral só um fica apertado (vistas, modelos, tipos de acorde, figuras, kits).
 export function Choices<Id extends string | number>({ options, chosen, onPick, name, mark, className }: ChoicesProps<Id>) {
   return <>
     {name && <span>{name}</span>}
-    {options.map(({ id, label, drawing, hint, spoken, style, hidden, disabled }) => (
+    {options.map(({ id, label, drawing, hint, spoken, on = id === chosen, className: own, style, hidden, disabled }) => (
       <button
         key={id}
         type="button"
         {...(mark ? { [`data-${mark}`]: id } : {})}
-        class={className}
+        class={own ?? className}
         title={hint}
         aria-label={spoken}
-        aria-pressed={id === chosen ? 'true' : 'false'}
+        aria-pressed={on ? 'true' : 'false'}
         style={style}
         hidden={hidden}
         disabled={disabled}

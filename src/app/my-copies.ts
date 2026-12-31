@@ -14,7 +14,7 @@ import { name, say, song } from './screen.ts';
 import { state } from './state.ts';
 import { mine, prefs, setPref } from './storage.ts';
 
-function makeScore({ title: label, by, data, instrument = 'alto', extra, mixes }, news) {
+function makeScore({ title: label, by, data, instrument = 'alto', extra, mixes }: { title: string; by: string; data: any; instrument?: string; extra?: any[]; mixes?: any[] }, news?: string) {
   // draft: só na tela Partitura, até a pessoa escolher guardar em Músicas
   const s = { id: `minha-${Date.now()}`, kind: 'made', title: label, by, items: [], sheets: [], extra, mixes, draft: true };
   s.sheets.push({ ...newPart(s, instrument), data, edited: true });

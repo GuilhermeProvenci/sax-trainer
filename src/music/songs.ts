@@ -155,7 +155,7 @@ function unpack(text) {
     return { start: at / 24, beats: length / 24, midi };
   });
 }
-const withBacking = ({ backing, ...song }) => (backing ? {
+const withBacking = ({ backing, ...song }: any) => (backing ? {
   ...song,
   part: 'solo',
   voices: [
@@ -165,4 +165,4 @@ const withBacking = ({ backing, ...song }) => (backing ? {
 } : song);
 
 export const SONGS = [...SOURCES, ...HARD_SONGS.map((song) => ({ hard: true, ...withBacking(song) }))]
-  .map((song) => finish({ key: 0, ...song, items: parseScore(song.score) }));
+  .map((song: any) => finish({ key: 0, ...song, items: parseScore(song.score) }));

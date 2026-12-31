@@ -25,7 +25,7 @@ function stavesOf(s) {
 const matesOf = (s) => {
   const mine = stavesOf(s).find((p) => p.id === s.part);
   // primeiro quem é do mesmo naipe
-  return stavesOf(s).filter((p) => p.id !== s.part).sort((a, b) => (b.group === mine?.group) - (a.group === mine?.group));
+  return stavesOf(s).filter((p) => p.id !== s.part).sort((a, b) => Number(b.group === mine?.group) - Number(a.group === mine?.group));
 };
 const MOST = 5;               // pautas além da principal que ainda se leem
 const groupIds = () => {
@@ -93,7 +93,7 @@ export function openGroup(on) {
 
 export function setupGroupView() {
   $('bar-group').addEventListener('click', () => openGroup($('group').hidden));
-  document.addEventListener('pointerdown', ({ target }) => { if (!$('group').hidden && !$('group').contains(target) && !$('bar-group').contains(target)) openGroup(false); });
+  document.addEventListener('pointerdown', ({ target }) => { if (!$('group').hidden && !$('group').contains(target as Node) && !$('bar-group').contains(target as Node)) openGroup(false); });
   $('group-alto').addEventListener('change', ({ target }) => { setPref('groupAlto', (target as HTMLInputElement).checked); redraw(); });
   $('group-hear').addEventListener('change', ({ target }) => { setPref('groupHear', (target as HTMLInputElement).checked); if ((target as HTMLInputElement).checked) hearGroup(); });
 }

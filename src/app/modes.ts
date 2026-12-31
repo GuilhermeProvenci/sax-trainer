@@ -259,7 +259,7 @@ export function setMode(next, { carry = false } = {}) {
     byId(id).hidden = !both;
     byId(id).setAttribute('aria-pressed', String(prefs.original));
   }
-  for (const button of $('modes').children) button.setAttribute('aria-pressed', String(button.dataset.mode === (state.desk ? 'write' : next)));
+  for (const button of $('modes').children as Iterable<HTMLElement>) button.setAttribute('aria-pressed', String(button.dataset.mode === (state.desk ? 'write' : next)));
   // cada música abre no andamento dela
   if (state.tempoFor !== prefs.song) { state.tempoFor = prefs.song; setPref('tempo', 100); }
   tempo();

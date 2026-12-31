@@ -14,6 +14,7 @@ export class Zoom {
   aim: any[];
   pick: any;
   controls: any;
+  declare camera: any;
 
   // pick(x, y): ponto do sax sob o ponteiro, ou null
   constructor({ camera, controls, pick }) {

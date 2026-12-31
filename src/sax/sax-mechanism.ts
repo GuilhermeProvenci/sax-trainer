@@ -39,7 +39,7 @@ export class SaxMechanism {
     }
     this._pose();
 
-    const demoButton = document.getElementById('sax-mechanism-demo');
+    const demoButton = document.getElementById('sax-mechanism-demo') as HTMLButtonElement | null;
     if (demoButton) {
       demoButton.disabled = this.assemblies.length === 0;
       demoButton.textContent = this.assemblies.length ? 'Testar sequência das chaves' : 'Mecanismos indisponíveis';

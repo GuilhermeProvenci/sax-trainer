@@ -2,17 +2,19 @@
 // Sem DOM. Tudo em milissegundos do começo da música, e midi da nota escrita.
 //   on: no tempo; early: adiantada; behind: atrasada; joined: a nota repetida não foi
 //   atacada de novo; wrong: saiu outra; missed: não saiu
+import type { Listener } from '../core/types.ts';
+
 export const KINDS = ['on', 'early', 'behind', 'joined', 'wrong', 'missed'];
 const WINDOW = 90;            // até aqui, para antes ou para depois, está no tempo
 const SURE = 130;             // um som só conta como nota errada se durar isto
 
 export class Judge {
-  onMark: () => void;
+  onMark: Listener;
   notes: any[];
   next: number;
   sound: { midi: any; since: any; used: boolean; };
 
-  constructor({ onMark = () => {} } = {}) {
+  constructor({ onMark = () => {} }: { onMark?: Listener } = {}) {
     this.onMark = onMark;
     this.notes = [];
     this.next = 0;            // daqui para trás já está tudo julgado
@@ -86,8 +88,9 @@ export class Judge {
 const middle = (list) => { const s = [...list].sort((a, b) => a - b); return s.length ? s[s.length >> 1] : 0; };
 
 // -> { total, on, early, …, share, offsets, delay, octave, worst: { from, to, errors } | null }
+type Counts = Partial<Record<'on' | 'early' | 'behind' | 'joined' | 'wrong' | 'missed', number>>;
 export function summary(notes) {
-  const count = Object.fromEntries(KINDS.map((kind) => [kind, notes.filter((n) => n.kind === kind).length]));
+  const count: Counts = Object.fromEntries(KINDS.map((kind) => [kind, notes.filter((n) => n.kind === kind).length]));
   const offsets = notes.filter((n) => n.offset != null).map((n) => n.offset);
   const typical = middle(offsets);
   const spread = middle(offsets.map((o) => Math.abs(o - typical)));

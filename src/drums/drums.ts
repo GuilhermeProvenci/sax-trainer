@@ -1,5 +1,6 @@
 // Bateria 3D: a cena, a câmera, o som e a sequência do que se toca. A bateria em si é montada em
 // drum-rig.ts, com o número de peças que a pessoa escolher; aqui ela só recebe os gestos na hora.
+import type { Vec3 } from '../core/types.ts';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -148,7 +149,7 @@ export function createDrums({ viewport, onLoading, onError }) {
   let scheduledCount = 0;
   let tickCount = 0;
   let drawnCount = 0;
-  const liveSources = new Set(); // toques avulsos (para parar no dispose)
+  const liveSources = new Set<any>(); // toques avulsos (para parar no dispose)
 
   function ensureAudio() {
     if (audioReady) return audioReady;
@@ -176,7 +177,7 @@ export function createDrums({ viewport, onLoading, onError }) {
   }
 
   // Um toque: gravação, timbre e efeitos ficam em drum-sound.ts.
-  function fire(piece, when, gain, { loud, track = null, until, foot } = {}) {
+  function fire(piece, when, gain, { loud, track = null, until, foot }: { loud?: number; track?: any; until?: number; foot?: string | null } = {}) {
     const sources = track?.sources ?? liveSources;
     const shot = audio?.sound.fire(piece, when, gain, { loud, until, foot, part: !!track, onEnd: (done) => sources.delete(done) });
     if (!shot) return null;
@@ -348,7 +349,7 @@ export function createDrums({ viewport, onLoading, onError }) {
   }
 
   // Um compasso curto para ouvir o kit que se acabou de escolher; se já há música, ela mesma mostra.
-  const DEMO = [[0, 'b', 'p'], [0.5, 'h'], [1, 'c', 'h'], [1.5, 'h'], [1.75, 'b'], [2, 't'], [2.25, 't'], [2.5, 'm'], [2.75, 'g'], [3, 'b', 'p']];
+  const DEMO: [number, ...string[]][] = [[0, 'b', 'p'], [0.5, 'h'], [1, 'c', 'h'], [1.5, 'h'], [1.75, 'b'], [2, 't'], [2.25, 't'], [2.5, 'm'], [2.75, 'g'], [3, 'b', 'p']];
   let demos = 0;
   async function demo() {
     const mine = ++demos;
@@ -372,11 +373,11 @@ export function createDrums({ viewport, onLoading, onError }) {
   const TILT = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
   function aimCamera() {
     const reach = rig.layout?.reach ?? 1.2, aspect = Math.max(0.4, camera.aspect);
-    const [target, from, wide, tall] = {
+    const [target, from, wide, tall] = ({
       frente: [[0, 0.6, 0.05], [0.16, 0.24, -1], reach * 0.95, 0.7],
       banco: [[0, 0.55, -0.02], [0, 0.72, 1], reach * 0.92, 0.66],
       pes: [[wanted.kicks > 1 ? -0.02 : 0, 0.16, 0.2], [0.55, 0.42, 1], 0.5, 0.28],
-    }[view];
+    } as Record<string, [Vec3, Vec3, number, number]>)[view];
     const far = Math.max(tall, wide / aspect) / TILT + (view === 'pes' ? 0.1 : 0.35);
     controls.target.set(...target);
     camera.position.set(...from).normalize().multiplyScalar(far).add(controls.target);

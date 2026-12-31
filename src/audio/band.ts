@@ -278,7 +278,7 @@ export function stopBand(at = 0) {
 
 // Bateria da cena 3D: as mesmas gravações e o mesmo rodízio de takes do "Ouvir junto".
 const drumTurns = new Map();
-export function drumTake(piece, { bank = 'bateria', loud } = {}) {
+export function drumTake(piece, { bank = 'bateria', loud }: { bank?: string; loud?: number } = {}) {
   const turn = drumTurns.get(bank + piece) ?? 0;
   drumTurns.set(bank + piece, turn + 1);
   return hitFor(bank, piece, turn, loud);

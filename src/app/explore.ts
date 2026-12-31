@@ -54,5 +54,5 @@ export function pickOnScore(i) {
 
 export function offerSigns(current) {
   $('bar-sign').hidden = false;
-  for (const button of $('bar-sign').children) button.setAttribute('aria-pressed', String(button.dataset.sign === current));
+  for (const button of $('bar-sign').children as Iterable<HTMLElement>) button.setAttribute('aria-pressed', String(button.dataset.sign === current));
 }

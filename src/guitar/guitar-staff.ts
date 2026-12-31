@@ -28,7 +28,7 @@ const TAGS = { '': '', m: 'm', 7: '7', m7: 'm7', maj7: '7M', sus4: '4', sus2: '9
 export const chordTag = (root, kind, style, key = 0) => noteName(spell(60 + root, key), style) + TAGS[kind];
 // O acorde que estas notas formam, contando do baixo; null se não é um dos conhecidos.
 export function chordOf(midis) {
-  const bass = Math.min(...midis) % 12, has = new Set(midis.map((m) => m % 12));
+  const bass = Math.min(...midis) % 12, has = new Set<number>(midis.map((m) => m % 12));
   if (has.size < 2) return null;
   for (const root of [bass, ...has]) for (const [kind, { steps }] of Object.entries(CHORDS)) {
     if (steps.length === has.size && steps.every((s) => has.has((root + s) % 12)) && (kind !== '5' || root === bass)) return { root, kind };
@@ -37,8 +37,8 @@ export function chordOf(midis) {
 }
 
 // ---------------------------------------------------------------- figuras
-const SIZES = [[4, 'w', 0], [3, 'h', 1], [2, 'h', 0], [1.5, 'q', 1], [1, 'q', 0], [0.75, 'e', 1], [0.5, 'e', 0], [0.375, 's', 1], [0.25, 's', 0], [0.125, 't', 0]];
-const TUPLETS = [[4 / 3, 'h', 3], [2 / 3, 'q', 3], [1 / 3, 'e', 3], [1 / 6, 's', 3], [1 / 12, 't', 3], [0.2, 's', 5], [0.1, 't', 5]];
+const SIZES: [number, string, number][] = [[4, 'w', 0], [3, 'h', 1], [2, 'h', 0], [1.5, 'q', 1], [1, 'q', 0], [0.75, 'e', 1], [0.5, 'e', 0], [0.375, 's', 1], [0.25, 's', 0], [0.125, 't', 0]];
+const TUPLETS: [number, string, number][] = [[4 / 3, 'h', 3], [2 / 3, 'q', 3], [1 / 3, 'e', 3], [1 / 6, 's', 3], [1 / 12, 't', 3], [0.2, 's', 5], [0.1, 't', 5]];
 const TAILS = { e: 1, s: 2, t: 3 };
 const onGrid = (x) => Math.abs(x * 8 - Math.round(x * 8)) < 0.09;
 
@@ -157,7 +157,7 @@ export function systemMarkup(sheet, row, { style = 'solfege', names = true, sect
     for (const c of cells) {
       if (c.rest) continue;
       const event = part.events[c.e];
-      c.heads = [...new Map(event.played.map((p) => [p.note.midi, p])).values()].map((p) => ({ pitch: spell(p.note.midi + 12, key) }))
+      c.heads = [...new Map<number, any>(event.played.map((p) => [p.note.midi, p])).values()].map((p) => ({ pitch: spell(p.note.midi + 12, key) }))
         .map((h) => ({ ...h, step: staffStep(h.pitch) })).sort((a, b) => a.step - b.step);
     }
     // grupos: figuras com colchete dentro do mesmo tempo

@@ -92,7 +92,7 @@ function place(events, tuning) {
     steps.push(played);
     if (next.length) states = next;
   }
-  let state = states[0];
+  let state: any = states[0];
   for (let k = events.length - 1; k >= 0; k--) {
     const kept = steps[k];
     events[k].played = kept.map((n, i) => ({ note: n, string: state.frets[i][0], fret: state.frets[i][1] }));
@@ -222,7 +222,7 @@ function chooseFingers(grips) {
     }).sort((a, b) => a.cost - b.cost);
     states = next.length ? next : states;
   }
-  let state = states[0];
+  let state: any = states[0];
   for (let k = grips.length - 1; k >= 0; k--) {
     grips[k].fingers = state.pick?.fingers ?? [];
     grips[k].home = state.home;

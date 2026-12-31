@@ -8,3 +8,7 @@ interface Window {
   __guitarDesk: any;
   __mapper: any;
 }
+// O navegador escreve o número sozinho: setAttribute('x', 12).
+interface Element {
+  setAttribute(name: string, value: string | number): void;
+}

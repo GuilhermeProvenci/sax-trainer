@@ -253,7 +253,7 @@ export class FingerPicker {
 
   // ------------------------------------------------------------ marcadores
   _drawMarkers() {
-    for (const child of [...this.markers.children]) {
+    for (const child of [...this.markers.children] as any[]) {
       child.removeFromParent();
       child.material?.map?.dispose?.();
       child.material?.dispose?.();

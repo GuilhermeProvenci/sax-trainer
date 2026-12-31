@@ -2,11 +2,12 @@
 // Um kit é { pieces: { peça: { sound, tune, level, decay, tone } }, fx: { drive, low, punch, room }, stage }.
 // `tune` em semitons; `level` 1 = como gravado; `decay` e `tone` de 0 a 1 (1 = sem cortar nada).
 // `stage` é a montagem em 3D: quantas peças, tamanho e acabamento (drum-layout.ts).
+import type { Change } from '../core/types.ts';
 import { STAGE } from './drum-layout.ts';
 
 // Um som: letra escrita -> amostra, ou [amostra, semitons a mais], numa pasta de assets/som/banda.
 // `soft`: amostras dos toques sem acento, se forem outras; `left`: a do bumbo do pé esquerdo.
-const from = (label, bank, map, { shift = 0, soft, left } = {}) => ({ label, bank, shift, soft, left, map: Object.fromEntries(Object.entries(map).map(([k, v]) => [k, [].concat(v)])) });
+const from = (label, bank, map, { shift = 0, soft, left }: { shift?: number; soft?: any; left?: any } = {}) => ({ label, bank, shift, soft, left, map: Object.fromEntries(Object.entries(map).map(([k, v]) => [k, [].concat(v)])) });
 const NATURAL = 'bateria', ROCK = 'bateria-rock', METAL = 'bateria-metal', DUPLO = 'bateria-duplo', ESTUDIO = 'bateria-estudio', VASSOURA = 'bateria-vassoura', ELETRONICA = 'bateria-eletronica';
 
 // Cada peça do painel: as letras da notação que ela cobre e os sons que pode ter
@@ -78,7 +79,7 @@ const TOMS = 'tom1 tom2 floor', CYMBALS = 'crash china splash ride';
 // todas as peças que têm o som `sound`; o que ele não tiver fica natural
 const all = (sound, more = {}) => Object.fromEntries(SLOTS.filter((s) => s.sounds[sound]).map((s) => [s.id, { sound, ...more }]));
 // muda peças de um conjunto sem perder o som delas
-const tweak = (pieces, changes) => ({ ...pieces, ...Object.fromEntries(Object.entries(changes).map(([id, c]) => [id, { ...pieces[id], ...c }])) });
+const tweak = (pieces, changes) => ({ ...pieces, ...Object.fromEntries(Object.entries<Change>(changes).map(([id, c]) => [id, { ...pieces[id], ...c }])) });
 const rock = all('rock'), metal = all('metal'), duplo = { ...all('duplo'), splash: { sound: 'metal' } }, estudio = { ...all('estudio'), china: { sound: 'rock' } }, vassoura = all('vassoura');
 
 export const GROUPS = { rock: 'Rock', metal: 'Metal', jazz: 'Jazz', pop: 'Pop e baladas', antigo: 'Com cara de antigo', eletronica: 'Eletrônica' };

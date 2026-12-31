@@ -36,7 +36,7 @@ let awake = false;
 // Peso dos harmônicos de um som de palheta em tubo cônico.
 const HARMONICS = [0, 1, 0.85, 0.7, 0.52, 0.42, 0.3, 0.25, 0.19, 0.15, 0.11, 0.09, 0.07, 0.05, 0.04, 0.03];
 
-function noiseBuffer(seconds, shape = () => 1) {
+function noiseBuffer(seconds, shape: (part: number) => number = () => 1) {
   const length = Math.floor(ctx.sampleRate * seconds);
   const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
   const data = buffer.getChannelData(0);
@@ -226,7 +226,7 @@ export function loadSamples() {
     const { notas, camadas } = await (await get('notas.json')).json();
     const decoder = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, RATE);
     const bring = async (layer, list) => {
-      const queue = Object.entries(list);
+      const queue = Object.entries<any>(list);
       const worker = async () => {
         for (let next = queue.shift(); next; next = queue.shift()) {
           const [midi, { loop, gain }] = next;
@@ -502,7 +502,7 @@ export function keepAwake(on) {
   if (!on && ctx && voice.midi == null) sleepTimer = setTimeout(() => ctx.suspend(), 6000);
 }
 
-export function playNote(midi, { duration = 1.2, velocity, tongue = true } = {}) {
+export function playNote(midi, { duration = 1.2, velocity, tongue = true }: { duration?: number; velocity?: number; tongue?: boolean } = {}) {
   noteOn(midi, { velocity, tongue });
   offTimer = setTimeout(noteOff, duration * 1000);
 }

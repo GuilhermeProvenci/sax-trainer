@@ -2,7 +2,7 @@
 // node tools/build_page_types.mjs   (com --check só confere)
 import { readFileSync, writeFileSync } from 'node:fs';
 
-const TAGS = { a: 'Anchor', button: 'Button', canvas: 'Canvas', dialog: 'Dialog', div: 'Div', form: 'Form', h1: 'Heading', h2: 'Heading', h3: 'Heading', img: 'Image', input: 'Input', label: 'Label', ol: 'OList', option: 'Option', p: 'Paragraph', select: 'Select', span: 'Span', table: 'Table', textarea: 'TextArea', ul: 'UList', video: 'Video' };
+const TAGS = { a: 'Anchor', button: 'Button', canvas: 'Canvas', details: 'Details', dialog: 'Dialog', div: 'Div', form: 'Form', h1: 'Heading', h2: 'Heading', h3: 'Heading', img: 'Image', input: 'Input', label: 'Label', meter: 'Meter', ol: 'OList', option: 'Option', p: 'Paragraph', progress: 'Progress', select: 'Select', span: 'Span', table: 'Table', textarea: 'TextArea', ul: 'UList', video: 'Video' };
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
 const ids = [...html.matchAll(/<([a-z][a-z0-9]*)\b[^>]*?\sid="([^"]+)"/g)].map(([, tag, id]) => [id, `HTML${TAGS[tag] ?? ''}Element`]);
 const twice = ids.map(([id]) => id).filter((id, i, all) => all.indexOf(id) !== i);

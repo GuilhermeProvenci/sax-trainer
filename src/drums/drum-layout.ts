@@ -43,7 +43,7 @@ export function layoutOf(wanted) {
     id: side < 0 ? 'bumboE' : 'bumboD', side: side || 1, R: kickR, H: size.kick[1] * INCH,
     // dois bumbos quase se encostam atrás e abrem um pouco para a frente
     x: two ? side * (kickR + 0.067) : 0.09, yaw: two ? -side * 0.1 : 0, y: kickR + 0.025,
-  }));
+  })) as { id: string; side: number; R: number; H: number; x: number; yaw: number; y: number; z?: number }[];
   for (const k of kicks) k.z = 0.005 - k.H / 2;
   const kickTop = 2 * kickR + 0.025;
 
@@ -71,7 +71,7 @@ export function layoutOf(wanted) {
 
   // pratos: `at` é onde apoiam (o furo), `base` o pé da estante e `top` a altura do cotovelo
   const cymbals = [];
-  const put = (id, type, inch, at, tilt, base, top, turn = 0) => cymbals.push({ id, type, R: radius(inch), at, tilt, base, top, turn });
+  const put = (id, type, inch, at, tilt, base, top?, turn = 0) => cymbals.push({ id, type, R: radius(inch), at, tilt, base, top, turn });
   const rack = toms.length > 2 ? { x: Math.max(0.78, half + 0.17), z: -0.3, y: tomY - 0.13 } : null;    // três tons ou mais: uma barra na frente
   const left = Math.max(two ? 0.52 : 0.47, half + 0.09), right = Math.max(two ? 0.5 : 0.46, half + 0.06);
   if (stage.crashes > 1 || stage.size !== 'pequeno') put('ataqueD', 'ataque', size.crash[1], [right, tomY + 0.295, -0.13], [0.26, 0.17], rack ? [rack.x, rack.z] : [right + 0.28, -0.42], tomY + 0.07, 0.2);
@@ -89,7 +89,7 @@ export function layoutOf(wanted) {
 
   // onde os tons e os splashes se prendem: na barra ou em colunas em cima do bumbo
   const behind = Math.min(-0.2, ...toms.map((t) => t.at[2] - t.R - t.H * 0.24 - 0.03));     // rente às costas do tom
-  const posts = rack || !(toms.length || stage.splashes) ? [] : two
+  const posts: { x: number; z: number; from?: number; y?: number }[] = rack || !(toms.length || stage.splashes) ? [] : two
     ? [-1, 1].filter((s) => stage.splashes || toms.some((t) => (toms.length > 1 ? Math.sign(t.at[0]) === s : s < 0))).map((s) => ({ x: s * 0.23, z: behind }))
     : [{ x: 0.09, z: behind }];
   for (const post of posts) {
