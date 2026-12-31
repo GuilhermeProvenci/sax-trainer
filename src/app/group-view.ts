@@ -1,5 +1,4 @@
 // Ver em grupo.
-import { $ } from '../core/dom.ts';
 import { ALTO_TRANSPOSITION } from '../core/notes.ts';
 import { arrange, forAlto, rekey } from '../music/arrangement.ts';
 import { parseMusicXML } from '../music/musicxml.ts';
@@ -8,15 +7,12 @@ import { redraw } from './modes.ts';
 import { base, isSheet, playable } from './screen.ts';
 import { state } from './state.ts';
 import { opened, prefs, setPref } from './storage.ts';
-import { Choices } from '../ui/choices.tsx';
-import { Checks } from '../ui/checks.tsx';
-import { renderInto } from '../ui/render-into.ts';
 
 // As outras partes que têm pauta: [{ id, name, group, shift, read }], read como o músico dela lê.
 const drawn = new Map();
 function stavesOf(s) {
   if (s.staves) return s.staves;
-  if (s.sheets) return s.sheets.filter((p) => p.data).map((p) => ({ id: p.id, name: p.name, group: p.group, shift: p.shift, read: arrange(p.data) }));
+  if (s.sheets) return s.sheets.filter((p) => p.data).map((p) => ({ id: p.id, name: p.name, group: p.group, shift: p.shift, get read() { return arrange(p.data); } }));
   const xml = opened.get(s.id);
   if (!xml || !(s.parts?.length > 1)) return [];
   if (!drawn.has(xml)) drawn.set(xml, s.parts.map(({ id, name: label }) => { const read = parseMusicXML(xml, id, s.alone); return { id, name: label, group: '', shift: ALTO_TRANSPOSITION, read }; }));
@@ -45,26 +41,23 @@ export function groupStaves() {
 }
 
 const SIZES = ['Só a minha', 'Dueto', 'Trio', 'Quarteto', 'Quinteto', 'Sexteto'];
-function drawGroup() {
-  const all = matesOf(base());
-  const now = groupIds();
-  renderInto('group-sizes', Choices, {
-    chosen: now.length,
-    onPick: (n) => setGroup(all.slice(0, n).map((p) => p.id)),
-    options: SIZES.slice(0, Math.min(all.length, MOST) + 1).map((label, id) => ({ id, label })),
-  });
-  renderInto('group-list', Checks, {
-    onChange: (id, on) => setGroup(on ? [...now.map((x) => x.id), id] : now.map((x) => x.id).filter((x) => x !== id)),
-    list: all.map((p) => ({ id: p.id, label: p.name, on: now.includes(p), disabled: now.length >= MOST && !now.includes(p) })),
-  });
-  $('group-alto').checked = prefs.groupAlto;
-  $('group-hear').checked = prefs.groupHear;
+export const canGroup = () => state.mode === 'songs' && playable() && !isSheet() && !state.editing && matesOf(base()).length > 0;
+// O que a janela e o botão mostram; null: esta música não tem com quem.
+export function grouped() {
+  if (!canGroup()) return null;
+  const all = matesOf(base()), now = groupIds(), ids = new Set(now.map((p) => p.id));
+  return {
+    size: now.length,
+    name: now.length ? `${SIZES[now.length]} na tela` : 'Ver em grupo',
+    sizes: SIZES.slice(0, Math.min(all.length, MOST) + 1).map((label, id) => ({ id, label })),
+    list: all.map((p) => ({ id: p.id, label: p.name, on: ids.has(p.id), disabled: now.length >= MOST && !ids.has(p.id) })),
+  };
 }
+export const setGroupSize = (n: number) => setGroup(matesOf(base()).slice(0, n).map((p) => p.id));
+export function putInGroup(id: string, on: boolean) { const now = groupIds().map((x) => x.id); setGroup(on ? [...now, id] : now.filter((x) => x !== id)); }
 function setGroup(ids) {
   setPref('group', { ...prefs.group, [base().id]: ids });
   if (prefs.groupHear) hearGroup();
-  drawGroup();
-  groupLabel();
   redraw();
 }
 function hearGroup() {
@@ -72,28 +65,7 @@ function hearGroup() {
   setPref('band', { ...prefs.band, [base().id]: voicesNow().filter((v) => ids.includes(v.id)).map((v) => v.id) });
   bandChanged();
 }
-export function groupLabel() {
-  const show = state.mode === 'songs' && playable() && !isSheet() && !state.editing && matesOf(base()).length > 0;
-  $('bar-group').hidden = !show;
-  const n = show ? groupIds().length : 0;
-  $('bar-group').textContent = n ? `${SIZES[n]} na tela` : 'Ver em grupo';
-  $('bar-group').classList.toggle('has-band', n > 0);
-  if (!show) openGroup(false);
-}
-export function openGroup(on) {
-  $('group').hidden = !on;
-  $('bar-group').setAttribute('aria-expanded', String(on));
-  if (!on) return;
-  drawGroup();
-  const box = $('bar-group').getBoundingClientRect();
-  $('group').style.left = `${Math.max(8, Math.min(box.left, window.innerWidth - $('group').offsetWidth - 8))}px`;
-  $('group').style.top = `${box.bottom + 8}px`;
-  $('group').querySelector('button').focus({ preventScroll: true });
-}
-
-export function setupGroupView() {
-  $('bar-group').addEventListener('click', () => openGroup($('group').hidden));
-  document.addEventListener('pointerdown', ({ target }) => { if (!$('group').hidden && !$('group').contains(target as Node) && !$('bar-group').contains(target as Node)) openGroup(false); });
-  $('group-alto').addEventListener('change', ({ target }) => { setPref('groupAlto', (target as HTMLInputElement).checked); redraw(); });
-  $('group-hear').addEventListener('change', ({ target }) => { setPref('groupHear', (target as HTMLInputElement).checked); if ((target as HTMLInputElement).checked) hearGroup(); });
-}
+// Mudou a música ou a tela: a janela fecha se já não há grupo para ver.
+export function checkGroup() { if (state.grouping && !canGroup()) state.grouping = null; }
+export function setGroupAlto(on: boolean) { setPref('groupAlto', on); redraw(); }
+export function setGroupHear(on: boolean) { setPref('groupHear', on); if (on) hearGroup(); }

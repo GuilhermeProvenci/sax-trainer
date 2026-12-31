@@ -5,14 +5,15 @@ import { finish as finishSong } from '../music/songs.ts';
 import { loadPages, savePages } from '../score/sheet-file.ts';
 import { compose } from '../score/sheet-parts.ts';
 import { setCurrent } from './explore.ts';
-import { bandLabels } from './listen.ts';
-import { renderSongs, setMode } from './modes.ts';
+import { setMode } from './modes.ts';
 import { score } from './parts.ts';
 import { base, plural, say, song } from './screen.ts';
+import { refresh } from './site.ts';
 import { state } from './state.ts';
 import { local, mine, opened, prefs, setPref } from './storage.ts';
 
 export function keepScores() {
+  refresh();                 // quem guarda acabou de mudar alguma coisa nelas
   try { localStorage.setItem('sax-trainer.scores.v1', JSON.stringify({ list: mine.filter((s) => !s.loose).map(({ voices, ...s }) => s) })); return true; } catch { return false; }
 }
 
@@ -28,7 +29,7 @@ export async function reopenScores() {
       s.voices = voices;
     } catch { /* aberta antes de o arquivo ser guardado: segue com a parte que tem */ }
   }));
-  if (list.includes(base())) { renderSongs(); bandLabels(); }
+  refresh();
 }
 
 export function addScore(id, xml, fallback, part, { alone, by, title: named }: { alone?: number; by?: string; title?: string } = {}) {
@@ -41,7 +42,6 @@ export function addScore(id, xml, fallback, part, { alone, by, title: named }: {
   opened.set(id, xml);
   const kept = keepScores();
   setPref('song', id);
-  renderSongs();
   setMode('songs');
   say([
     `${next.parts.length > 1 ? `${next.parts.find((p) => p.id === next.part).name}: ` : ''}${plural(next.items.at(-1).bar + 1, 'compasso', 'compassos')}.`,
@@ -64,14 +64,12 @@ export function choosePart(id) {
   if (old.choose) {
     setPref('parts', { ...prefs.parts, [old.id]: id });
     local[local.indexOf(old)] = old.choose(id);
-    renderSongs();
     setMode('songs');
     if (!song().levels) say(rewritten(song()));
   } else if (old.sheets) {
     old.part = id;
     compose(old);
     keepScores();
-    renderSongs();
     setMode('songs');
     say(old.auto ? rewritten(old) : 'Lendo as notas desta parte.');
   } else addScore(old.id, opened.get(old.id), old.title, id, { alone: old.alone, by: old.by, title: old.title });

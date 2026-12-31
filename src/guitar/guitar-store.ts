@@ -60,6 +60,7 @@ export interface GuitarActions {
 }
 export const guitar: { act: Partial<GuitarActions>; sheet: SheetHandle | null } = { act: {}, sheet: null };
 export interface SheetHandle {
-  mark(event: number, follow?: boolean): void;   // acende a nota e, com follow, rola até ela
+  // acende a nota (o número dela) ou o lugar da pausa em que se está e, com follow, rola até ali
+  mark(spot: number | { x?: number; row?: number }, follow?: boolean): void;
   top(): void;
 }

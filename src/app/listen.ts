@@ -2,7 +2,6 @@
 import type { Listener } from '../core/types.ts';
 import { keepAwake, noteOff, noteOn, studio, unlockAudio } from '../audio/audio.ts';
 import { isPlaying, loadBand, setActive, setMix, startBand } from '../audio/band.ts';
-import { $, byId } from '../core/dom.ts';
 import { ALTO_TRANSPOSITION } from '../core/notes.ts';
 import { pulse, tempoMap, timeline } from '../music/arrangement.ts';
 import { forceAt, forceCurve } from '../music/dynamics.ts';
@@ -11,7 +10,6 @@ import { noteFor } from '../music/practice.ts';
 import { setCurrent } from './explore.ts';
 import { release, stopAll } from './keys.ts';
 import { video } from './make-video.ts';
-import { controls, tempo } from './modes.ts';
 import { sayRest } from './original-sheet.ts';
 import { score } from './parts.ts';
 import { loopItems } from './repeat.ts';
@@ -23,8 +21,8 @@ export function voicesNow() {
   return [...song().voices ?? [], ...state.drumDesk?.voicesFor(song().id) ?? []];
 }
 export function others() { const ids = prefs.band[song().id] ?? []; return voicesNow().filter((v) => v.id !== song().part && ids.includes(v.id)); }
-const ownSounds = () => prefs.own || !voicesNow().length;
-const hasCompany = () => voicesNow().some((v) => v.id !== song().part);
+export const ownSounds = () => prefs.own || !voicesNow().length;
+export const hasCompany = () => voicesNow().some((v) => v.id !== song().part);
 // no tempo quem faz a parte principal é a pessoa; sem banda, a batida guia
 const activeVoices = () => (video.playing ? filmVoices() : [...(ownSounds() && !state.take ? ['lead'] : []), ...(prefs.metronome || (state.take && !others().length) ? ['click'] : []), ...(prefs.metronome || prefs.countIn || state.take ? ['count'] : []), ...others().map((v) => v.id)]);
 // Quem soa num vídeo: o que se ouve na tela de onde ele foi aberto. Aparecendo a bateria, quem a toca é o kit dela.
@@ -139,23 +137,13 @@ const LONG = 3000;            // tempos agendados de um trecho em laço, antes d
 
 // Mudou alguma voz: vale na hora, sem parar a música.
 export async function bandChanged() {
-  bandLabels();
+  state.bandNote = '';
   if ((!state.listening && !state.take) || state.mode !== 'songs') return;
   if (!isPlaying()) { if (state.listening && needsBand()) relisten(); return; }
   setActive(activeVoices());
-  if (!await loadVoices()) $('band-status').textContent = NO_SOUND;
+  if (!await loadVoices()) state.bandNote = NO_SOUND;
 }
 export const NO_SOUND = 'O som de algum instrumento não carregou. Recarregue a página para tentar de novo.';
-
-export function bandLabels() {
-  const n = others().length;
-  for (const id of ['song-band', 'bar-band']) {
-    byId(id).hidden = !hasCompany();
-    byId(id).textContent = n ? `Ouvir junto (${n})` : 'Ouvir junto';
-    byId(id).classList.toggle('has-band', n > 0 || !ownSounds());
-  }
-  $('band-status').textContent = '';
-}
 
 export function speeding() {
   return prefs.faster && prefs.tempo < 100;
@@ -163,7 +151,6 @@ export function speeding() {
 export function speedUp() {
   if (!speeding()) return '';
   setPref('tempo', Math.min(100, prefs.tempo + 5));
-  tempo();
   return `Agora a ${prefs.tempo}%.`;
 }
 
@@ -176,10 +163,9 @@ export function relisten() {
 // at(t): a música já vem tocando na Bateria (ver openBand).
 export async function listen(items, { from = 0, beat, countIn = true, note: news = '', soon = 0.15, only = null, onClock = null, at = null }) {
   stopAll(!!at);
-  $('take').hidden = true;
+  state.result = null;
   const mine = state.job;
   state.listening = true;
-  controls();
   const region: { from: any; to: any; once?: boolean } | null = only ? { from: only.a, to: only.b, once: true } : state.mode === 'songs' && !at ? loopItems() : null;
   if (region && (from < region.from || from > region.to)) from = region.from;
   if (needsBand() || onClock || at) {

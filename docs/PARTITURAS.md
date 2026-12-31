@@ -192,6 +192,8 @@ O modo Guitarra abre qualquer parte `band: true` com som `guitarra…` e também
 
 `melodyMarkup` (`src/score/score.ts`) devolve `track`: para cada item, as paradas `{ t, x, row }`. Numa pausa há uma parada por tempo e uma em cada entrada das outras vozes da tela. O site (`pass`, `restStops`) e o vídeo usam o mesmo `track`.
 
+Na guitarra, quem diz as paradas é `stopsOf` (`src/guitar/guitar-staff.ts`): cada nota e, nas pausas e nos compassos vazios, cada tempo. Na bateria o marcador anda pela grade do compasso, com ou sem batida.
+
 ## Gerar vídeo
 
 - `src/video/video-room.ts`: a tela (escolhas, prévia, gravação). `src/video/video.ts`: desenha a partitura em imagem, monta cada quadro e grava. `src/video/film.ts`: luz, lente e planos de câmera do vídeo promocional (`CAMERAS`, em unidades do modelo).

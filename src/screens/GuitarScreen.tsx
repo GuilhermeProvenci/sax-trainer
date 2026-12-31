@@ -1,5 +1,7 @@
 // Guitarra: a estante, a folha, de onde ver e a bandeja. O estado fica em src/guitar/guitar-store.ts.
 import { memo, useImperativeHandle, useRef, type MouseEvent, type ReactNode } from 'react';
+import { useSite } from '../app/site.ts';
+import { state } from '../app/state.ts';
 import { guitar, useGuitar, type GuitarPage, type SheetHandle } from '../guitar/guitar-store.ts';
 import { Choices } from '../ui/choices.tsx';
 import { Slider } from '../ui/range.tsx';
@@ -31,19 +33,28 @@ function ChordCards() {
 
 function Sheet({ page }: { page: GuitarPage | null }) {
   const tempo = useGuitar((s) => s.tempo), wide = useGuitar((s) => s.wide);
-  const box = useRef<HTMLElement>(null), marked = useRef<SVGElement[]>([]);
+  const box = useRef<HTMLElement>(null), marked = useRef<SVGElement[]>([]), wait = useRef<SVGElement | null>(null);
   // A nota que soa muda dezenas de vezes por compasso: acende direto no desenho, sem refazer a folha.
   useImperativeHandle<SheetHandle | null, SheetHandle>((handle) => { guitar.sheet = handle; }, () => ({
-    mark(event, follow = false) {
+    mark(spot, follow = false) {
       const sheet = box.current;
       if (!sheet) return;
       for (const g of marked.current) g.classList.remove('current');
-      marked.current = [...sheet.querySelectorAll<SVGElement>(`.note[data-i='${event}']`)];
+      wait.current?.remove();
+      if (typeof spot === 'number') marked.current = [...sheet.querySelectorAll<SVGElement>(`.note[data-i='${spot}']`)];
+      else {
+        const system = sheet.querySelectorAll<SVGSVGElement>('svg.system')[spot.row ?? 0];
+        if (!system) return;
+        const rect = wait.current = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        for (const [name, value] of Object.entries({ class: 'wait', x: (spot.x ?? 0) - 11, y: 18, width: 22, height: Number(system.getAttribute('viewBox')?.split(' ')[3]) - 24, rx: 7 })) rect.setAttribute(name, String(value));
+        system.prepend(rect);
+        marked.current = [rect];
+      }
       for (const g of marked.current) g.classList.add('current');
       const [first] = marked.current;
       if (!follow || !first) return;
-      const seen = sheet.getBoundingClientRect(), row = first.closest('svg')!.getBoundingClientRect(), spot = first.getBoundingClientRect();
-      if (useGuitar.getState().wide) { if (row.top < seen.top || row.bottom > seen.bottom) sheet.scrollTop += row.top - seen.top - 8; } else if (spot.left < seen.left + 40 || spot.right > seen.right - seen.width * 0.25) sheet.scrollLeft += spot.left - seen.left - seen.width * 0.2;
+      const seen = sheet.getBoundingClientRect(), row = first.closest('svg')!.getBoundingClientRect(), place = first.getBoundingClientRect();
+      if (useGuitar.getState().wide) { if (row.top < seen.top || row.bottom > seen.bottom) sheet.scrollTop += row.top - seen.top - 8; } else if (place.left < seen.left + 40 || place.right > seen.right - seen.width * 0.25) sheet.scrollLeft += place.left - seen.left - seen.width * 0.2;
     },
     top() { if (box.current) box.current.scrollTop = box.current.scrollLeft = 0; },
   }), []);
@@ -91,13 +102,14 @@ function ChordTray() {
 }
 
 function PlayControls() {
+  const mixing = useSite(() => state.band?.opener.id === 'guitar-mix');
   const playing = useGuitar((s) => s.playing), tempo = useGuitar((s) => s.tempo), band = useGuitar((s) => s.band), chords = useGuitar((s) => !!s.page?.chords);
   return (
     <div id="guitar-play" hidden={chords}>
       <button id="guitar-start" className="primary" onClick={() => guitar.act.toggle?.()}>{playing === 'song' ? 'Parar' : 'Tocar'}</button>
       <button id="guitar-loop" aria-pressed={playing === 'bar'} onClick={() => guitar.act.loop?.()}>Ouvir o compasso</button>
       <label className="range"><span>Andamento <output id="guitar-bpm">{Math.round(tempo)}</output></span><Slider id="guitar-tempo" min={40} max={220} step={1} value={tempo} onSlide={(bpm) => guitar.act.tempo?.(bpm)} onRest={() => guitar.act.tempoSet?.()} /></label>
-      <button id="guitar-mix" className={band?.picked ? 'has-band' : undefined} aria-expanded="false" aria-controls="band" title="Escolher os outros instrumentos e o volume de cada um" hidden={!band?.total} onClick={(event) => guitar.act.band?.(event.currentTarget)}>{band ? `Ouvir junto (${band.picked} de ${band.total})` : 'Ouvir junto'}</button>
+      <button id="guitar-mix" className={band?.picked ? 'has-band' : undefined} aria-expanded={mixing} aria-controls="band" title="Escolher os outros instrumentos e o volume de cada um" hidden={!band?.total} onClick={(event) => guitar.act.band?.(event.currentTarget)}>{band ? `Ouvir junto (${band.picked} de ${band.total})` : 'Ouvir junto'}</button>
     </div>
   );
 }

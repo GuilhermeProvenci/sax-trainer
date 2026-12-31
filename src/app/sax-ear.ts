@@ -2,15 +2,16 @@
 import { isSounding } from '../audio/audio.ts';
 import { openEar } from '../audio/ear.ts';
 import { TO_MEASURE, offsets } from '../audio/tuning.ts';
-import { $, byId } from '../core/dom.ts';
 import { ALTO_TRANSPOSITION } from '../core/notes.ts';
 import { NOTES, noteFor } from '../music/practice.ts';
+import { useEar } from './ear-store.ts';
 import { release } from './keys.ts';
 import { measure, stopMeasuring } from './measure-tuning.ts';
 import { listMicrophones, showLevel } from './microphone.ts';
 import { played, takeTime } from './play-in-time.ts';
 import { hit } from './practice-run.ts';
 import { draw, name, say, showNote } from './screen.ts';
+import { refresh } from './site.ts';
 import { state } from './state.ts';
 import { prefs } from './storage.ts';
 import { tunerPage } from './tuner-mode.ts';
@@ -21,12 +22,12 @@ export const BY_MIDI = new Map(NOTES.map((n) => [n.midi, n]));
 export function showTuning(cents, midi = null) {
   const idle = cents == null;
   const off = Math.round(cents ?? 0);
-  $('tuner').classList.toggle('idle', idle);
-  $('tuner').classList.toggle('good', !idle && Math.abs(off) <= 8);
-  if (idle) { $('tuner-text').textContent = 'Toque uma nota no sax'; return; }
-  $('tuner').querySelector('i').style.left = `${50 + Math.max(-50, Math.min(50, off))}%`;
+  if (idle) { useEar.setState({ idle, good: false, text: 'Toque uma nota no sax' }); return; }
   const beside = Math.abs(off) >= 30 && BY_MIDI.get(midi + Math.sign(off));
-  $('tuner-text').textContent = Math.abs(off) <= 8 ? 'Afinada' : `${Math.abs(off)} cents ${off > 0 ? 'alta' : 'baixa'}${beside ? `, perto de ${name(beside.pitch)}` : ''}`;
+  useEar.setState({
+    idle, good: Math.abs(off) <= 8, left: 50 + Math.max(-50, Math.min(50, off)),
+    text: Math.abs(off) <= 8 ? 'Afinada' : `${Math.abs(off)} cents ${off > 0 ? 'alta' : 'baixa'}${beside ? `, perto de ${name(beside.pitch)}` : ''}`,
+  });
 }
 
 function heard({ type, midi, cents, exact, steady, at, level: volume, clipped }) {
@@ -50,7 +51,7 @@ function heard({ type, midi, cents, exact, steady, at, level: volume, clipped })
     if (cents != null) showTuning(cents, midi - ALTO_TRANSPOSITION);
     return;
   }
-  if (type === 'off') { state.ear.note = null; showTuning(null); if (state.measuring) { state.measuring.holder.rest(); $('measure-hold').value = 0; } return; }
+  if (type === 'off') { state.ear.note = null; showTuning(null); if (state.measuring) { state.measuring.holder.rest(); useEar.setState({ hold: 0 }); } return; }
   if (state.measuring) { if (exact != null) measure(exact, steady); return; }
   if (cents != null) showTuning(cents, midi - ALTO_TRANSPOSITION);
   if (type === 'tune') return;
@@ -76,18 +77,17 @@ function heard({ type, midi, cents, exact, steady, at, level: volume, clipped })
     state.ear.used = true;
     state.run.slips++;
     state.run.missed++;
+    refresh();
     const apart = next.midi - state.run.note.midi;
     const what = Math.abs(apart) === 12 ? `Saiu uma oitava ${apart > 0 ? 'acima' : 'abaixo'}.` : `Saiu ${name(next.pitch)}.`;
     say(state.run.kind === 'practice' && prefs.hideNames ? `${what} Não é essa.` : `${what} A nota é ${name(state.run.items[state.run.i].pitch)}.`, 'bad');
   }
 }
 
-function earLabel() {
-  for (const id of ['ear', 'bar-ear']) byId(id).setAttribute('aria-pressed', String(!!state.ear));
-  $('tuner').hidden = !state.ear;
+// Ligou ou desligou.
+function earChanged() {
   tunerPage.micOn(!!state.ear);
   showTuning(null);
-  $('mic-test').textContent = state.ear ? 'Desligar o microfone' : 'Testar o microfone';
   showLevel(null);
 }
 
@@ -100,21 +100,17 @@ export function useTuning() {
 }
 
 export async function toggleEar() {
-  if (state.ear) { state.ear.close(); state.ear = null; earLabel(); stopMeasuring(); say(); return; }
+  if (state.ear) { state.ear.close(); state.ear = null; earChanged(); stopMeasuring(); say(); return; }
   try {
     const next = { note: null, used: false };
     Object.assign(next, await openEar((event) => { if (state.ear === next) heard(event); }, {
       device: prefs.mic,
-      onLost: () => { if (state.ear === next) { state.ear = null; earLabel(); stopMeasuring(); say('O microfone foi desligado.', 'bad'); } },
+      onLost: () => { if (state.ear === next) { state.ear = null; earChanged(); stopMeasuring(); say('O microfone foi desligado.', 'bad'); } },
     }));
     state.ear = next;
     useTuning();
-    earLabel();
+    earChanged();
     listMicrophones();
     say('Ouvindo. O som fica só neste computador.');
   } catch (error) { say(error.message, 'bad'); }
-}
-
-export function setupSaxEar() {
-  for (const id of ['ear', 'bar-ear', 'mic-test', 'tuner-start', 'tuner-stop']) byId(id).addEventListener('click', toggleEar);
 }

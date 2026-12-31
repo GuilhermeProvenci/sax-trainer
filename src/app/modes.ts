@@ -1,6 +1,7 @@
 // Pauta e botões.
-import { $, byId } from '../core/dom.ts';
+import { places } from '../core/places.ts';
 import { createDrumDesk } from '../drums/drum-desk.ts';
+import { useDrums } from '../drums/drum-store.ts';
 import { createDrumPlugin } from '../drums/drum-plugin.ts';
 import { createDrums } from '../drums/drums.ts';
 import { createGuitarDesk } from '../guitar/guitar-desk.ts';
@@ -10,28 +11,27 @@ import { isDrums } from '../music/arrangement.ts';
 import { NOTES, isMastered } from '../music/practice.ts';
 import { SONGS } from '../music/songs.ts';
 import { melodyMarkup, scaleMarkup } from '../score/score.ts';
-import { drumPart, guitarBand } from './band-controls.ts';
-import { editLabel, setEditing } from './correct.ts';
-import { EMPTY, INVITE, drawShelf, layDesk, leafHead } from './desk.ts';
-import { groupLabel, groupStaves } from './group-view.ts';
+import { closeBand, drumPart, openGuitarBand } from './band-controls.ts';
+import { setEditing } from './correct.ts';
+import { EMPTY, INVITE, layDesk, leafHead } from './desk.ts';
+import { checkGroup, groupStaves } from './group-view.ts';
 import { release, stopAll } from './keys.ts';
-import { bandLabels, listen, songBeat, voicesNow } from './listen.ts';
+import { dropPiece } from './mechanisms-mode.ts';
+import { listen, songBeat, voicesNow } from './listen.ts';
 import { learn, showSheet } from './original-sheet.ts';
-import { app, mechanisms, panel, score, sheet, stage } from './parts.ts';
+import { score, sheet, stage } from './parts.ts';
 import { finishTake, judged } from './play-in-time.ts';
-import { loopLabel } from './repeat.ts';
 import { base, draw, fixable, isSheet, level, playable, say, showNote, song } from './screen.ts';
-import { guitarModel, guitarTone, guitarViewing, handsLook, settingsFor, viewing } from './settings.ts';
+import { guitarModel, guitarTone, guitarViewing, handsLook, settingsFor } from './settings.ts';
+import { refresh, settle } from './site.ts';
 import { state } from './state.ts';
 import { local, mine, opened, prefs, setPref } from './storage.ts';
-import { fill, renderTones } from './transpose.ts';
 import { closeTuner, openTuner } from './tuner-mode.ts';
 import { setWriting } from './write-notes.ts';
-import { Shelf } from '../ui/shelf.tsx';
-import { keepInView, renderInto } from '../ui/render-into.ts';
 
 export function renderScore() {
   if (state.mode === 'mechanisms' || state.mode === 'tuner') return;
+  settle();                  // a pauta se ajusta à largura que a tela lhe dá
   const style = prefs.names;
   if (isSheet()) {
     score.page = state.expanded || state.desk;
@@ -75,9 +75,9 @@ export function expand(on, { animate = true } = {}) {
   if (!on) setEditing(false);
   state.peek = state.peek && on;
   const apply = () => {
-    app.classList.toggle('expanded', state.expanded);
-    $('score-bar').hidden = !state.expanded;
+    state.unfolded = state.expanded;
     setPeek(state.peek);
+    settle();
   };
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (!animate || calm || !document.startViewTransition) { apply(); return; }
@@ -87,10 +87,8 @@ export function expand(on, { animate = true } = {}) {
 }
 
 export function setPeek(on) {
-  const before = app.classList.contains('peek');
-  state.peek = on;
-  app.classList.toggle('peek', on);
-  $('bar-peek').setAttribute('aria-pressed', String(on));
+  const before = state.peeked;
+  state.peek = state.peeked = on;
   if (before !== on || score.page !== state.expanded) redraw();
   draw();
 }
@@ -98,38 +96,11 @@ export function setPeek(on) {
 export function quit() {
   if (state.take) { finishTake(); return; }
   state.marking = null;
-  loopLabel();
   stopAll();
   release();
   showNote(null);
   say();
   draw();
-}
-
-export function controls() {
-  $('bar-play').textContent = state.run || state.take ? 'Parar' : 'Tocar';
-  $('song-play').textContent = state.take ? 'Parar' : 'Tocar';
-  $('bar-listen').textContent = state.listening ? 'Parar' : 'Ouvir';
-  $('desk-listen').textContent = state.listening ? 'Parar' : state.picked ? 'Ouvir trecho' : 'Ouvir';
-  app.classList.toggle('running', !!state.run);
-  $('run').hidden = !state.run;
-  $('tongue').hidden = !state.run?.tongue;
-  $('scale-play').textContent = state.listening ? 'Parar' : 'Tocar todas as notas';
-  $('song-listen').textContent = state.listening ? 'Parar' : 'Ouvir';
-  const mastered = NOTES.filter((n) => isMastered(state.stats, n.pitch)).length;
-  $('mastery').textContent = mastered ? `Você domina ${mastered} de ${NOTES.length} notas, marcadas com um ponto na pauta.` : '';
-}
-
-export const TEMPO = ['tempo', 'bar-tempo'];
-export function tempo() {
-  // as batidas por minuto que se contam com o pé: em 12/8, a semínima pontuada
-  const [top, bottom] = (song().meter ?? '4/4').split('/').map(Number);
-  const foot = Math.round((song().bpm ?? 100) * (prefs.tempo / 100) / (bottom === 8 && top % 3 === 0 && top > 3 ? 1.5 : 4 / bottom));
-  for (const id of TEMPO) {
-    byId(id).value = prefs.tempo;
-    byId(`${id}-value`).textContent = `${prefs.tempo}%`;
-    byId(id).title = `${foot} batidas por minuto${prefs.tempo === 100 ? ', o original' : ''}`;
-  }
 }
 
 // A música que está tocando e pode seguir do mesmo ponto na outra tela: { song, at(t), bpm }.
@@ -152,16 +123,16 @@ function takeOver({ song: id, bpm, drums: drumVoice, heard }) {
     const company = voicesNow().filter((v) => v.id !== song().part && (isDrums(v.sound) ? v.id === drumVoice : !heardThere || heardThere.includes(v.id))).map((v) => v.id);
     setPref('band', { ...prefs.band, [id]: company });
   }
-  renderSongs();
+  refresh();
 }
 
 // A cena 3D da bateria, a mesa e o timbre dela: nascem na primeira vez que alguém precisa.
 export function openDrums() {
   if (!state.drums) {
     state.drums = createDrums({
-      viewport: $('viewport'),
-      onLoading: (text) => { $('drum-say').textContent = text ?? ''; },
-      onError: (text) => { $('drum-say').textContent = text; },
+      viewport: places.viewport,
+      onLoading: (text) => useDrums.setState({ say: text ?? '' }),
+      onError: (say) => useDrums.setState({ say }),
     });
     window.__drums = state.drums;
     if (prefs.drumView) state.drums.setView(prefs.drumView);
@@ -191,7 +162,7 @@ export function openDrums() {
 function openGuitar() {
   guitarTone();
   state.guitar ??= createGuitar({
-    viewport: $('viewport'),
+    viewport: places.viewport,
     onLoading: (text) => useGuitar.setState({ say: text ?? '' }),
     onError: (say) => useGuitar.setState({ say }),
   });
@@ -219,19 +190,19 @@ function openGuitar() {
     // trocou de guitarra: a que estava na mão passa a tocar com a banda, mesmo onde a pessoa já tinha escolhido quem acompanha
     onLeft: (id, voice, heard) => { const ids = prefs.guitarBand?.[id] ?? (prefs.band[id]?.length ? heard : null); if (ids && !ids.includes(voice)) setPref('guitarBand', { ...prefs.guitarBand, [id]: [...ids, voice] }); },
     onView: (view) => { state.guitar.setView(view); setPref('guitarView', view); guitarViewing(); },
-    onBand: guitarBand,
+    onBand: openGuitarBand,
   });
   window.__guitarDesk = state.guitarDesk;
 }
 
 export function setMode(next, { carry = false } = {}) {
   const on = carry ? carried(next) : null;
-  if (panel.open) panel.toggle(panel.opener, false);
-  mechanisms.close();
+  closeBand();
+  dropPiece();
   stopAll(!!on);
   if (on && next === 'songs') takeOver(on);
   release();
-  $('take').hidden = true;
+  state.result = null;
   if (state.mode === 'tuner') closeTuner();
   // saindo do modo Bateria: esconde a cena 3D da bateria
   if (state.mode === 'drums' && next !== 'drums') {
@@ -250,34 +221,19 @@ export function setMode(next, { carry = false } = {}) {
   if (next === 'tuner') openTuner();
   stage.parts.open(next === 'mechanisms');
   if (next !== 'songs') expand(false, { animate: false });
-  app.dataset.mode = next;
+  state.visit++;
   layDesk();
+  settle();
   sheet.clear();
   score.current = -1;
   setEditing(false);
-  editLabel();
-  groupLabel();
-  app.classList.toggle('is-sheet', isSheet());
-  app.classList.toggle('silent', next === 'songs' && !playable());
-  $('sheet-hint').hidden = next !== 'songs' || playable();
-  $('bar-sign').hidden = true;
-  const both = next === 'songs' && song().kind === 'sheet' && playable();
-  for (const id of ['song-original', 'bar-original']) {
-    byId(id).hidden = !both;
-    byId(id).setAttribute('aria-pressed', String(prefs.original));
-  }
-  for (const button of $('modes').children as Iterable<HTMLElement>) button.setAttribute('aria-pressed', String(button.dataset.mode === (state.desk ? 'write' : next)));
+  checkGroup();
+  state.sign = null;
   // cada música abre no andamento dela
   if (state.tempoFor !== prefs.song) { state.tempoFor = prefs.song; setPref('tempo', 100); }
-  tempo();
-  $('song-bpm-row').hidden = !(next === 'songs' && song().auto);
-  $('song-bpm').value = song().bpm ?? '';
-  bandLabels();
-  renderTones();
+  state.bandNote = '';
   state.marking = null;
-  loopLabel();
-  if (next === 'songs') showChosenSong();
-  $('practice-start').textContent = 'Começar';
+  state.practiced = false;
   renderScore();
   showNote(null);
   say();
@@ -292,7 +248,6 @@ export function setMode(next, { carry = false } = {}) {
     if (stageCanvas) stageCanvas.hidden = true;
     state.drums.setVisible(true);
     state.drums.resize();
-    viewing();
     state.drumDesk.enter(on);
   } else if (next === 'guitar') {
     openGuitar();
@@ -306,36 +261,5 @@ export function setMode(next, { carry = false } = {}) {
   settingsFor();
 }
 
-const showChosenSong = () => keepInView($('song-scroll'), $('song-list').querySelector('[aria-pressed="true"]'), 30);
+export function openSong(id) { setPref('song', id); setMode('songs'); }
 
-export function openSong(id) { setPref('song', id); renderSongs(); setMode('songs'); }
-
-export function renderSongs() {
-  const row = (s) => ({
-    id: s.id,
-    title: s.title,
-    about: s.kind === 'sheet' && !s.items.length ? `${s.pages} ${s.pages === 1 ? 'página' : 'páginas'}` : `${s.range} notas`,
-    hint: s.kind === 'sheet' ? 'Partitura original' : `${s.by[0].toUpperCase()}${s.by.slice(1)}, ${s.meter}${s.from ? `. Edição: ${s.from}` : ''}`,
-  });
-  renderInto('song-list', Shelf, {
-    apart: true,
-    chosen: song().id,
-    onPick: openSong,
-    groups: [
-      { name: 'Para começar', items: SONGS.filter((s) => !s.hard).map(row) },
-      { name: 'Mais difíceis', items: SONGS.filter((s) => s.hard).map(row) },
-      { name: 'Suas partituras', items: [...local, ...mine.filter((s) => !s.draft)].map(row) },
-    ],
-  });
-  drawShelf();
-  const own = mine.includes(base());
-  $('song-remove').hidden = !own;
-  $('song-add').hidden = !(own && song().sheets && song().kind === 'sheet') || !!song().loose;
-  const parts = song().choose || song().sheets || opened.has(song().id) ? song().parts : [];
-  $('song-part-remove').hidden = !(own && song().sheets?.length > 1);
-  for (const id of ['song-part', 'bar-part']) {
-    byId(`${id}-row`).hidden = parts.length < 2;
-    byId(`${id}-row`).firstElementChild.textContent = song().levels ? 'Nível' : 'Parte';
-    fill(byId(id), parts.map((p) => ({ value: p.id, text: p.name, on: p.id === song().part })));
-  }
-}

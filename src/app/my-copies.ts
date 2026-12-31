@@ -1,16 +1,16 @@
 // Partitura escrita aqui: em branco, ou cópia de outra para mexer à vontade.
-import { $ } from '../core/dom.ts';
 import { fetchScore } from '../music/library.ts';
 import { readFile } from '../music/musicxml.ts';
 import { emptyBar, toData } from '../music/writing.ts';
-import { AddScore } from '../score/add-score.ts';
+import { places } from '../core/places.ts';
+import { Adder } from '../score/add-score.ts';
 import { compose, newPart } from '../score/sheet-parts.ts';
 import { openDesk, toDesk } from './desk.ts';
 import { voicesNow } from './listen.ts';
-import { renderSongs, setMode } from './modes.ts';
+import { setMode } from './modes.ts';
 import { addScore, keepScores } from './my-scores.ts';
 import { LOOSE } from './original-sheet.ts';
-import { name, say, song } from './screen.ts';
+import { say, song } from './screen.ts';
 import { state } from './state.ts';
 import { mine, prefs, setPref } from './storage.ts';
 
@@ -21,7 +21,6 @@ function makeScore({ title: label, by, data, instrument = 'alto', extra, mixes }
   mine.push(compose(s));
   const kept = keepScores();
   setPref('song', s.id);
-  renderSongs();
   setMode('songs');
   if (news) say(kept ? news : LOOSE);
   return s;
@@ -41,11 +40,10 @@ export function copyToEdit() {
   say('Esta é uma cópia sua: a original continua na lista.');
 }
 
-export const adder = new AddScore({
-  noteName: name,
+export const adder = new Adder({
   onNew: writeNew,
   onCopy: copyToEdit,
-  onFile: (alone) => { state.adding = null; state.fileAlone = alone; $('song-file').click(); },
+  onFile: (alone) => { state.adding = null; state.fileAlone = alone; places.file.click(); },
   async onPick(item, still) {
     const { data, file } = await fetchScore(item);
     if (!still()) return;
@@ -54,7 +52,3 @@ export const adder = new AddScore({
     else { addScore(`minha-${Date.now()}`, await readFile(file), item.title, undefined, { alone: item.alone, by, title: item.title }); toDesk(); }
   },
 });
-
-export function setupMyCopies() {
-  $('song-new').addEventListener('click', () => openDesk({ invite: true }));
-}

@@ -1,17 +1,14 @@
 // O que está na tela: a nota, a música, os avisos.
-import { $ } from '../core/dom.ts';
 import { noteName, parsePitch, soundingPitch } from '../core/notes.ts';
 import { LEVELS, NOTES } from '../music/practice.ts';
 import { SONGS } from '../music/songs.ts';
 import { inTone } from '../music/tone.ts';
 import { canEdit } from '../score/sheet-edit.ts';
-import { presentNote } from './explore.ts';
-import { chart, mechanisms, score, stage } from './parts.ts';
+import { showPiece } from './mechanisms-mode.ts';
+import { chart, score, stage } from './parts.ts';
 import { state } from './state.ts';
 import { local, mine, prefs } from './storage.ts';
 import { tunerPage } from './tuner-mode.ts';
-import { Choices } from '../ui/choices.tsx';
-import { renderInto } from '../ui/render-into.ts';
 
 export const held = new Set();       // teclas seguradas no computador
 export const latched = new Set();    // teclas presas com um clique
@@ -56,42 +53,26 @@ export function plural(n, one, many) {
 }
 
 export function say(text = '', kind = '') {
-  $('status').textContent = text;
-  $('status').className = kind;
-  $('desk-say').textContent = state.desk ? text : '';
-  $('desk-say').className = kind;
+  state.message = { text, kind };
   if (state.mode === 'tuner' && text) tunerPage.say(text, kind);
-  barStatus();
-}
-
-export function barStatus() {
-  $('bar-status').textContent = $('status').textContent || (state.run ? $('run-count').textContent : '');
 }
 
 export function title(text, prompt = false) {
-  $('bar-note').textContent = text;
-  $('note-name').textContent = text;
-  $('note-name').classList.toggle('prompt', prompt);
+  state.heading = { text, prompt };
 }
 
 // As outras digitações da nota mostrada.
-function alternates(keys) {
-  const { note } = state, others = state.mode === 'explore' && keys ? note?.alternates ?? [] : [];
-  const all = others.length ? [{ name: 'Padrão', keys: note.keys }, ...others] : [];
-  renderInto('alternates', Choices, {
-    name: all.length ? 'Digitações' : '',
-    chosen: all.findIndex((option) => option.keys.join() === [...keys].join()),
-    onPick: (i) => presentNote(note, all[i].keys),
-    options: all.map(({ name: label }, id) => ({ id, label })),
-  });
+export function alternates() {
+  const { note, fingering } = state, others = state.mode === 'explore' && fingering ? note?.alternates ?? [] : [];
+  return others.length ? [{ name: 'Padrão', keys: note.keys }, ...others].map((option) => ({ ...option, on: option.keys.join() === fingering.join() })) : [];
 }
 
 // spelled: a grafia da partitura, que pode ser Ré♯ onde a tabela diz Mi♭
 export function showNote(next, keys = null, spelled = next?.pitch) {
   state.note = next;
-  alternates(keys);
+  state.fingering = keys && [...keys];
   if (!state.note) {
-    $('note-detail').textContent = '';
+    state.detail = '';
     if (state.mode === 'explore') title('Clique numa nota da pauta ou aperte as teclas', true);
     if (state.mode === 'practice') title('Dez notas, no seu ritmo', true);
     if (state.mode === 'songs') title(song().title, true);
@@ -101,7 +82,7 @@ export function showNote(next, keys = null, spelled = next?.pitch) {
   }
   title(name(spelled));
   const written = `${noteName(spelled, 'letters')}${parsePitch(spelled).octave}`;
-  $('note-detail').textContent = `${written} em letras, ${name(soundingPitch(state.note.pitch))} no piano`;
+  state.detail = `${written} em letras, ${name(soundingPitch(state.note.pitch))} no piano`;
   if (state.mode !== 'explore') return;
   score.setCurrent(NOTES.indexOf(state.note));
 }
@@ -115,5 +96,5 @@ export function draw() {
   const target = state.run && (state.run.reveal || looking) && !state.run.locked ? state.run.note.keys : state.take?.note && !state.ear && prefs.guide ? state.take.note.keys : [];
   chart.update(keys, target);
   stage.setKeys(keys, new Set([...keys, ...target]));
-  if (state.mode === 'mechanisms' && !state.working) mechanisms.show(keys, name);
+  if (state.mode === 'mechanisms' && !state.working) showPiece(keys);
 }

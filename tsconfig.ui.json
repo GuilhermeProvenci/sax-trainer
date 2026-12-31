@@ -1,5 +1,5 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": { "strict": true, "noImplicitAny": true, "noUnusedLocals": true, "noUnusedParameters": true },
-  "include": ["src/ui", "src/**/*.tsx", "src/core/dom.ts", "src/core/assets.ts", "src/globals.d.ts"]
+  "include": ["src/ui", "src/**/*.tsx", "src/core/places.ts", "src/core/assets.ts", "src/globals.d.ts"]
 }

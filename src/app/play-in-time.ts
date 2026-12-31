@@ -1,6 +1,5 @@
 // Tocar no tempo.
 import { keepAwake, unlockAudio } from '../audio/audio.ts';
-import { $ } from '../core/dom.ts';
 import { noteFor } from '../music/practice.ts';
 import { Judge, KINDS } from '../music/timing.ts';
 import { VERDICTS } from '../score/score.ts';
@@ -8,14 +7,12 @@ import { setEditing } from './correct.ts';
 import { setCurrent } from './explore.ts';
 import { release, stopAll } from './keys.ts';
 import { NO_SOUND, follow, loadVoices, openBand, others, songBeat, speedUp } from './listen.ts';
-import { controls, renderScore, tempo } from './modes.ts';
+import { renderScore } from './modes.ts';
 import { score } from './parts.ts';
 import { barNumber, loopItems, setLoop } from './repeat.ts';
 import { draw, pause, playable, say, showNote, song, title } from './screen.ts';
 import { state } from './state.ts';
 import { bests, prefs, save, setPref } from './storage.ts';
-import { Tally } from '../audio/tuner-views.tsx';
-import { renderInto } from '../ui/render-into.ts';
 
 // As notas da pessoa, em milissegundos da música, com a duração das ligadas somada.
 function toPlay(items, { starts, lengths, begin, region, beat, lap }, turn = 0) {
@@ -40,7 +37,7 @@ function verdict(i, kind) {
 export function clearVerdicts(id = null) {
   judged.song = id;
   judged.kinds.clear();
-  $('take').hidden = true;
+  state.result = null;
 }
 
 export function takeTime(now?: number) {
@@ -62,7 +59,6 @@ export async function perform({ from = Math.max(0, score.current), countIn = tru
   const beat = songBeat();
   const judge = new Judge({ onMark: (n) => { if (state.take && n.lap === state.take.lap) verdict(n.i, n.kind); } });
   state.take = { judge, clock: null, note: null, lap: 0, tempo: prefs.tempo, whole: !region && !items.slice(0, from).some((item) => item.pitch), timer: 0 };
-  controls();
   keepAwake(true);
   say(news || 'Preparando…');
   const [loaded] = await Promise.all([loadVoices(), unlockAudio()]);
@@ -152,48 +148,37 @@ function showTake(result, { speed, complete }) {
   const key = s.levels ? `${s.id}:${s.part}` : s.id;      // cada nível tem o seu recorde
   const best = bests[key];
   const record = complete && (!best || percent * speed > best.percent * best.speed);
-  $('take-title').textContent = `${on} de ${total} no tempo`;
-  $('take-about').textContent = !complete ? `Um pedaço, a ${speed}% do andamento.`
+  const about = !complete ? `Um pedaço, a ${speed}% do andamento.`
     : record ? `${best ? `Seu melhor até agora: antes era ${best.percent}% a ${best.speed}% do andamento.` : `${percent}% das notas, a ${speed}% do andamento.`}`
       : `A ${speed}% do andamento. Seu melhor: ${best.percent}% das notas a ${best.speed}%.`;
   if (record) { bests[key] = { percent, speed }; save('sax-trainer.takes.v1', bests); }
-  renderInto('take-kinds', Tally, {
-    list: KINDS.filter((kind) => result[kind] || kind === 'on').map((kind) => ({ kind, sign: VERDICTS[kind], words: `${result[kind]} ${VERDICT_NAMES[kind][result[kind] === 1 ? 0 : 1]}` })),
-  });
-  const x = (ms) => 170 + Math.max(-1, Math.min(1, ms / 250)) * 160;
-  $('take-spread').hidden = !offsets.length;
-  $('take-spread').firstElementChild.innerHTML = `<rect class="zone" x="${x(-90)}" width="${x(90) - x(-90)}" height="58"/><path class="middle" d="M170 0V58"/>${
-    offsets.map((ms, k) => `<circle cx="${x(ms).toFixed(1)}" cy="${(12 + ((k * 13) % 35)).toFixed(0)}" r="4"/>`).join('')}`;
-  $('take-advice').textContent = delay ? `Quase tudo saiu uns ${Math.abs(delay)} ms ${delay > 0 ? 'atrasado' : 'adiantado'}, sempre igual. Se você sentiu que tocou certo, é o atraso do aparelho.`
-    : octave > 1 ? `${octave} notas saíram na oitava errada: confira o polegar na chave de oitava.`
-      : result.early > 2 * result.behind && result.early > 2 ? 'Você está correndo. Escute a batida antes de cada nota.'
-        : result.behind > 2 * result.early && result.behind > 2 ? 'Você está chegando depois. Prepare os dedos da próxima nota antes, ou baixe o andamento.'
-          : share === 1 ? 'Tudo no tempo. Suba o andamento.' : '';
-  $('take-delay').hidden = !delay;
-  $('take-delay').textContent = `Descontar ${Math.abs(delay)} ms daqui para a frente`;
-  $('take-delay').onclick = () => { micDelay(prefs.micDelay + delay); $('take-delay').hidden = true; $('take-advice').textContent = 'Descontado. Toque de novo para conferir.'; };
-  $('take-train').hidden = !worst || share > 0.95;
-  if (worst) {
-    const [a, b] = [barNumber(worst.from), barNumber(worst.to)];
-    $('take-train').textContent = a === b ? `Treinar o compasso ${a}` : `Treinar compassos ${a} e ${b}`;
-    $('take-train').title = 'Repete só este trecho, mais devagar';
-    $('take-train').onclick = () => {
-      setPref('tempo', Math.max(50, prefs.tempo - 15));
-      tempo();
-      setLoop({ song: song().id, from: worst.from, to: worst.to });
-      perform({ from: loopItems().from });
-    };
-  }
-  $('take').hidden = false;
+  const [a, b] = worst ? [barNumber(worst.from), barNumber(worst.to)] : [];
+  state.result = {
+    title: `${on} de ${total} no tempo`,
+    about,
+    kinds: KINDS.filter((kind) => result[kind] || kind === 'on').map((kind) => ({ kind, sign: VERDICTS[kind], words: `${result[kind]} ${VERDICT_NAMES[kind][result[kind] === 1 ? 0 : 1]}` })),
+    offsets,
+    delay,
+    advice: delay ? `Quase tudo saiu uns ${Math.abs(delay)} ms ${delay > 0 ? 'atrasado' : 'adiantado'}, sempre igual. Se você sentiu que tocou certo, é o atraso do aparelho.`
+      : octave > 1 ? `${octave} notas saíram na oitava errada: confira o polegar na chave de oitava.`
+        : result.early > 2 * result.behind && result.early > 2 ? 'Você está correndo. Escute a batida antes de cada nota.'
+          : result.behind > 2 * result.early && result.behind > 2 ? 'Você está chegando depois. Prepare os dedos da próxima nota antes, ou baixe o andamento.'
+            : share === 1 ? 'Tudo no tempo. Suba o andamento.' : '',
+    worst: worst && share <= 0.95 ? { from: worst.from, to: worst.to, words: a === b ? `Treinar o compasso ${a}` : `Treinar compassos ${a} e ${b}` } : null,
+  };
 }
+// Os botões do resultado.
+export function discountDelay() {
+  micDelay(prefs.micDelay + state.result.delay);
+  state.result = { ...state.result, delay: 0, advice: 'Descontado. Toque de novo para conferir.' };
+}
+// repete só o trecho que saiu pior, mais devagar
+export function trainWorst() {
+  const { from, to } = state.result.worst;
+  setPref('tempo', Math.max(50, prefs.tempo - 15));
+  setLoop({ song: song().id, from, to });
+  perform({ from: loopItems().from });
+}
+export const performAgain = () => perform({ from: loopItems()?.from ?? 0 });
 
-function micDelay(ms) {
-  setPref('micDelay', Math.max(-100, Math.min(400, Math.round(ms) || 0)));
-  $('mic-delay').value = prefs.micDelay;
-}
-
-export function setupPlayInTime() {
-  $('mic-delay').addEventListener('change', (event) => micDelay(Number((event.target as HTMLInputElement).value)));
-  $('take-close').addEventListener('click', () => { $('take').hidden = true; });
-  $('take-again').addEventListener('click', () => perform({ from: loopItems()?.from ?? 0 }));
-}
+export function micDelay(ms: number) { setPref('micDelay', Math.max(-100, Math.min(400, Math.round(ms) || 0))); }

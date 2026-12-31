@@ -1,7 +1,10 @@
-// O que muda enquanto se usa o site e mais de uma tela precisa saber. Quem escreve aqui avisa a tela depois.
+// O que muda enquanto se usa o site e mais de uma tela precisa saber. Trocar um valor aqui já avisa as telas;
+// mexer por dentro de um deles (state.run.slips++) só aparece depois de refresh(), de site.ts.
+import { create } from 'zustand';
+import { open } from './site.ts';
 import { load } from './storage.ts';
 
-export const state = {
+export const useSession = create<Record<string, any>>(() => ({
   stats: load('sax-trainer.progress.v1', {}),
   tuned: load('sax-trainer.tuning.v1', { notes: {}, date: '' }),   // nota escrita (midi) -> cents
   mode: 'explore',
@@ -39,4 +42,31 @@ export const state = {
   reel: null,
   fileAlone: undefined,    // o instrumento de um MusicXML que não diz qual é
   adding: null,             // a partitura que vai ganhar outra parte
-};
+
+  // ---- o que as telas escrevem
+  heading: { text: '', prompt: false },     // a nota ou o título, no alto da coluna
+  detail: '',              // a linha embaixo dele
+  message: { text: '', kind: '' },          // o aviso; kind: '', 'good' ou 'bad'
+  fingering: null,         // as teclas da digitação mostrada, para achar qual das alternativas é
+  count: '',               // em que nota do exercício se está
+  practiced: false,        // acabou um exercício: o botão convida a repetir
+  visit: 0,                // sobe a cada vez que se abre uma tela
+  loading: 'Carregando o sax',              // null: já carregou
+  unfolded: false,         // a partitura já está aberta na tela (expanded muda antes, na hora do pedido)
+  peeked: false,
+  settings: false,         // Ajustes aberto
+  look: 'whole',           // de onde se vê o sax
+  handsText: 'Carregando os braços.',
+  body: null,              // onde ficam os ombros, em metros a partir da boca
+  sign: null,              // o acidente da nota escolhida: '♭', '♮', '♯'; null: não se escolhe
+  edit: null,              // a nota que se corrige (editState, em correct.ts)
+  pen: { value: 'q', dot: false },
+  clip: null,              // o trecho copiado
+  grouping: null,          // o botão que abriu a janela Ver em grupo
+  band: null,              // a janela Ouvir junto: { opener, voices, part, picked, own, mixes, mix, who }
+  bandNote: '',
+  result: null,            // como saiu a música tocada no tempo
+  measure: null,           // a medição na tela: { live, count, hold, notes, advice }
+  piece: null,             // a peça aberta nos Mecanismos: { m, phase, note, step, cups }
+}));
+export const state = open(useSession);

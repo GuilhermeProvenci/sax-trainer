@@ -5,7 +5,7 @@ import { Stepper, type StepperProps } from '../ui/stepper.tsx';
 
 // As partes da bateria nos Ajustes. O que cada uma mostra e faz vem de drum-plugin.ts.
 
-interface PresetGroup { name?: string; kits: readonly { id: string; name: string; about: string }[] }
+export interface PresetGroup { name?: string; kits: readonly { id: string; name: string; about: string }[] }
 
 // Kits prontos: o automático sozinho em cima, os outros por categoria.
 export function KitPresets({ groups, chosen, onPick }: { groups: readonly PresetGroup[]; chosen: string | null; onPick: (id: string) => void }) {

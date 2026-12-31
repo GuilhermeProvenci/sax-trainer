@@ -1,5 +1,5 @@
 // Marcar um trecho: arrastando, com Shift, pelo número do compasso ou pelo botão.
-import { $ } from '../core/dom.ts';
+import { places } from '../core/places.ts';
 import * as area from '../music/selection.ts';
 import { afterEdit, chooseToEdit, redoEdit, undoEdit } from './correct.ts';
 import { closeIdeas } from './ideas-panel.ts';
@@ -9,22 +9,18 @@ import { barNumber } from './repeat.ts';
 import { isSheet, plural, say, song } from './screen.ts';
 import { state } from './state.ts';
 
-let clip = null;
 export function pick(range) {
   const s = song();
   state.picked = range && s.items[range.a] ? area.rangeOf(s, range.a, Math.min(range.b, s.items.length - 1)) : null;
   score.area(state.picked?.a, state.picked?.b);
-  $('pick').hidden = !state.picked || !!state.idea;
-  $('desk-pick').textContent = state.picked ? 'Marcar mais um' : 'Marcar compasso';
-  $('desk-paste').hidden = !clip;
-  if (!state.listening) $('desk-listen').textContent = state.picked ? 'Ouvir trecho' : 'Ouvir';
-  $('desk-practice').textContent = state.picked ? 'Praticar trecho' : 'Praticar';
-  if (!state.picked) { $('desk-ideas').textContent = 'Gerar compasso'; return; }
+}
+// O trecho marcado, para os botões; null: nada marcado.
+export function picked() {
+  const s = song();
+  if (!state.picked || !s.items[state.picked.b]) return null;
   const { from, to, whole, notes } = area.about(s, state.picked);
   const count = to - from + 1;
-  $('pick-about').textContent = whole ? (count === 1 ? `Compasso ${barNumber(from)} marcado` : `${count} compassos marcados`) : `${plural(notes, 'nota marcada', 'notas marcadas')}`;
-  $('pick').querySelector('[data-pick=remove]').textContent = count === 1 ? 'Tirar compasso' : 'Tirar compassos';
-  $('desk-ideas').textContent = count === 1 ? 'Gerar compasso' : `Gerar ${count} compassos`;
+  return { count, about: whole ? (count === 1 ? `Compasso ${barNumber(from)} marcado` : `${count} compassos marcados`) : `${plural(notes, 'nota marcada', 'notas marcadas')}` };
 }
 
 // Marca e leva o cursor para o começo dela.
@@ -37,7 +33,7 @@ export function barAt(i) {
   return area.barRange(song(), song().items[i].bar);
 }
 
-function pickMore() {
+export function pickMore() {
   const s = song();
   if (!state.picked) { pickAt(barAt(score.current)); return; }
   const { from, to } = area.about(s, state.picked);
@@ -53,8 +49,8 @@ function applied(done) {
 }
 
 const PICKED = {
-  copy(s) { clip = area.copy(s, state.picked); $('desk-paste').hidden = false; say('Copiado. Marque onde colar.'); },
-  cut(s) { clip = area.copy(s, state.picked); applied(area.clear(s, state.picked)); },
+  copy(s) { state.clip = area.copy(s, state.picked); say('Copiado. Marque onde colar.'); },
+  cut(s) { state.clip = area.copy(s, state.picked); applied(area.clear(s, state.picked)); },
   duplicate: (s) => applied(area.duplicate(s, state.picked)),
   up: (s) => applied(area.move(s, state.picked, { steps: 1 })),
   down: (s) => applied(area.move(s, state.picked, { steps: -1 })),
@@ -68,7 +64,8 @@ const PICKED = {
   remove: (s) => applied(area.removeBars(s, state.picked)),
   none: () => pick(null),
 };
-const pasteHere = () => { if (clip && song().items[score.current]) applied(area.paste(song(), state.picked?.a ?? score.current, clip)); };
+export const usePicked = (todo: string) => { if (state.picked) PICKED[todo](song()); };
+export const pasteHere = () => { if (state.clip && song().items[score.current]) applied(area.paste(song(), state.picked?.a ?? score.current, state.clip)); };
 
 // Teclas de trecho; devolve se usou a tecla.
 export function pickKey(event) {
@@ -77,7 +74,7 @@ export function pickKey(event) {
   if (event.ctrlKey || event.metaKey) {
     if (code === 'KeyY' || (code === 'KeyZ' && shift)) redoEdit();
     else if (code === 'KeyA') pickAt({ a: 0, b: s.items.length - 1 });
-    else if (code === 'KeyV' && clip) pasteHere();
+    else if (code === 'KeyV' && state.clip) pasteHere();
     else if ({ KeyC: 1, KeyX: 1, KeyD: 1 }[code]) {
       if (!state.picked) pick({ a: score.current, b: score.current });
       PICKED[{ KeyC: 'copy', KeyX: 'cut', KeyD: 'duplicate' }[code]](s);
@@ -106,15 +103,8 @@ let pivot = null;             // de onde a seleção com Shift começou
 let drag = null;
 
 export function setupPassage() {
-  $('pick').addEventListener('click', ({ target }) => { if ((target as HTMLElement).dataset.pick && state.picked) PICKED[(target as HTMLElement).dataset.pick](song()); });
-  $('pick-more').addEventListener('change', ({ target }) => { if (state.picked && (target as HTMLInputElement).value) PICKED[(target as HTMLInputElement).value](song()); (target as HTMLInputElement).value = ''; (target as HTMLElement).blur(); });
-  $('desk-undo').addEventListener('click', undoEdit);
-  $('desk-redo').addEventListener('click', redoEdit);
-  $('desk-pick').addEventListener('click', pickMore);
-  $('desk-paste').addEventListener('click', pasteHere);
-  $('desk-bar-add').addEventListener('click', () => $('bar-add').click());
-  $('desk-bar-cut').addEventListener('click', () => $('bar-cut').click());
-  $('score').addEventListener('pointerdown', (event) => {
+  const leaf = places.score;
+  leaf.addEventListener('pointerdown', (event) => {
     drag = null;
     if (!state.desk || !state.editing || event.button || event.pointerType === 'touch' || event.shiftKey || !(event.target as HTMLElement).closest?.('.leaf > svg')) return;
     const i = score.near(event);
@@ -132,7 +122,7 @@ export function setupPassage() {
     drag.to = i;
   });
   window.addEventListener('pointerup', () => { if (drag?.on && state.picked) pickAt(state.picked); });
-  $('score').addEventListener('click', (event) => {
+  leaf.addEventListener('click', (event) => {
     if (!state.desk || !state.editing) return;
     const stop = () => { event.stopImmediatePropagation(); drag = null; };
     if (drag?.on) { stop(); return; }
@@ -141,10 +131,10 @@ export function setupPassage() {
     if (bar != null) { stop(); pickAt(area.barRange(song(), Number(bar))); }
     else if (i != null) { stop(); const from = state.picked?.a ?? score.current; pickAt({ a: Math.min(from, i), b: Math.max(i, state.picked?.b ?? from) }); }
   }, true);
-  $('score').addEventListener('dblclick', (event) => { if (state.desk && state.editing && (event.target as HTMLElement).closest?.('.note')) pickAt(barAt(score.near(event))); });
+  leaf.addEventListener('dblclick', (event) => { if (state.desk && state.editing && (event.target as HTMLElement).closest?.('.note')) pickAt(barAt(score.near(event))); });
 
   // um clique só escolhe a nota; duplo clique pergunta como ela se faz no sax
-  $('score').addEventListener('dblclick', (event) => {
+  leaf.addEventListener('dblclick', (event) => {
     if (state.mode !== 'songs' || !state.expanded || state.editing || state.marking) return;
     if (isSheet() || (event.target as HTMLElement).closest?.('.note')) setPeek(true);
   });

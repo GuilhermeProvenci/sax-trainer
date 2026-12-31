@@ -1,16 +1,16 @@
 // Praticar e músicas.
 import { noteOff, noteOn } from '../audio/audio.ts';
-import { $ } from '../core/dom.ts';
 import { forceAt, forceCurve } from '../music/dynamics.ts';
 import { drawRound, isMatch, noteFor, record } from '../music/practice.ts';
 import { setEditing } from './correct.ts';
 import { setCurrent } from './explore.ts';
 import { release, stopAll } from './keys.ts';
-import { controls, renderScore } from './modes.ts';
+import { renderScore } from './modes.ts';
 import { score } from './parts.ts';
 import { clearVerdicts } from './play-in-time.ts';
 import { loopItems } from './repeat.ts';
-import { barStatus, draw, latched, level, name, pause, playable, playerKeys, plural, say, showNote, song, title } from './screen.ts';
+import { draw, latched, level, name, pause, playable, playerKeys, plural, say, showNote, song, title } from './screen.ts';
+import { refresh } from './site.ts';
 import { state } from './state.ts';
 import { prefs, save } from './storage.ts';
 
@@ -32,7 +32,6 @@ export function start(kind) {
   state.run = { kind, items, region, lap: 1, lapMissed: 0, i: -1, slips: 0, missed: 0, clean: 0, times: [], again: new Set(), marks: new Map(), reveal: false, locked: false };
   renderScore();
   say();
-  controls();
   target(from);
 }
 
@@ -57,14 +56,13 @@ export function target(i) {
   state.run.tongue = isMatch(state.run.note, playerKeys()) || (!!state.ear?.used && state.ear.note === state.run.note);
   const hide = state.run.kind === 'practice' && prefs.hideNames;
   showNote(state.run.note, null, state.run.items[i].pitch);
-  if (hide) { title('Que nota é esta?', true); $('note-detail').textContent = ''; }
+  if (hide) { title('Que nota é esta?', true); state.detail = ''; }
   setCurrent(i);
   const pitched = state.run.items.filter((item, k) => item.pitch && !item.tied && (!region || (k >= region.from && k <= region.to)));
-  $('run-count').textContent = `Nota ${pitched.indexOf(state.run.items[i]) + 1} de ${pitched.length}`;
-  $('tongue').hidden = !state.run.tongue || !!state.ear;
+  state.count = `Nota ${pitched.indexOf(state.run.items[i]) + 1} de ${pitched.length}`;
+  refresh();
   if (state.run.tongue && state.ear) say('Mesma nota: ataque de novo com a língua.');
   else if (state.run.tongue) say(state.run.note.keys.length ? 'Mesma nota: toque Espaço para repetir.' : 'Esta é com tudo solto: toque Espaço.');
-  barStatus();
   draw();
   // a nota já estava soando no sax quando chegou a vez dela
   if (state.ear && !state.ear.used && state.ear.note === state.run.note) { state.ear.used = true; hit({ silent: true }); }
@@ -115,18 +113,17 @@ function finish() {
   state.run = null;
   score.setCurrent(-1);
   setTimeout(() => { if (!state.run && !state.listening) noteOff(); }, 500);
-  controls();
   if (kind === 'practice') {
     const seconds = (times.reduce((a, b) => a + b, 0) / times.length / 1000).toFixed(1).replace('.', ',');
     title(`${clean} de ${total} de primeira`, true);
-    $('note-detail').textContent = `${seconds} s por nota, em média`;
+    state.detail = `${seconds} s por nota, em média`;
     say(again.size ? `Vale repetir: ${[...again].map(name).join(', ')}.` : 'Nenhum escorregão. Tente outro grupo de notas.');
   } else {
     title(`Você tocou ${song().title}`, true);
-    $('note-detail').textContent = missed ? `${slipCount(missed)} no caminho` : `Sem nenhuma ${state.ear ? 'nota' : 'tecla'} errada`;
+    state.detail = missed ? `${slipCount(missed)} no caminho` : `Sem nenhuma ${state.ear ? 'nota' : 'tecla'} errada`;
     say();
   }
-  $('practice-start').textContent = 'Praticar de novo';
+  state.practiced = true;
   draw();
 }
 

@@ -3,17 +3,32 @@
 import { SLOTS, KNOBS, FX, PRESETS, GROUPS, makeKit } from './drum-kit.ts';
 import { COUNTS, SIZES, FINISHES, stageFor } from './drum-layout.ts';
 import { FOOT_MODES } from './drum-motion.ts';
-import { $ } from '../core/dom.ts';
-import { Choices } from '../ui/choices.tsx';
-import { Ranges } from '../ui/range.tsx';
-import { renderInto } from '../ui/render-into.ts';
-import { KitCounts, KitPieces, KitPresets } from './kit-views.tsx';
+import { create } from 'zustand';
+import type { RangeProps } from '../ui/range.tsx';
+import type { StepperProps } from '../ui/stepper.tsx';
+import type { KitPiece, PresetGroup } from './kit-views.tsx';
+
+// O que os Ajustes da bateria mostram; null: ninguém abriu a bateria ainda.
+export interface KitPage {
+  presets: PresetGroup[];
+  chosen: string | null;
+  changed: boolean;
+  own: boolean;                    // o escolhido é da pessoa: dá para apagar
+  counts: StepperProps[];
+  size: string;
+  finish: string;
+  foot: string;
+  pieces: KitPiece[];
+  fx: RangeProps[];
+  act: { choose(id: string): void; size(id: string): void; finish(id: string): void; foot(id: string): void; undo(): void; keep(): void; remove(): void };
+}
+export const useKit = create<{ page: KitPage | null }>(() => ({ page: null }));
 
 const STORE = 'sax-trainer.drumkit.v1';
 const AUTO = 'auto';           // cada batida com o seu: o rock pesado, o resto natural
 
 export function createDrumPlugin({ kit, audition, onFoot = () => {} }) {
-    let saved = { chosen: AUTO, own: [], edit: null, foot: 'nao' };
+  let saved = { chosen: AUTO, own: [], edit: null, foot: 'nao' };
   try { saved = { ...saved, ...JSON.parse(localStorage.getItem(STORE)) }; } catch { /* começa do zero */ }
   const keep = () => { try { localStorage.setItem(STORE, JSON.stringify(saved)); } catch { /* sem espaço */ } };
   let heavy: boolean | string = false;
@@ -58,79 +73,67 @@ export function createDrumPlugin({ kit, audition, onFoot = () => {} }) {
   }
 
   // ---------------------------------------------------------------- kits prontos
-  function shelf() {
+  function presets(): PresetGroup[] {
     const pieces = ({ stage }) => `${stage.kicks > 1 ? 'Dois bumbos' : 'Um bumbo'}, ${stage.toms + stage.floors} tambores`;
-    renderInto('kit-presets', KitPresets, {
-      chosen: saved.edit ? null : saved.chosen,
-      onPick: choose,
-      groups: [
-        { kits: [{ id: AUTO, name: 'Automático', about: `Cada música com o seu kit. Agora: ${automatic().label}` }] },
-        { name: 'Meus kits', kits: saved.own.map((o) => ({ id: o.id, name: o.name, about: pieces(makeKit(o.kit)) })) },
-        ...Object.entries(GROUPS).map(([group, name]) => ({ name, kits: Object.entries(PRESETS).filter(([, p]) => p.group === group).map(([id, p]) => ({ id, name: p.label, about: p.about })) })),
-      ],
-    });
-    $('kit-changed').hidden = !saved.edit;
-    $('kit-delete').hidden = !!saved.edit || !saved.own.some((o) => o.id === saved.chosen);
+    return [
+      { kits: [{ id: AUTO, name: 'Automático', about: `Cada música com o seu kit. Agora: ${automatic().label}` }] },
+      { name: 'Meus kits', kits: saved.own.map((o) => ({ id: o.id, name: o.name, about: pieces(makeKit(o.kit)) })) },
+      ...Object.entries(GROUPS).map(([group, name]) => ({ name, kits: Object.entries(PRESETS).filter(([, p]) => p.group === group).map(([id, p]) => ({ id, name: p.label, about: p.about })) })),
+    ];
   }
 
-  // ---------------------------------------------------------------- montagem
-  function builder() {
-    const { stage } = current();
-    renderInto('kit-counts', KitCounts, { list: COUNTS.map(({ id, label, min, max }) => ({ id, label, min, max, value: stage[id], onStep: (by) => tweak((k) => { k.stage[id] += by; }) })) });
-    $('kit-size').replaceChildren(...Object.entries(SIZES).map(([id, label]) => new Option(label, id)));
-    $('kit-size').value = stage.size;
-    renderInto('kit-finish', Choices, {
-      chosen: stage.finish,
-      onPick: (id) => tweak((k) => { k.stage.finish = id; }),
-      options: Object.entries(FINISHES).map(([id, [label, color]]) => ({ id, hint: label, spoken: label, style: { '--shell': `#${color.toString(16).padStart(6, '0')}` } })),
-    });
-  }
-
-  // ---------------------------------------------------------------- som de cada peça
-  function sounds() {
-    const now = current();
-    renderInto('kit-pieces', KitPieces, { list: SLOTS.map((slot) => {
-      const set = now.pieces[slot.id], hear = () => audition(slot.letters[0]);
-      return {
-        id: slot.id,
-        label: slot.label,
-        sound: set.sound,
-        sounds: Object.entries(slot.sounds).map(([id, { label }]) => ({ id, label })),
-        knobs: KNOBS.map((knob) => slider(knob, set[knob.id], (v) => tweak((k) => { k.pieces[slot.id][knob.id] = v; }), hear)),
-        onHear: hear,
-        onSound(id) { tweak((k) => { k.pieces[slot.id].sound = id; }); hear(); },
-      };
-    }) });
-    renderInto('kit-fx', Ranges, { list: FX.map((knob) => slider(knob, now.fx[knob.id], (v) => tweak((k) => { k.fx[knob.id] = v; }))) });
-  }
-
+  // ---------------------------------------------------------------- na tela
   function show() {
-    shelf();
-    builder();
-    sounds();
+    const set = current(), { stage } = set;
+    useKit.setState({ page: {
+      presets: presets(),
+      chosen: saved.edit ? null : saved.chosen,
+      changed: !!saved.edit,
+      own: !saved.edit && saved.own.some((o) => o.id === saved.chosen),
+      counts: COUNTS.map(({ id, label, min, max }) => ({ id, label, min, max, value: stage[id], onStep: (by) => tweak((k) => { k.stage[id] += by; }) })),
+      size: stage.size,
+      finish: stage.finish,
+      foot: saved.foot,
+      pieces: SLOTS.map((slot) => {
+        const piece = set.pieces[slot.id], hear = () => audition(slot.letters[0]);
+        return {
+          id: slot.id,
+          label: slot.label,
+          sound: piece.sound,
+          sounds: Object.entries(slot.sounds).map(([id, { label }]) => ({ id, label })),
+          knobs: KNOBS.map((knob) => slider(knob, piece[knob.id], (v) => tweak((k) => { k.pieces[slot.id][knob.id] = v; }), hear)),
+          onHear: hear,
+          onSound(id) { tweak((k) => { k.pieces[slot.id].sound = id; }); hear(); },
+        };
+      }),
+      fx: FX.map((knob) => slider(knob, set.fx[knob.id], (v) => tweak((k) => { k.fx[knob.id] = v; }))),
+      act,
+    } });
   }
 
-  $('kit-size').addEventListener('change', ({ target }) => tweak((k) => { k.stage.size = (target as HTMLInputElement).value; }));
-  $('kit-foot').replaceChildren(...Object.entries(FOOT_MODES).map(([id, label]) => new Option(label, id)));
-  $('kit-foot').value = saved.foot;
-  $('kit-foot').addEventListener('change', ({ target }) => { saved.foot = (target as HTMLInputElement).value; keep(); onFoot(); });
-  $('kit-undo').addEventListener('click', () => { saved.edit = null; keep(); apply(); show(); });
-  $('kit-save').addEventListener('click', () => {
-    const name = prompt('Nome do kit', `Meu kit ${saved.own.length + 1}`)?.trim();
-    if (!name) return;
-    const id = `kit-${Date.now().toString(36)}`;
-    saved.own.push({ id, name, kit: current() });
-    saved.chosen = id;
-    saved.edit = null;
-    keep();
-    shelf();
-  });
-  $('kit-delete').addEventListener('click', () => {
-    const mine = saved.own.find((o) => o.id === saved.chosen);
-    if (!mine || !confirm(`Apagar o kit “${mine.name}”?`)) return;
-    saved.own = saved.own.filter((o) => o !== mine);
-    choose(AUTO);
-  });
+  const act: KitPage['act'] = {
+    choose,
+    size: (id) => tweak((k) => { k.stage.size = id; }),
+    finish: (id) => tweak((k) => { k.stage.finish = id; }),
+    foot(id) { saved.foot = id; keep(); onFoot(); show(); },
+    undo() { saved.edit = null; keep(); apply(); show(); },
+    keep() {
+      const name = prompt('Nome do kit', `Meu kit ${saved.own.length + 1}`)?.trim();
+      if (!name) return;
+      const id = `kit-${Date.now().toString(36)}`;
+      saved.own.push({ id, name, kit: current() });
+      saved.chosen = id;
+      saved.edit = null;
+      keep();
+      show();
+    },
+    remove() {
+      const mine = saved.own.find((o) => o.id === saved.chosen);
+      if (!mine || !confirm(`Apagar o kit “${mine.name}”?`)) return;
+      saved.own = saved.own.filter((o) => o !== mine);
+      choose(AUTO);
+    },
+  };
 
   return {
     // a batida na tela mudou: no automático, o kit acompanha
@@ -138,7 +141,7 @@ export function createDrumPlugin({ kit, audition, onFoot = () => {} }) {
       heavy = isHeavy;
       used = needs ?? used;
       apply();
-      if (!$('settings').hidden) show();
+      if (useKit.getState().page) show();
     },
     show,
     get footHat() { return saved.foot; },

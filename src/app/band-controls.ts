@@ -1,52 +1,74 @@
 // Tom, parte e volumes de quem toca junto.
-import { setBandVolume } from '../audio/band.ts';
-import { $, byId } from '../core/dom.ts';
-import { voicesNow } from './listen.ts';
+import { setBandVolume, setMix } from '../audio/band.ts';
+import { bandChanged, voicesNow } from './listen.ts';
 import { quit } from './modes.ts';
-import { choosePart, keepScores } from './my-scores.ts';
-import { panel } from './parts.ts';
+import { keepScores } from './my-scores.ts';
 import { base, song } from './screen.ts';
 import { state } from './state.ts';
 import { prefs, setPref } from './storage.ts';
-import { chooseTone } from './transpose.ts';
 
 export const DRUM_PART = 'bateria:propria';        // o volume da bateria da tela, guardado com o das outras vozes
 export function drumPart() { state.drums?.setPart(prefs.drumOwn === false ? 0 : prefs.mix[state.drumDesk?.band()?.song]?.[DRUM_PART] ?? 1); }
 
-export function guitarBand(button: HTMLElement) {
-  if (!panel.open) {
-    const { song: id, voices, picked, own } = state.guitarDesk.band();
-    panel.render({ voices, picked, own: prefs.guitarOwn !== false, mix: prefs.mix[id], self: { label: 'A guitarra', mix: own, hint: 'Desmarque para tocar na sua guitarra com a banda acompanhando.' } });
-  }
-  panel.toggle(button);
+// O quadro "Ouvir junto", aberto por um botão: o da Bateria e o da Guitarra são os da música que está na mesa de lá.
+export function closeBand() { state.band = null; }
+function toggleBand(opener: HTMLElement, shown: () => object) {
+  state.band = state.band ? null : { opener, own: true, mixes: [], mix: {}, who: {}, ...shown() };
+}
+export const openSongBand = (opener: HTMLElement) => toggleBand(opener, () => ({
+  voices: voicesNow(), part: song().part, picked: new Set(prefs.band[song().id] ?? []), own: prefs.own, mixes: base().mixes ?? [], mix: prefs.mix[song().id] ?? {},
+}));
+export const openDrumBand = (opener: HTMLElement) => toggleBand(opener, () => {
+  const { song: id, voices, picked } = state.drumDesk.band();
+  return { voices, picked: new Set(picked), own: prefs.drumOwn !== false, mix: prefs.mix[id] ?? {}, who: { label: 'A bateria', mix: DRUM_PART, hint: 'Desmarque para tocar na sua bateria com a banda acompanhando.' } };
+});
+export const openGuitarBand = (opener: HTMLElement) => toggleBand(opener, () => {
+  const { song: id, voices, picked, own } = state.guitarDesk.band();
+  return { voices, picked: new Set(picked), own: prefs.guitarOwn !== false, mix: prefs.mix[id] ?? {}, who: { label: 'A guitarra', mix: own, hint: 'Desmarque para tocar na sua guitarra com a banda acompanhando.' } };
+});
+
+// mudou a escolha de quem toca
+export function pickBand(ids: Iterable<string>) {
+  const picked = new Set(ids), list = [...picked];
+  state.band = { ...state.band, picked };
+  if (state.mode === 'guitar') { setPref('guitarBand', { ...prefs.guitarBand, [state.guitarDesk.band().song]: list }); state.guitarDesk.bandChanged(); return; }
+  if (state.mode === 'drums') { setPref('drumBand', { ...prefs.drumBand, [state.drumDesk.band().song]: list }); state.drumDesk.bandChanged(); return; }
+  setPref('band', { ...prefs.band, [song().id]: list });
+  bandChanged();
+}
+export function pickVoices(ids: readonly string[], on: boolean) {
+  const picked = new Set<string>(state.band.picked);
+  for (const id of ids) if (on) picked.add(id); else picked.delete(id);
+  pickBand(picked);
+}
+export const pickAll = (on: boolean) => pickVoices(state.band.voices.filter((v) => v.id !== state.band.part).map((v) => v.id), on);
+// a parte da pessoa soa ou não
+export function pickOwn(own: boolean) {
+  state.band = { ...state.band, own };
+  if (state.mode === 'guitar') { setPref('guitarOwn', own); state.guitarDesk.bandChanged(); return; }
+  if (state.mode === 'drums') { setPref('drumOwn', own); drumPart(); return; }
+  setPref('own', own);
+  bandChanged();
+}
+export function mixVoice(id: string, times: number) {
+  state.band = { ...state.band, mix: { ...state.band.mix, [id]: times } };
+  const s = state.mode === 'guitar' ? state.guitarDesk.band().song : state.mode === 'drums' ? state.drumDesk.band().song : song().id;
+  setPref('mix', { ...prefs.mix, [s]: { ...prefs.mix[s], [id]: times } });
+  setMix(prefs.mix[s]);
+  drumPart();
+}
+export function bandVolume(value: number) { setPref('bandVolume', value); setBandVolume(value / 100); }
+
+// a leitura não acha o andamento impresso: quem sabe é a pessoa
+export function setBpm(value: number) {
+  const s = base();
+  const bpm = Math.round(value);
+  if (!s.auto || !(bpm >= 30 && bpm <= 300)) return;
+  if (state.listening) quit();
+  s.bpm = bpm;
+  keepScores();
 }
 
 export function setupBandControls() {
-  for (const id of ['song-tone', 'bar-tone']) byId(id).addEventListener('change', (event) => { chooseTone(Number((event.target as HTMLInputElement).value)); (event.target as HTMLElement).blur(); });
-  for (const id of ['song-part', 'bar-part']) byId(id).addEventListener('change', (event) => { choosePart((event.target as HTMLInputElement).value); (event.target as HTMLElement).blur(); });
-  for (const id of ['song-band', 'bar-band']) byId(id).addEventListener('click', (event) => {
-    if (!panel.open) panel.render({ voices: voicesNow(), part: song().part, picked: prefs.band[song().id] ?? [], own: prefs.own, mixes: base().mixes, mix: prefs.mix[song().id] });
-    panel.toggle(event.currentTarget as HTMLElement);
-  });
-  $('drums-mix').addEventListener('click', (event) => {
-    if (!panel.open) {
-      const { song: id, voices, picked } = state.drumDesk.band();
-      panel.render({ voices, picked, own: prefs.drumOwn !== false, mix: prefs.mix[id], self: { label: 'A bateria', mix: DRUM_PART, hint: 'Desmarque para tocar na sua bateria com a banda acompanhando.' } });
-    }
-    panel.toggle(event.currentTarget as HTMLElement);
-  });
-  $('band-all').addEventListener('click', () => panel.all(true));
-  $('band-none').addEventListener('click', () => panel.all(false));
-  $('band-volume').value = prefs.bandVolume;
-  $('band-volume').addEventListener('input', (event) => { setPref('bandVolume', Number((event.target as HTMLInputElement).value)); setBandVolume(prefs.bandVolume / 100); });
   setBandVolume(prefs.bandVolume / 100);
-  // a leitura não acha o andamento impresso: quem sabe é a pessoa
-  $('song-bpm').addEventListener('change', (event) => {
-    const s = base();
-    const bpm = Math.round(Number((event.target as HTMLInputElement).value));
-    if (!s.auto || !(bpm >= 30 && bpm <= 300)) { (event.target as HTMLInputElement).value = s.bpm; return; }
-    if (state.listening) quit();
-    s.bpm = bpm;
-    keepScores();
-  });
 }

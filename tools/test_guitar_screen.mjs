@@ -2,43 +2,16 @@
 // A cena 3D e as gravações são de mentira; a mesa, a folha e a banda são as do site.
 // uso: node tools/test_guitar_screen.mjs
 import assert from 'node:assert/strict';
-import { Window } from 'happy-dom';
-import { createServer } from 'vite';
+import { heard, openPage, until, wait } from './fake-page.mjs';
 
-const window = new Window({ url: 'http://localhost/' });
-Object.assign(globalThis, { window, document: window.document, localStorage: window.localStorage, HTMLElement: window.HTMLElement });
-globalThis.requestAnimationFrame = (run) => setTimeout(() => run(performance.now()), 10);
-globalThis.cancelAnimationFrame = clearTimeout;
-// som de mentira: o relógio anda, e cada nota marcada fica anotada
-const param = () => new Proxy({ value: 0 }, { get: (t, k) => (k in t ? t[k] : () => {}), set: (t, k, v) => { t[k] = v; return true; } });
-const heard = [];
-const node = () => { const own = {}; return new Proxy(own, { get: (t, k) => { if (k in t) return t[k]; if (k === 'connect') return (to) => to; if (k === 'start') return (at) => heard.push(at); if (['disconnect', 'stop', 'addEventListener', 'setPeriodicWave'].includes(k)) return () => {}; if (typeof k === 'symbol' || k === 'then') return undefined; return (t[k] = param()); }, set: (t, k, v) => { t[k] = v; return true; } }); };
-const buffer = (n = 44100) => ({ duration: n / 44100, length: n, sampleRate: 44100, numberOfChannels: 1, getChannelData: () => new Float32Array(n), copyToChannel() {} });
-class Audio {
-  constructor() { return new Proxy(this, { get: (t, k) => (k in t ? t[k] : /^create/.test(String(k)) ? node : undefined) }); }
-  sampleRate = 44100; state = 'running'; outputLatency = 0; destination = node(); audioWorklet = { addModule: async () => {} };
-  get currentTime() { return performance.now() / 1000; }
-  async resume() {}
-  async decodeAudioData() { return buffer(); }
-  createBuffer(_, n) { return buffer(n); }
-}
-globalThis.AudioContext = window.AudioContext = Audio;
-let slow = 0;                    // quanto uma gravação demora a chegar
-globalThis.fetch = async (url) => { if (slow) await wait(slow); return { ok: true, json: async () => ({ notas: new Proxy({}, { get: () => ({ l52a: 1, s52a: 1, b1: 1 }) }) }), arrayBuffer: async () => new ArrayBuffer(8), text: async () => '', url }; };
-const wait = (ms) => new Promise((done) => setTimeout(done, ms));
-const until = async (ok, what) => { for (const end = Date.now() + 5000; !ok();) { if (Date.now() > end) assert.fail(`não aconteceu: ${what}`); await wait(10); } };
-
-const vite = await createServer({ configFile: false, root: new URL('..', import.meta.url).pathname.replace(/^\/(\w:)/, '$1'), server: { middlewareMode: true, ws: false, watch: null }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true, include: [] }, oxc: { jsx: { runtime: 'automatic', importSource: 'react' } } });
+const { all, button, pressed, text, net, load, close } = await openPage(), app = document.getElementById('app');
 let code = 0;
 try {
-  const load = (path) => vite.ssrLoadModule(`/src/${path}`);
-  const { GuitarScreen } = await load('screens/GuitarScreen.tsx');
-  const { renderInto } = await load('ui/render-into.ts');
-  const { createGuitarDesk } = await load('guitar/guitar-desk.ts');
-  const band = await load('audio/band.ts');
-  document.body.innerHTML = '<div id="app"></div>';
-  const app = document.getElementById('app');
-  renderInto(app, GuitarScreen, {});
+  const { GuitarScreen } = await load('src/screens/GuitarScreen.tsx');
+  const { renderInto } = await load('tools/render-into.ts');
+  const { createGuitarDesk } = await load('src/guitar/guitar-desk.ts');
+  const band = await load('src/audio/band.ts');
+  renderInto('app', GuitarScreen, {});
 
   // uma música com três guitarras e baixo, e uma melodia sem guitarra
   const line = (midi, step) => Array.from({ length: 64 / step }, (_, i) => ({ midi: midi + (i % 3), start: i * step, beats: step }));
@@ -47,6 +20,8 @@ try {
     { id: 'tres', title: 'Três guitarras', bpm: 120, meter: '4/4', items, voices: [
       { id: 'g1', name: 'Guitarra 1', sound: 'guitarra-metal', notes: line(45, 1) }, { id: 'g2', name: 'Guitarra 2', sound: 'guitarra-metal', notes: line(52, 0.5) },
       { id: 'v', name: 'Violão', sound: 'guitarra-limpa', notes: line(57, 2) }, { id: 'b', name: 'Baixo', sound: 'baixo', notes: line(33, 1) }] },
+    { id: 'pausas', title: 'Com pausas', bpm: 240, meter: '4/4', items: items.slice(0, 16), voices: [{ id: 'p', name: 'Guitarra', sound: 'guitarra-metal',
+      notes: [{ midi: 45, start: 0, beats: 1 }, { midi: 47, start: 2, beats: 1 }, { midi: 48, start: 8, beats: 1 }, { midi: 50, start: 11, beats: 1 }] }] },
     { id: 'so', title: 'Só melodia', bpm: 100, meter: '4/4', items },
   ];
   const parts = {}, left = [], scene = { played: [], stopped: 0, ready: Promise.resolve(), warm: async () => {}, play(o) { this.played.push(o); }, stop() { this.stopped++; }, reach: async () => null, onTouch() {} };
@@ -59,9 +34,6 @@ try {
     onStart() {}, onOpen() {}, onView() {}, onBand() {},
   });
   desk.enter(null, 'tres');
-  const all = (q) => [...app.querySelectorAll(q)], button = (q, text) => all(`${q} button`).find((b) => b.textContent.includes(text));
-  const pressed = (q) => all(`${q} button`).filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.textContent);
-  const text = (id) => document.getElementById(id).textContent;
 
   // a estante
   assert.equal(all('#guitar-list button').filter((b) => b.textContent.includes('Três guitarras')).length, 1, 'cada música aparece uma vez');
@@ -82,7 +54,7 @@ try {
   await until(() => at() > 0.5, 'a música começar');
   assert.equal(text('guitar-start'), 'Parar');
   for (const [name, voice, late] of [['Violão', 'v', 400], ['Guitarra 1', 'g1', 0], ['Guitarra 2', 'g2', 0]]) {
-    slow = late;
+    net.slow = late;
     const before = at(), clock = performance.now(), plays = scene.played.length, stops = scene.stopped;
     button('#guitar-parts', name).click();
     assert.deepEqual(pressed('#guitar-parts'), [name]);
@@ -132,6 +104,22 @@ try {
   assert.ok(!desk.debug().playing && !band.isPlaying(), 'parou');
   assert.equal(text('guitar-start'), 'Tocar');
 
+  // nas pausas o marcador também anda, compasso vazio inclusive, em vez de ficar na última nota
+  button('#guitar-list', 'Com pausas').click();
+  const lit = () => { const [spot] = all('#guitar-score .current'); return spot.dataset.i ? `nota ${spot.dataset.i}` : `pausa ${desk.debug().resting} em ${Math.round(spot.getAttribute('x'))}`; };
+  const route = [];
+  button('#guitar-play', 'Tocar').click();
+  await until(() => { if (route.at(-1) !== lit()) route.push(lit()); return desk.debug().playing && at() > 9.2; }, 'a música passar pelas pausas');
+  assert.deepEqual(route.map((r) => r.split(' em ')[0]), ['nota 0', 'pausa 1', 'nota 1', 'pausa 3', 'pausa 4', 'pausa 5', 'pausa 6', 'pausa 7', 'nota 2', 'pausa 9'], 'um passo por tempo, como no sax');
+  assert.equal(new Set(route).size, route.length, 'cada tempo da pausa num lugar');
+  button('#guitar-play', 'Parar').click();
+  assert.match(lit(), /^pausa 9 /, 'parado, fica onde parou');
+  button('#guitar-play', 'Tocar').click();
+  await until(() => at() != null, 'tocar de novo');
+  assert.ok(at() > 7.9, `continua da pausa: ${at()}`);      // a espera antes do som vale um tempo aqui
+  button('#guitar-play', 'Parar').click();
+  button('#guitar-list', 'Três guitarras').click();
+
   // cada música lembra a sua guitarra; sem escolha a fazer, os botões somem
   button('#guitar-list', 'Só melodia').click();
   assert.equal(document.getElementById('guitar-parts'), null);
@@ -145,5 +133,5 @@ try {
   assert.ok(heard.length > 5, 'as notas foram marcadas');
   console.log(`guitarra na tela: ${all('#guitar-list button').length} linhas na estante, três trocas tocando sem pular tempo, repetição e parada certas`);
 } catch (error) { console.error(error); code = 1; }
-await vite.close();
+await close();
 process.exit(code);

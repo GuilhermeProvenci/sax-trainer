@@ -1,7 +1,6 @@
 // Gerar compasso: três ideias que combinam com a música.
 import type { Change } from '../core/types.ts';
-import { $ } from '../core/dom.ts';
-import { KINDS as IDEAS, ideas } from '../music/ideas.ts';
+import { ideas } from '../music/ideas.ts';
 import { noteFor } from '../music/practice.ts';
 import * as area from '../music/selection.ts';
 import { addBar, overwrite } from '../music/writing.ts';
@@ -16,35 +15,31 @@ import { barNumber } from './repeat.ts';
 import { say, song } from './screen.ts';
 import { state } from './state.ts';
 import { prefs } from './storage.ts';
-import { Choices } from '../ui/choices.tsx';
-import { renderInto } from '../ui/render-into.ts';
 
 const MOST_BARS = 8;
 
-function openIdeas() {
+// O botão Gerar compasso.
+export function openIdeas() {
+  if (state.idea && !state.picked) closeIdeas();
   const s = song();
   if (!s.items[score.current]) return;
   if (partOf(s).data.order) { say('Nesta partitura, com repetições, não dá para gerar compassos.', 'bad'); return; }
   const { from, to } = area.about(s, state.picked ?? barAt(score.current));
   if (to - from + 1 > MOST_BARS) { say(`São no máximo ${MOST_BARS} compassos de cada vez.`, 'bad'); return; }
   say();
-  state.idea = { from, many: to - from + 1, kind: state.idea?.kind ?? 'same', seed: Math.floor(Math.random() * 1e9), used: -1 };
+  state.idea = { from, many: to - from + 1, kind: state.idea?.kind ?? 'same', seed: Math.floor(Math.random() * 1e9), used: -1, cards: [] };
   drawIdeas();
 }
 
-function drawIdeas() {
+export function drawIdeas(change = {}) {
+  state.idea = { ...state.idea, ...change };
   const s = song();
   const { from, many, kind } = state.idea;
   const range = area.barRange(s, from, from + many - 1);
   if (state.listening) quit();
-  state.idea.lists = ideas(s, range.a, { bars: many, kind, seed: state.idea.seed++ }).list;
-  state.idea.used = -1;
-  $('ideas').hidden = false;
-  $('ideas-about').textContent = many === 1 ? `Ideias para o compasso ${barNumber(from)}` : `Ideias para os compassos ${barNumber(from)} a ${barNumber(from + many - 1)}`;
-  $('ideas-next').textContent = many === 1 ? 'Próximo compasso' : 'Próximos compassos';
-  drawKinds();
+  const { list: lists } = ideas(s, range.a, { bars: many, kind, seed: state.idea.seed });
   const key = Object.entries<Change>(s.changes ?? {}).reduce((now, [bar, change]) => (Number(bar) <= from && change.key != null ? change.key : now), s.key ?? 0);
-  state.idea.cards = state.idea.lists.map((list, k) => {
+  const cards = lists.map((list, k) => {
     let bar = from;
     let left = null;
     const size = (b) => s.items.filter((i) => i.bar === b).reduce((sum, i) => sum + i.beats, 0);
@@ -63,21 +58,21 @@ function drawIdeas() {
       drawing: `<svg viewBox="0 ${top} ${width} ${height - top - 4}" aria-hidden="true">${svg.replace(/ (tabindex|role|aria-label)="[^"]*"/g, '')}</svg>`,
     };
   });
-  drawCards();
+  state.idea = { ...state.idea, lists, cards, used: -1, seed: state.idea.seed + 1 };
   chooseToEdit(range.a);
   pick(range);
 }
 
-const drawKinds = () => renderInto('ideas-kinds', Choices, {
-  mark: 'kind',
-  chosen: state.idea?.kind,
-  onPick(kind) { state.idea.kind = kind; drawIdeas(); },
-  options: IDEAS.map(([id, label]) => ({ id, label })),
-});
+// Como a janela se apresenta.
+export function ideasAbout() {
+  const { from, many } = state.idea;
+  return {
+    about: many === 1 ? `Ideias para o compasso ${barNumber(from)}` : `Ideias para os compassos ${barNumber(from)} a ${barNumber(from + many - 1)}`,
+    next: many === 1 ? 'Próximo compasso' : 'Próximos compassos',
+  };
+}
 
-const drawCards = () => renderInto('ideas-list', Choices, { options: state.idea.cards, chosen: state.idea.used, onPick: useIdea });
-
-function useIdea(k) {
+export function takeIdea(k: number) {
   if (state.listening) quit();
   const s = song();
   // trocar de ideia tira a anterior: conta como uma mudança só
@@ -85,37 +80,25 @@ function useIdea(k) {
   const { from, many } = state.idea;
   const done = overwrite(s, area.barRange(s, from).a, state.idea.lists[k]);
   if (done.error) { say(done.error, 'bad'); return; }
-  state.idea.used = k;
   const range = area.barRange(s, from, from + many - 1);
   afterEdit(range.a);
   pick(range);
-  drawCards();
+  state.idea = { ...state.idea, used: k };
   // com o compasso de antes, para ouvir como encaixa
   const before = from > 0 ? area.barRange(s, from - 1) : range;
   listen(song().items, { from: before.a, beat: songBeat(), countIn: false, only: { a: before.a, b: range.b } });
 }
 
-function nextIdeas() {
+export function nextIdeas() {
   if (state.listening) quit();
   const from = state.idea.from + state.idea.many;
   while (from + state.idea.many - 1 > song().items.at(-1).bar) { const more = addBar(song(), song().items.length - 1); if (more.error) { say(more.error, 'bad'); return; } afterEdit(more.index); }
-  state.idea.from = from;
-  drawIdeas();
+  drawIdeas({ from });
 }
 
 export function closeIdeas() {
   if (!state.idea) return;
   if (state.listening) quit();
   state.idea = null;
-  $('ideas').hidden = true;
   if (state.picked) pick(state.picked);
-}
-
-export function setupIdeasPanel() {
-  drawKinds();
-
-  $('desk-ideas').addEventListener('click', () => { if (state.idea && !state.picked) closeIdeas(); openIdeas(); });
-  $('ideas-more').addEventListener('click', drawIdeas);
-  $('ideas-next').addEventListener('click', nextIdeas);
-  $('ideas-close').addEventListener('click', closeIdeas);
 }

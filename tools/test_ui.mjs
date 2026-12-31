@@ -9,7 +9,7 @@ Object.assign(globalThis, { window, document: window.document });
 const vite = await createServer({ configFile: false, root: new URL('..', import.meta.url).pathname.replace(/^\/(\w:)/, '$1'), server: { middlewareMode: true, ws: false, watch: null }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true, include: [] }, oxc: { jsx: { runtime: 'automatic', importSource: 'react' } } });
 try {
   const ui = async (name) => vite.ssrLoadModule(`/src/ui/${name}`);
-  const { renderInto } = await ui('render-into.ts');
+  const { renderInto } = await vite.ssrLoadModule('/tools/render-into.ts');
   const { Choices } = await ui('choices.tsx');
   const { Shelf } = await ui('shelf.tsx');
   const { Ranges } = await ui('range.tsx');

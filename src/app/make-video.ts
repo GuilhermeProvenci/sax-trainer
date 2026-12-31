@@ -1,6 +1,5 @@
 // Gerar vídeo.
 import { keepAwake, recordable, studio, unlockAudio } from '../audio/audio.ts';
-import { $ } from '../core/dom.ts';
 import { isDrums } from '../music/arrangement.ts';
 import * as area from '../music/selection.ts';
 import { VideoRoom } from '../video/video-room.ts';
@@ -9,7 +8,7 @@ import { DRUM_PART, drumPart } from './band-controls.ts';
 import { groupStaves } from './group-view.ts';
 import { closeIdeas } from './ideas-panel.ts';
 import { listen, others, songBeat, timing, voicesNow } from './listen.ts';
-import { openDrums, quit, renderSongs, setMode } from './modes.ts';
+import { openDrums, quit, setMode } from './modes.ts';
 import { stage } from './parts.ts';
 import { loopItems } from './repeat.ts';
 import { playable, say, song } from './screen.ts';
@@ -30,7 +29,7 @@ function rollDrums({ notes }, clock, a, b) {
   });
 }
 export const video = new VideoRoom({
-  stage,
+  get stage() { return stage; },
   title: () => (state.reel.alone ? state.reel.drum.title : song().title),
   bars: () => (state.reel.alone ? state.reel.drum.bars.length : song().items.at(-1).bar + 1),
   casts: () => (state.reel.alone ? ['drums'] : state.reel.id ? ['sax', 'drums', 'duo'] : ['sax']),
@@ -73,7 +72,6 @@ export const video = new VideoRoom({
     setPref('song', back.song);
     state.tempoFor = back.song;
     setPref('tempo', back.tempo);
-    renderSongs();
     setMode('drums');
     state.drumDesk.tempo(back.bpm);
   },
@@ -104,32 +102,31 @@ function openVideo(bars = null) {
   video.show(bars ?? { from: Math.min(s.items[Math.max(0, first)].bar, entry?.bar ?? Infinity), to: s.items.at(-1).bar });
 }
 
-export function setupMakeVideo() {
-  $('song-video').addEventListener('click', () => openVideo(loopItems() ? { from: state.loop.from, to: state.loop.to } : null));
-  // Da Bateria: com música, o vídeo passa pela tela dela, que sabe tocar o sax junto, e volta no fim.
-  $('drums-video').addEventListener('click', () => {
-    state.drumDesk.stop();
-    const drum = state.drumDesk.filmed();
-    if (!drum) return;
-    const id = state.drumDesk.chosen, voice = drum.voice;
-    const back = { song: prefs.song, tempo: prefs.tempo, bpm: drum.bpm };
-    if (drum.song) {
-      const company = state.drumDesk.band().picked;
-      setPref('song', drum.song);
-      state.tempoFor = drum.song;
-      setPref('tempo', Math.min(130, Math.max(50, Math.round((drum.bpm / (song().bpm ?? 100)) * 100))));
-      renderSongs();
-      setMode('songs');
-      if (playable()) {
-        state.reel = { id, voice, drum, company, back };
-        const first = drum.bars.findIndex((bar) => bar.hits.length);
-        video.show({ from: first, to: song().items.at(-1).bar }, 'drums');
-        return;
-      }
-      setMode('drums');
+// Da música aberta: o trecho em laço, se houver, ou ela inteira.
+export const openSongVideo = () => openVideo(loopItems() ? { from: state.loop.from, to: state.loop.to } : null);
+// Da mesa de escrever: o trecho marcado.
+export const filmPicked = () => openVideo(state.picked && area.about(song(), state.picked));
+// Da Bateria: com música, o vídeo passa pela tela dela, que sabe tocar o sax junto, e volta no fim.
+export function openDrumVideo() {
+  state.drumDesk.stop();
+  const drum = state.drumDesk.filmed();
+  if (!drum) return;
+  const id = state.drumDesk.chosen, voice = drum.voice;
+  const back = { song: prefs.song, tempo: prefs.tempo, bpm: drum.bpm };
+  if (drum.song) {
+    const company = state.drumDesk.band().picked;
+    setPref('song', drum.song);
+    state.tempoFor = drum.song;
+    setPref('tempo', Math.min(130, Math.max(50, Math.round((drum.bpm / (song().bpm ?? 100)) * 100))));
+    setMode('songs');
+    if (playable()) {
+      state.reel = { id, voice, drum, company, back };
+      const first = drum.bars.findIndex((bar) => bar.hits.length);
+      video.show({ from: first, to: song().items.at(-1).bar }, 'drums');
+      return;
     }
-    state.reel = { id, voice, drum, alone: true };
-    video.show({ from: 0, to: Math.min(7, drum.bars.length - 1) }, 'drums');
-  });
-  $('desk-video').addEventListener('click', () => openVideo(state.picked && area.about(song(), state.picked)));
+    setMode('drums');
+  }
+  state.reel = { id, voice, drum, alone: true };
+  video.show({ from: 0, to: Math.min(7, drum.bars.length - 1) }, 'drums');
 }

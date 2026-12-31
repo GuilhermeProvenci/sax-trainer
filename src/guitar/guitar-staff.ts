@@ -103,7 +103,36 @@ export function layout(part, bars) {
   const low = Math.min(0, ...steps), high = Math.max(8, ...steps);
   const floor = 62 + high * 5;                         // y da primeira linha da pauta
   const tab = floor - low * 5 + 58;                    // y da 1ª corda (a mais aguda)
-  return { part, bars, filled, per, floor, tab, height: Math.ceil(tab + 5 * TAB + 34) };
+  const sheet = { part, bars, filled, per, floor, tab, height: Math.ceil(tab + 5 * TAB + 34), stops: [] as Stop[] };
+  sheet.stops = stopsOf(sheet);
+  return sheet;
+}
+// Onde fica cada instante numa linha: k é o compasso dentro dela.
+function rowShape({ bars, per }, row) {
+  const shown = bars.slice(row * per, (row + 1) * per), signs = signature(shown[0].key);
+  const head0 = 44 + signs.length * 8, left = head0 + (row ? 6 : 28), width = (WIDTH - 8 - left) / per;
+  return { shown, signs, head0, left, width, xAt: (k, at) => left + k * width + 20 + (at / shown[k].beats) * (width - 32) };
+}
+
+// Por onde o marcador passa, em ordem: cada nota (e: o número dela) e, nas pausas, cada tempo, como na pauta do sax.
+export interface Stop { at: number; e?: number; x?: number; row?: number }
+function stopsOf(sheet): Stop[] {
+  const { bars, filled, per } = sheet;
+  return filled.flatMap(({ cells }, n) => {
+    const { start, beats, unit } = bars[n], row = Math.floor(n / per), { xAt } = rowShape(sheet, row), out: Stop[] = [];
+    const rest = (from, to) => {
+      const times = [from];
+      for (let t = Math.floor(from / unit + 1 + 1e-4) * unit; t < to - 1e-4; t += unit) times.push(t);
+      out.push(...times.map((t) => ({ at: start + t, x: xAt(n % per, t), row })));
+    };
+    if (!cells.length) rest(0, beats);
+    cells.forEach((c, i) => {
+      if (!c.rest) { if (!c.tied) out.push({ at: start + c.at, e: c.e }); return; }
+      if (cells[i - 1]?.rest) return;                  // pausas emendadas são uma espera só
+      rest(c.at, cells.slice(i).find((later) => !later.rest)?.at ?? beats);
+    });
+    return out;
+  });
 }
 
 // ---------------------------------------------------------------- desenho
@@ -127,11 +156,9 @@ function tabMarks(p, x, y, next) {
 
 // Uma linha da folha. style: 'solfege' | 'letters'; names: escreve o nome das notas e dos acordes.
 export function systemMarkup(sheet, row, { style = 'solfege', names = true, sections = [] } = {}) {
-  const { part, bars, filled, per, floor, tab, height } = sheet, first = row * per, shown = bars.slice(first, first + per);
-  const { key } = shown[0], signs = signature(key);
+  const { part, bars, filled, per, floor, tab, height } = sheet, first = row * per, { shown, signs, head0, left, width, xAt } = rowShape(sheet, row);
+  const { key } = shown[0], end = left + shown.length * width;
   const yOf = (step) => floor - step * 5, line = (string) => tab + (5 - string) * TAB, bottom = line(0);
-  const head0 = 44 + signs.length * 8, left = head0 + (row ? 6 : 28), width = (WIDTH - 8 - left) / per, end = left + shown.length * width;
-  const xAt = (k, at) => left + k * width + 20 + (at / shown[k].beats) * (width - 32);
   const cut = `<g class="note" data-i=`;
   let under = '', out = '';
   under += [0, 2, 4, 6, 8].map((s) => `<line class="staff" x1="6" x2="${f(end)}" y1="${yOf(s)}" y2="${yOf(s)}"/>`).join('');

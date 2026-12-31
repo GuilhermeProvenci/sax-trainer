@@ -1,18 +1,16 @@
 // Afinador.
 import { playTone } from '../audio/audio.ts';
-import { TunerPage } from '../audio/tuner-page.ts';
-import { $ } from '../core/dom.ts';
+import { Tuner } from '../audio/tuner-page.ts';
 import { ALTO_TRANSPOSITION, midiToFrequency } from '../core/notes.ts';
 import { NOTES } from '../music/practice.ts';
-import { advice, fullName, nextToMeasure, startMeasuring, tuningLabel } from './measure-tuning.ts';
+import { advice, fullName } from './measure-tuning.ts';
 import { calm } from './mechanisms-mode.ts';
-import { quit } from './modes.ts';
-import { toggleEar, useTuning } from './sax-ear.ts';
+import { toggleEar } from './sax-ear.ts';
 import { name } from './screen.ts';
 import { state } from './state.ts';
-import { prefs, save, setPref } from './storage.ts';
+import { prefs, setPref } from './storage.ts';
 
-export const tunerPage = new TunerPage({
+export const tunerPage = new Tuner({
   notes: NOTES,
   short: (n) => name(n.pitch),
   full: fullName,
@@ -20,7 +18,7 @@ export const tunerPage = new TunerPage({
   reference: prefs.a4,
   onReference: (hertz) => setPref('a4', hertz),
   onTone: (midi) => playTone(midiToFrequency(midi + ALTO_TRANSPOSITION) * (prefs.a4 / 440)),
-  calm,
+  calm: () => calm(),
 });
 let lent = false;             // o microfone foi ligado pelo afinador, e sai com ele
 
@@ -39,17 +37,4 @@ export function closeTuner() {
   tunerPage.close();
   if (lent && state.ear) toggleEar();
   lent = false;
-}
-
-export function setupTunerMode() {
-  $('measure-again').addEventListener('click', startMeasuring);
-  $('measure-skip').addEventListener('click', nextToMeasure);
-  $('measure-cancel').addEventListener('click', quit);
-  $('measure-done').addEventListener('click', quit);
-  $('tuning-forget').addEventListener('click', () => {
-    state.tuned = { notes: {}, date: '' };
-    save('sax-trainer.tuning.v1', state.tuned);
-    useTuning();
-    tuningLabel();
-  });
 }

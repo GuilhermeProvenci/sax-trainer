@@ -1,51 +1,27 @@
 // Escrever: cada nota escolhida entra logo depois da marcada.
 import type { Change } from '../core/types.ts';
-import { $, byId } from '../core/dom.ts';
 import { noteFor } from '../music/practice.ts';
 import { finish as finishSong } from '../music/songs.ts';
 import { addBar, removeBar, setDynamic, writeNote } from '../music/writing.ts';
-import { FIGURES } from '../score/sheet-edit.ts';
 import { correct, partOf } from '../score/sheet-parts.ts';
 import { afterEdit, change, chooseToEdit, editState, setEditing, undoEdit } from './correct.ts';
 import { pickOnScore } from './explore.ts';
 import { redraw } from './modes.ts';
 import { keepScores } from './my-scores.ts';
-import { app, score } from './parts.ts';
+import { score } from './parts.ts';
 import { pickKey } from './passage.ts';
 import { name, say, song } from './screen.ts';
 import { state } from './state.ts';
-import { Keys } from '../ui/keys.tsx';
-import { renderInto } from '../ui/render-into.ts';
-import { Choices } from '../ui/choices.tsx';
 
-export const pen = { value: 'q', dot: false };
 const PEN = { w: 4, h: 2, q: 1, e: 0.5, s: 0.25, t: 0.125 };
-const glyph = (value) => {
-  const open = value === 'w' || value === 'h';
-  const flags = { e: 1, s: 2, t: 3 }[value] ?? 0;
-  return `<svg viewBox="0 0 18 30" aria-hidden="true"><ellipse cx="7" cy="24" rx="5" ry="3.6" transform="rotate(-20 7 24)" fill="${open ? 'none' : 'currentColor'}" stroke-width="1.8"/>${value === 'w' ? '' : '<path d="M11.6 22.5V3" fill="none" stroke-width="1.6"/>'}${Array.from({ length: flags }, (_, i) => `<path d="M11.6 ${3 + i * 5}c1 4 5 4 4.6 9" fill="none" stroke-width="1.8"/>`).join('')}</svg>`;
-};
 
 export function setWriting(on) {
   state.writing = on && state.editing;
-  $('write').classList.toggle('writing', state.writing);
-  app.classList.toggle('writing-now', state.writing);
-  $('write-on').setAttribute('aria-pressed', String(state.writing));
-  if (!state.writing) return;
-  renderInto('pen-notes', Keys, { onPick: write, keys: 'CDEFGAB'.split('').map((letter) => ({ id: letter, label: name(`${letter}4`), hint: `Tecla ${letter}` })) });
-  setPen();
 }
 
-function setPen(next?: string) {
-  if (next === '.') pen.dot = !pen.dot; else if (next) { pen.value = next; pen.dot = false; }
-  renderInto('pen', Choices, {
-    mark: 'pen',
-    onPick: setPen,
-    options: [
-      ...FIGURES.map(([id, label]) => ({ id, on: id === pen.value, drawing: glyph(id), spoken: label, hint: `${label} (tecla ${{ w: 7, h: 6, q: 5, e: 4, s: 3, t: 2 }[id]})` })),
-      { id: '.', on: pen.dot, label: 'Ponto', hint: 'Ponto de aumento (tecla ponto)' },
-    ],
-  });
+export function setPen(next: string) {
+  const { value, dot } = state.pen;
+  state.pen = next === '.' ? { value, dot: !dot } : { value: next, dot: false };
 }
 
 // Esta letra com o acidente que a armadura dá naquele ponto da música.
@@ -66,7 +42,7 @@ function pitchNear(letter, i) {
   return [3, 4, 5, 6].map((octave) => inKey(letter, octave, i)).filter((p) => noteFor(p)).sort((a, b) => away(a) - away(b))[0];
 }
 
-function write(letter) {
+export function write(letter: string | null) {
   const s = song();
   let i = score.current;
   if (!state.writing || !s.items[i]) return;
@@ -83,7 +59,7 @@ function write(letter) {
 }
 
 export function put(i, pitch) {
-  const done = writeNote(song(), i, pitch, PEN[pen.value] * (pen.dot ? 1.5 : 1));
+  const done = writeNote(song(), i, pitch, PEN[state.pen.value] * (state.pen.dot ? 1.5 : 1));
   if (done.error) { say(done.error); return; }
   afterEdit(done.written);
   state.written = done.written;
@@ -149,13 +125,6 @@ export function respell(i, sign) {
   say(kept ? 'Nota corrigida na partitura.' : 'Nota corrigida, mas só até fechar a página: não coube no navegador.');
 }
 
-export function setupWriteNotes() {
-  setPen();
-
-  $('write-on').addEventListener('click', () => setWriting(!state.writing));
-  $('pen-rest').addEventListener('click', () => write(null));
-  for (const [id, way] of [['pen-up', 7], ['pen-down', -7]] as const) byId(id).addEventListener('click', () => change('step', way));
-  $('bar-add').addEventListener('click', bars(addBar));
-  $('bar-cut').addEventListener('click', bars(removeBar));
-  $('edit-mark').addEventListener('change', ({ target }) => { const mark = (target as HTMLInputElement).value; bars((s, i) => setDynamic(s, i, mark === 'none' ? null : mark))(); (target as HTMLElement).blur(); });
-}
+export const newBar = bars(addBar);
+export const cutBar = bars(removeBar);
+export const markDynamic = (mark: string) => bars((s, i) => setDynamic(s, i, mark === 'none' ? null : mark))();

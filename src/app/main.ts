@@ -1,47 +1,25 @@
-// Sax Trainer: junta as telas, na ordem em que precisam ficar prontas.
+// Sax Trainer: junta as telas, na ordem em que precisam ficar prontas. A página já está desenhada (main.tsx).
 // Cada tela mora num arquivo daqui; o que elas dividem está em state.ts e storage.ts.
-import { setupCorrect } from './correct.ts';
-import { setupWriteNotes } from './write-notes.ts';
 import { setupOriginalSheet } from './original-sheet.ts';
-import { setupGroupView } from './group-view.ts';
-import { setupPlayInTime } from './play-in-time.ts';
-import { setupRepeat } from './repeat.ts';
-import { setupSaxEar } from './sax-ear.ts';
-import { setupMicrophone } from './microphone.ts';
-import { setupMeasureTuning } from './measure-tuning.ts';
-import { setupTunerMode } from './tuner-mode.ts';
 import { setupKeys } from './keys.ts';
-import { setupMyCopies } from './my-copies.ts';
-import { setupDesk } from './desk.ts';
 import { setupPassage } from './passage.ts';
-import { setupMakeVideo } from './make-video.ts';
-import { setupIdeasPanel } from './ideas-panel.ts';
 import { setupLeafTools } from './leaf-tools.ts';
-import { setupOpenFile } from './open-file.ts';
 import { setupBandControls } from './band-controls.ts';
 import { setupButtons } from './buttons.ts';
+import { setupDesk } from './desk.ts';
 import { setupSettings } from './settings.ts';
 import { setupSoundSettings } from './sound-settings.ts';
+import { setupParts } from './parts.ts';
 
-setupCorrect();
-setupWriteNotes();
-setupOriginalSheet();
-setupGroupView();
-setupPlayInTime();
-setupRepeat();
-setupSaxEar();
-setupMicrophone();
-setupMeasureTuning();
-setupTunerMode();
-setupKeys();
-setupMyCopies();
-setupDesk();
-setupPassage();
-setupMakeVideo();
-setupIdeasPanel();
-setupLeafTools();
-setupOpenFile();
-setupBandControls();
-setupButtons();
-setupSettings();
-setupSoundSettings();
+export function start() {
+  setupParts();
+  setupOriginalSheet();
+  setupKeys();
+  setupDesk();
+  setupPassage();
+  setupLeafTools();
+  setupBandControls();
+  setupButtons();
+  setupSettings();
+  setupSoundSettings();
+}

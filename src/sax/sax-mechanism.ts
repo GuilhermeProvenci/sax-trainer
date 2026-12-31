@@ -2,6 +2,7 @@
 // tools/build_mechanism.py) traz um nó "asm:<id>" por conjunto, com a origem no
 // eixo real da dobradiça e, em userData, o eixo e os ângulos de repouso/acionado.
 // Quem depende de quem está em sax-linkage.ts.
+import { places } from '../core/places.ts';
 import * as THREE from 'three';
 import { KEYS } from './fingering.ts';
 import { solveLinkage, openHoles } from './sax-linkage.ts';
@@ -25,7 +26,7 @@ export class SaxMechanism {
     this.motion = new KeyMotion();
     this.demoRun = 0;
     this.assemblies = [];
-    this.stateElement = document.getElementById('mechanism-state');
+    this.stateElement = places.mechanism;
 
     root.traverse((node) => {
       // Só o nó da dobradiça tem eixo; as malhas filhas levam apenas o id.
@@ -39,7 +40,7 @@ export class SaxMechanism {
     }
     this._pose();
 
-    const demoButton = document.getElementById('sax-mechanism-demo') as HTMLButtonElement | null;
+    const demoButton = places.demo;
     if (demoButton) {
       demoButton.disabled = this.assemblies.length === 0;
       demoButton.textContent = this.assemblies.length ? 'Testar sequência das chaves' : 'Mecanismos indisponíveis';

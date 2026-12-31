@@ -1,6 +1,7 @@
 # Como o código está organizado
 
-TypeScript, montado pelo [Vite](https://vite.dev), com componentes em [Preact](https://preactjs.com) e o 3D em three.js.
+TypeScript, montado pelo [Vite](https://vite.dev), com as telas em [React](https://react.dev), o estado em
+[zustand](https://zustand.docs.pmnd.rs) e o 3D em three.js.
 
 ## Comandos
 
@@ -10,7 +11,6 @@ TypeScript, montado pelo [Vite](https://vite.dev), com componentes em [Preact](h
 | `npm run dev` (ou `node serve.mjs`) | abre em http://127.0.0.1:4173/sax-trainer/ e atualiza sozinho ao salvar |
 | `npm run check` | tipos, testes e versão pronta: rode antes de commitar |
 | `npm run build` | deixa o site pronto em `dist/` |
-| `npm run types` | refaz `src/core/page-elements.ts` depois de criar ou tirar um `id` no `index.html` |
 
 O endereço é sempre o mesmo de propósito: as partituras e os ajustes da pessoa ficam guardados por endereço.
 
@@ -18,24 +18,32 @@ O endereço é sempre o mesmo de propósito: as partituras e os ajustes da pesso
 
 | Pasta | O que tem |
 |---|---|
-| `src/app` | as telas. `main.ts` só liga cada uma, na ordem; `state.ts` é o que muda e várias telas usam; `storage.ts`, o que fica guardado |
-| `src/ui` | os componentes, sem nada de sax nem de música |
-| `src/core` | notas, endereços de arquivos, `$('id')` com o tipo certo de cada elemento |
+| `src/main.tsx`, `src/screens` | a página: `App.tsx` junta as telas, uma por arquivo |
+| `src/app` | o que o site faz, sem desenhar nada: `state.ts` é o que muda e várias telas usam; `storage.ts`, o que fica guardado; `site.ts`, a ponte com o React |
+| `src/ui` | os componentes que servem a qualquer tela, sem nada de sax nem de música |
+| `src/core` | notas, endereços de arquivos, tipos e `places.ts`, os lugares onde o 3D e a pauta desenham |
 | `src/music`, `src/score` | músicas, ritmo, expressão; pauta e leitura de partituras |
 | `src/audio` | som, banda, afinador |
 | `src/sax`, `src/hands`, `src/drums`, `src/guitar` | cada instrumento e as mãos, em 3D |
 | `src/video` | gravação de vídeo |
 
-## Componentes
+## Estado e telas
 
-Uma tela desenha um componente num lugar do `index.html`:
+A lógica muda o estado, e cada tela diz o que lê dele:
 
-```ts
-renderInto('guitar-kinds', Choices, { options, chosen: chord.kind, onPick: (id) => { … } });
+```tsx
+state.mode = 'songs';                             // em src/app: já avisa as telas
+const mode = useSite(() => state.mode);           // na tela: redesenha só quando isso muda
 ```
 
-Chamar de novo com dados novos muda só o que ficou diferente. O lugar passa a ser do componente: não use `replaceChildren` nem `append` nele.
-No lugar do `id` também serve um elemento.
+- Mudou algo por dentro de um objeto (uma nota da partitura)? Chame `refresh()`.
+- Vai medir ou rolar a página logo depois de mudar? Chame `settle()` antes: a tela fica em dia na hora.
+- Tela que vive sozinha tem a própria loja, com os dados e as ações em `act`: guitarra (`guitar-store.ts`), bateria (`drum-store.ts`),
+  vídeo, afinador e trazer partitura.
+- O que muda a cada quadro (3D, agulha do afinador, marcador na pauta) vai direto ao elemento por `ref`, sem passar pelo React.
+- Não procure elementos com `getElementById` nem `querySelector` na página toda: receba o lugar por `ref`.
+
+## Componentes
 
 | Componente | Para |
 |---|---|
@@ -45,10 +53,15 @@ No lugar do `id` também serve um elemento.
 | `Stepper` | menos, a conta e mais |
 | `Checks` | caixas de marcar |
 | `Keys` | botões que agem na hora |
+| `Tick`, `Field`, `NumberField`, `RichSelect` | campos de formulário (`fields.tsx`) |
+| `useFloat` | janela que abre junto de um botão, fecha com Esc ou com um clique fora |
 
-O que só serve a uma parte fica na pasta dela, num `*-views.tsx`: kit da bateria, banda, afinador, peças do sax, busca e páginas
-de partitura. Ainda são feitos à mão os cartões de acorde da guitarra, as páginas da partitura e as duas telas de calibração
-(marcador de dedos e teclas). A aparência vem de `src/styles/site.css`.
+O que só serve a uma parte fica na pasta dela, num `*-views.tsx`. A aparência vem de `src/styles/site.css`.
+
+## Testes de tela
+
+`tools/fake-page.mjs` abre uma página de mentira, sem 3D e com som que só anda o relógio. `test_app.mjs` passa pelo site inteiro;
+`test_guitar_screen.mjs` e `test_drum_screen.mjs`, por uma tela cada. O 3D se confere no navegador.
 
 ## Tipos
 

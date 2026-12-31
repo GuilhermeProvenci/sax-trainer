@@ -6,8 +6,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "types": "node tools/build_page_types.mjs",
-    "typecheck": "node tools/build_page_types.mjs --check && tsc --noEmit && node tools/typecheck-views.mjs",
+    "typecheck": "tsc --noEmit && node tools/typecheck-views.mjs",
     "test": "node tools/run-tests.mjs",
     "check": "npm run typecheck && npm test && npm run build"
   },

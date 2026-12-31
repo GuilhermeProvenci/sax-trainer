@@ -1,0 +1,21 @@
+// O desenho de cada peça, para os botões de madrepérola.
+export const DRUM_ICONS: Record<string, string> = {
+  p: '<path d="M4 9l22 4M15 11v15" fill="none" stroke-width="2.4"/><path d="M9 26h12" stroke-width="2"/>',
+  r: '<ellipse cx="15" cy="11" rx="12" ry="4" fill="none" stroke-width="2.2"/><circle cx="15" cy="10" r="2"/><path d="M15 15v11M9 26h12" stroke-width="2"/>',
+  a: '<path d="M4 9q11-6 22 0M4 16q11 6 22 0M15 19v8M9 27h12" fill="none" stroke-width="2.2"/>',
+  h: '<path d="M4 13q11-6 22 0q-11 6-22 0zM15 17v10M9 27h12" fill="none" stroke-width="2.2"/>',
+  s: '<ellipse cx="15" cy="12" rx="7" ry="2.6" fill="none" stroke-width="2"/><path d="M15 15v11M10 26h10M15 3v4M6 5l3 3M24 5l-3 3" stroke-width="2"/>',
+  m: '<ellipse cx="15" cy="8" rx="11" ry="4" fill="none" stroke-width="2"/><path d="M4 8v13q11 7 22 0V8" fill="none" stroke-width="2"/>',
+  k: '<path d="M4 20q11-8 22 0M10 15q5-9 10 0M15 19v9" fill="none" stroke-width="2"/><circle cx="15" cy="5" r="3"/>',
+  x: '<path d="M3 17q12-10 24 0M15 14v14M5 4l4 5M25 4l-4 5M15 2v6" fill="none" stroke-width="2.4"/>',
+  t: '<ellipse cx="15" cy="10" rx="9" ry="3.5" fill="none" stroke-width="2"/><path d="M6 10v9q9 6 18 0v-9" fill="none" stroke-width="2"/>',
+  c: '<ellipse cx="15" cy="13" rx="12" ry="4" fill="none" stroke-width="2"/><path d="M3 13v6q12 8 24 0v-6M9 16v7M21 16v7" fill="none" stroke-width="2"/>',
+  g: '<ellipse cx="15" cy="7" rx="9" ry="3" fill="none" stroke-width="2"/><path d="M6 7v15q9 5 18 0V7M8 22l-2 6M22 22l2 6" fill="none" stroke-width="2"/>',
+  f: '<path d="M4 9q11-6 22 0q-11 6-22 0zM15 13v7M6 28l15-7 3 3-15 5z" fill="none" stroke-width="2.2"/>',
+  y: '<path d="M4 8l5 5h12l5-5M15 13v13M9 26h12" fill="none" stroke-width="2.4"/>',
+  l: '<path d="M4 13l22-4M15 11v15" fill="none" stroke-width="2.4"/><path d="M9 26h12" stroke-width="2"/>',
+  j: '<ellipse cx="15" cy="11" rx="7" ry="2.8" fill="none" stroke-width="2"/><path d="M8 11v8q7 5 14 0v-8" fill="none" stroke-width="2"/>',
+  e: '<ellipse cx="15" cy="7" rx="12" ry="4.2" fill="none" stroke-width="2"/><path d="M3 7v16q12 7 24 0V7" fill="none" stroke-width="2"/>',
+  v: '<ellipse cx="15" cy="7" rx="11" ry="3.6" fill="none" stroke-width="2"/><path d="M4 7v15q11 6 22 0V7M6 23l-2 5M24 23l2 5" fill="none" stroke-width="2"/>',
+  b: '<circle cx="15" cy="15" r="11.5" fill="none" stroke-width="2.4"/><circle cx="15" cy="15" r="4"/>',
+};

@@ -6,6 +6,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { KEYS } from './fingering.ts';
+import { places } from '../core/places.ts';
 import { KeyMapper } from './keymapper.ts';
 import { SaxMechanism } from './sax-mechanism.ts';
 import { HandPlacement } from '../hands/hand-placement.ts';
@@ -470,7 +471,7 @@ export function createStage({ viewport, onLoading, onError, onHands, onPart = ()
     camera.updateProjectionMatrix();
 
     mechanism = new SaxMechanism(root);
-    mapper = new KeyMapper({ renderer, scene, camera, controls, dom: document.getElementById('mapper') });
+    mapper = new KeyMapper({ renderer, scene, camera, controls, dom: places.mapper });
     mapper.attach(root);
     exploder = new Exploder(root, mechanism.assemblies, (mesh) => mapper._meshMaterial(mesh));
     look(view, true);
@@ -485,7 +486,7 @@ export function createStage({ viewport, onLoading, onError, onHands, onPart = ()
     mapper.setKeyParts(keyParts);
     picker = new FingerPicker({
       renderer, camera, scene,
-      dom: document.getElementById('finger-picker'),
+      dom: places.picker,
       saxRoot: root,
       onChange: (points) => { placement.setRestPoints(points); stir(); },
     });

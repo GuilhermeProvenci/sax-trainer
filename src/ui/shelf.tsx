@@ -23,7 +23,7 @@ export function Shelf({ groups, chosen, onPick, empty, apart }: ShelfProps) {
   const full = groups.filter(({ items }) => items.length);
   if (!full.length) return empty ? <p>{empty}</p> : null;
   return <>{full.map(({ name, items }) => (
-    <Fragment key={name}>
+    <Fragment key={name ?? ''}>
       {name && <h2>{name}</h2>}
       {items.map(({ id, title, about, hint }) => (
         <button key={id} type="button" title={hint} aria-pressed={id === chosen ? 'true' : 'false'} onClick={(event) => onPick(id, event.currentTarget)}>

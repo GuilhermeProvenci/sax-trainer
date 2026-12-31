@@ -1,6 +1,5 @@
 // Explorar.
 import { playNote } from '../audio/audio.ts';
-import { $ } from '../core/dom.ts';
 import { NOTES, noteFor } from '../music/practice.ts';
 import { chooseToEdit } from './correct.ts';
 import { stopAll } from './keys.ts';
@@ -48,11 +47,8 @@ export function pickOnScore(i) {
     const { pitch } = song().items[i];
     presentNote(noteFor(pitch), undefined, pitch);
     setCurrent(i);
-    if (song().auto && song() === base()) offerSigns({ b: '♭', '#': '♯' }[pitch[1]] ?? '♮');
+    if (song().auto && song() === base()) state.sign = signOf(pitch);
   }
 }
 
-export function offerSigns(current) {
-  $('bar-sign').hidden = false;
-  for (const button of $('bar-sign').children as Iterable<HTMLElement>) button.setAttribute('aria-pressed', String(button.dataset.sign === current));
-}
+export const signOf = (pitch) => ({ b: '♭', '#': '♯' })[pitch[1]] ?? '♮';

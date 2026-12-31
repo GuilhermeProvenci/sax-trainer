@@ -26,6 +26,7 @@ const isGuitar = (v) => /^guitarra/.test(v.sound ?? '');
 export function createGuitarDesk({ scene, songs, tuneOf, companionsOf, pickedOf, mixOf, tone, own, style, partOf, onPart, onLeft, onStart, onOpen, onView, onBand }) {
   let chosen = null, shown = null;       // shown: { id, title, by, song, voice, sound, notes, bars, part, sheet, bpm }
   let cursor = 0;                        // evento em que se está
+  let resting = null;          // a pausa em que o marcador está: { at, x, row } (guitar-staff.ts, Stop)
   let playing = null, frame = 0, touch = 0, turn = 0;
   const chord = { root: 9, kind: 'm', shape: 0 };
   const cache = new Map();
@@ -119,7 +120,9 @@ export function createGuitarDesk({ scene, songs, tuneOf, companionsOf, pickedOf,
       ...more,
     });
   }
-  const mark = (i, follow = false) => page.sheet?.mark(i, follow);
+  const mark = (i, follow = false) => { resting = null; page.sheet?.mark(i, follow); };
+  // em que tempo está o marcador: na nota do cursor ou, depois dela, numa pausa
+  const spotAt = () => resting?.at ?? shown.part?.events[cursor]?.start ?? 0;
 
   function choose(id) {
     stop();
@@ -136,7 +139,7 @@ export function createGuitarDesk({ scene, songs, tuneOf, companionsOf, pickedOf,
   function switchPart(voice) {
     const next = open(`song:${shown.song}:${voice}`);
     if (!next || next === shown) return;
-    const left = shown, at = playing?.when != null ? timeAt(studio().ctx.currentTime) : null, spot = left.part.events[cursor]?.start ?? 0;
+    const left = shown, at = playing?.when != null ? timeAt(studio().ctx.currentTime) : null, spot = spotAt();
     const heard = band().picked;
     shown = next;
     chosen = next.id;
@@ -149,8 +152,7 @@ export function createGuitarDesk({ scene, songs, tuneOf, companionsOf, pickedOf,
     if (at == null) { if (playing) play({ only: playing.only }); else touchEvent(cursor, false); return; }
     const { only, start, when, beat, warp } = playing;
     if (only != null && !next.bars[only]) { stop(); return; }
-    playing.times = only == null ? next.part.events.map((e) => warp(e.start)) : [];     // até a nova entrar, a folha já segue por ela
-    playing.back = null;
+    playing.times = next.sheet.stops.map((s) => warp(s.at));     // até a nova entrar, a folha já segue por ela
     play({ only, at: (t) => start + (t - when) / beat, keep: true });
   }
 
@@ -260,7 +262,7 @@ export function createGuitarDesk({ scene, songs, tuneOf, companionsOf, pickedOf,
       return;
     }
     if (!alive()) return;
-    const start0 = bar ? 0 : from ?? warp(doc.part.events[cursor]?.start ?? 0), at_ = (t) => warp(t) * beat;
+    const start0 = bar ? 0 : from ?? warp(spotAt()), at_ = (t) => warp(t) * beat;
     // as primeiras posições da mão ficam prontas antes de a música sair
     if (!at) {
       scene.play({ part: laps.part, at: at_, seconds: start0 * beat - 0.05, when: studio().ctx.currentTime });
@@ -272,8 +274,7 @@ export function createGuitarDesk({ scene, songs, tuneOf, companionsOf, pickedOf,
     onStart(at ? when : 0);
     hush();
     playing = token;
-    Object.assign(token, { when, start, beat, warp, part: laps.part, times: laps.part.events.map((e) => warp(e.start)), long: bar?.beats, total: warp(doc.bars.at(-1).start + doc.bars.at(-1).beats),
-      back: bar && laps.part.events.map((e) => doc.part.events.findIndex((o) => Math.abs(o.start - bar.start - (e.start % bar.beats)) < 1e-4)) });
+    Object.assign(token, { when, start, beat, warp, part: laps.part, times: doc.sheet.stops.map((s) => warp(s.at)), bar, total: warp(doc.bars.at(-1).start + doc.bars.at(-1).beats) });
     scene.play({ part: laps.part, at: at_, seconds: start * beat, when });
     setMix(mixOf(doc.song));
     setActive([...own() || bar ? [ownId()] : [], ...picked]);
@@ -283,13 +284,24 @@ export function createGuitarDesk({ scene, songs, tuneOf, companionsOf, pickedOf,
   const timeAt = (t) => playing.start + (t - playing.when) / playing.beat;
   const position = () => { if (playing?.when == null) return null; const { ctx } = studio(); return timeAt(ctx.currentTime - (ctx.outputLatency || 0)); };
 
+  // O marcador passa para a próxima nota ou pausa. Na pausa, o cursor continua na última nota: a mão fica ali.
+  function walk(stop) {
+    if (stop.e != null) { cursor = stop.e; mark(cursor, true); return; }
+    const before = shown.part.events.findLastIndex((e) => e.played.length && e.start < stop.at + 1e-4);
+    if (before >= 0) cursor = before;
+    mark(stop, true);
+    resting = stop;
+  }
+
   function follow() {
     cancelAnimationFrame(frame);
     let last = -1;
     const tick = () => {
       if (!playing) return;
-      const at = position(), k = at == null ? -1 : lastBefore(playing.times, at + 0.01, (t) => t);
-      if (k !== last && k >= 0) { last = k; cursor = playing.back ? playing.back[k] : k; mark(cursor, true); }
+      const at = position(), { bar, start, times } = playing;
+      // repetindo um compasso, o tempo é o de dentro dele
+      const now = at == null ? null : Math.max(start, at), k = now == null ? -1 : lastBefore(times, (bar ? bar.start + (now % bar.beats) : now) + 0.01, (t) => t);
+      if (k !== last && k >= 0) { last = k; walk(shown.sheet.stops[k]); }
       if (playing.only == null && at > playing.total + 1) { cursor = 0; stop(); mark(0, true); return; }
       frame = requestAnimationFrame(tick);
     };
@@ -306,7 +318,7 @@ export function createGuitarDesk({ scene, songs, tuneOf, companionsOf, pickedOf,
     buttons();
   }
   const buttons = () => show({ playing: !playing ? null : playing.only == null ? 'song' : 'bar' });
-  const barNow = () => { const at = shown.part.events[cursor]?.start ?? 0; return Math.max(0, lastBefore(shown.bars, at + 1e-4, (b) => b.start)); };
+  const barNow = () => { return Math.max(0, lastBefore(shown.bars, spotAt() + 1e-4, (b) => b.start)); };
   // mudou o andamento ou o timbre com a música andando: segue do mesmo lugar
   function again() { if (playing?.when == null) return; if (playing.only != null) play({ only: playing.only }); else play({ from: Math.max(0, position()) }); }
 
@@ -341,7 +353,7 @@ export function createGuitarDesk({ scene, songs, tuneOf, companionsOf, pickedOf,
   }
 
   // ---------------------------------------------------------------- ligações
-  function expand() { show({ wide: !now().wide }); mark(cursor, true); }
+  function expand() { show({ wide: !now().wide }); if (resting) walk(resting); else mark(cursor, true); }
   const toggle = () => { if (playing && playing.only == null) stop(); else play(); };
   Object.assign(page.act, {
     choose, switchPart, expand, toggle,
@@ -364,7 +376,8 @@ export function createGuitarDesk({ scene, songs, tuneOf, companionsOf, pickedOf,
   };
   function step(by) {
     const { events } = shown.part;
-    for (let i = cursor + by; i >= 0 && i < events.length; i += by) if (events[i].played.length) { go(i); return; }
+    // da pausa, voltar é ir para a nota antes dela
+    for (let i = cursor + (resting && by < 0 && events[cursor].start < resting.at ? 0 : by); i >= 0 && i < events.length; i += by) if (events[i].played.length) { go(i); return; }
   }
 
   // true: a tecla era da guitarra
@@ -402,6 +415,6 @@ export function createGuitarDesk({ scene, songs, tuneOf, companionsOf, pickedOf,
       sound(holding, s.notes.map((n) => ({ string: n.string, fret: frets.get(n.string), finger: 0, note: { midi: n.midi } })), { ring: 3 });
     },
     get chosen() { return chosen; },
-    debug: () => ({ chosen, cursor, playing: !!playing, at: playing ? position() : null }),
+    debug: () => ({ chosen, cursor, resting: resting?.at ?? null, playing: !!playing, at: playing ? position() : null }),
   };
 }

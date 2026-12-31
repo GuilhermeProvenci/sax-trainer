@@ -8,15 +8,13 @@ import { beatsIn } from '../music/writing.ts';
 import { pulse, tempoMap, timeline, isDrums } from '../music/arrangement.ts';
 import { loadBand, startBand, stopBand, setActive, setMix, isPlaying } from '../audio/band.ts';
 import { studio } from '../audio/audio.ts';
-import { $, byId } from '../core/dom.ts';
-import { Choices } from '../ui/choices.tsx';
-import { Shelf } from '../ui/shelf.tsx';
-import { renderInto } from '../ui/render-into.ts';
+import { flushSync } from 'react-dom';
+import { drums, useDrums } from './drum-store.ts';
 
 const STORE = 'sax-trainer.drums.v1';
 const NAMES = { rock: 'Rock', metal: 'Metal, com dois bumbos', jazz: 'Jazz', pop: 'Pop' };
 const near = (a, b) => Math.abs(a - b) < 1e-4;
-const esc = (text) => String(text).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const { setState: show, getState: now } = useDrums;
 
 // songs(): [{ id, title, meter, changes, items, bpm, tempos, voices, part }]
 // footHat(): se o pé esquerdo marca o tempo no chimbal onde ele está livre (drum-motion.ts)
@@ -34,20 +32,11 @@ export function createDrumDesk({ kit, songs, mixOf, pickedOf, onLink, footHat = 
   let pen = 'h';               // a última peça usada: decide entre chimbal fechado e aberto
   const per = 2;               // compassos por linha
   let wide = false;            // tocando uma batida pronta: a partitura ocupa a tela
-  // como no sax: quem só toca vê o kit grande e a pauta numa faixa embaixo; quem escreve, a mesa
-  function view() {
-    const app = document.getElementById('app');
-    const playingOnly = !!shown && !shown.mine;
-    app.classList.toggle('drum-view', playingOnly && !wide);
-    app.classList.toggle('drum-wide', playingOnly && wide);
-    $('drum-expand').hidden = !playingOnly;
-    $('drum-expand').textContent = wide ? 'Recolher partitura' : 'Expandir partitura';
-  }
   function expand() {
     wide = !wide;
-    view();
+    flushSync(() => show({ wide }));
     mark(cursor.bar, cursor.at, true);
-    if (!playing) for (const rect of $('drum-sheet-score').querySelectorAll('.drum-cursor')) rect.setAttribute('hidden', '');
+    if (!playing) hide();
   }
   let playing = null;          // { only: compasso | null, band }
   let frame = 0;
@@ -83,46 +72,31 @@ export function createDrumDesk({ kit, songs, mixOf, pickedOf, onLink, footHat = 
   }
 
   // ---------------------------------------------------------------- estante e cabeça da folha
-  function shelf() {
+  function panel() {
     const bars = (n) => `${n} compasso${n === 1 ? '' : 's'}`;
-    renderInto('drum-list', Shelf, {
+    const { mine } = shown;
+    show({
       chosen,
-      onPick: choose,
       groups: [
         { name: 'Minhas baterias', items: own.map((o) => ({ id: `mine:${o.id}`, title: o.title, about: `${bars(o.measures.length)}, ${o.meter}` })) },
         { name: 'Das músicas', items: songs().flatMap((s) => drumVoices(s).map((v) => ({ id: `song:${s.id}:${v.id}`, title: s.title, about: drumVoices(s).length > 1 ? v.name : `${s.meter ?? '4/4'}, ${Math.round(s.bpm ?? 100)} bpm` }))) },
         { name: 'Batidas prontas', items: Object.keys(GROOVES).map((k) => ({ id: `groove:${k}`, title: NAMES[k], about: `${bars(GROOVES[k].measures.length)}, ${GROOVES[k].meter}` })) },
       ],
+      songs: songs().map((s) => ({ id: s.id, name: s.title })),
+      page: {
+        title: shown.title,
+        by: mine ? (songOf(mine.song) ? `Bateria sua, toca com “${songOf(mine.song).title}”` : 'Bateria sua') : shown.blank ? 'Esta música não tem bateria escrita' : shown.song ? 'Bateria da música' : 'Batida pronta',
+        mine: mine ? { meter: mine.meter, song: songOf(mine.song) ? mine.song : '' } : null,
+      },
+      silent: silent(),
+      hint: mine ? 'Clique na pauta: a altura diz a peça. Teclas 0 a 9 escrevem no cursor, as setas andam.'
+        : shown.blank ? 'Toque junto nas peças, ou escreva a bateria dela em “Editar uma cópia”.' : 'Toque nas peças para ouvir. Para mudar a batida, edite uma cópia.',
     });
-  }
-
-  function panel() {
-    shelf();
-    const mine = shown.mine;
-    view();
-    $('drum-about').hidden = !mine;
-    for (const id of ['drum-tools', 'drum-tray']) byId(id).classList.toggle('fixed', !mine);
-    $('drums-copy').textContent = mine ? 'Duplicar' : 'Editar uma cópia';
     bandLabel();
-    $('drums-name').value = shown.title;
-    $('drums-name').readOnly = !mine;
-    $('drums-by').textContent = mine ? (songOf(mine.song) ? `Bateria sua, toca com “${songOf(mine.song).title}”` : 'Bateria sua') : shown.blank ? 'Esta música não tem bateria escrita' : shown.song ? 'Bateria da música' : 'Batida pronta';
-    if (mine) {
-      $('drums-meter').value = mine.meter;
-      $('drums-song').replaceChildren(new Option('Nenhuma música', ''), ...songs().map((s) => new Option(s.title, s.id)));
-      $('drums-song').value = songOf(mine.song) ? mine.song : '';
-    }
-    $('drums-video').disabled = !shown.bars.some((bar) => bar.hits.length);
-    $('drums-hint').textContent = mine
-      ? 'Clique na pauta: a altura diz a peça. Teclas 0 a 9 escrevem no cursor, as setas andam.'
-      : shown.blank ? 'Toque junto nas peças, ou escreva a bateria dela em “Editar uma cópia”.' : 'Toque nas peças para ouvir. Para mudar a batida, edite uma cópia.';
   }
+  const silent = () => !shown.bars.some((bar) => bar.hits.length);
 
-  function tempoShown(bpm) {
-    $('drums-tempo').value = bpm;
-    $('drums-bpm').textContent = String(Math.round(bpm));
-    $('drums-mark').textContent = `♩ = ${Math.round(bpm)}`;
-  }
+  const tempoShown = (tempo) => show({ tempo });
 
   // as peças usadas na folha, e se o bumbo pede dois pés
   function used(doc = shown) {
@@ -152,36 +126,36 @@ export function createDrumDesk({ kit, songs, mixOf, pickedOf, onLink, footHat = 
     pads();
     tempoShown(shown.bpm);
     draw();
-    $('drum-sheet').scrollTop = 0;
-    $('drum-sheet').scrollLeft = 0;
+    drums.sheet.scrollTop = drums.sheet.scrollLeft = 0;
   }
 
   // ---------------------------------------------------------------- pauta
-  const rowOf = (bar) => $('drum-sheet-score').children[Math.floor(bar / per)];
+  const rowOf = (bar) => drums.score.children[Math.floor(bar / per)];
 
   function draw() {
-    const sheet = $('drum-sheet');
-    const top = sheet.scrollTop;
-    $('drum-sheet-score').innerHTML = Array.from({ length: Math.ceil(shown.bars.length / per) }, (_, row) =>
-      systemMarkup(shown.bars.slice(row * per, (row + 1) * per), { row, per, first: row * per, meter: shown.meter, sections: shown.sections })).join('');
-    if (shown.mine) for (const svg of $('drum-sheet-score').children) svg.classList.add('writable');
+    const { sheet } = drums, top = sheet.scrollTop;
+    const systems = Array.from({ length: Math.ceil(shown.bars.length / per) }, (_, row) => {
+      const drawn = systemMarkup(shown.bars.slice(row * per, (row + 1) * per), { row, per, first: row * per, meter: shown.meter, sections: shown.sections });
+      return shown.mine ? drawn.replace('class="system"', 'class="system writable"') : drawn;
+    });
+    // o marcador vai logo em seguida para dentro do desenho novo
+    flushSync(() => show({ systems, canPaste: !!copied, canUndo: !!past.get(chosen)?.length, canRedo: !!future.get(chosen)?.length }));
     sheet.scrollTop = top;
-    if (shown.mine || playing) mark(cursor.bar, cursor.at);
-    $('drum-paste').disabled = !copied;
-    $('drum-undo').disabled = !past.get(chosen)?.length;
-    $('drum-redo').disabled = !future.get(chosen)?.length;
+    if (shown.mine || playing) mark(cursor.bar, cursor.at); else hide();
   }
+
+  const hide = () => { for (const rect of drums.score.querySelectorAll('.drum-cursor')) rect.setAttribute('hidden', ''); };
 
   // Põe o marcador no compasso e tempo dados, e rola até lá.
   function mark(bar, at, follow = false) {
-    for (const rect of $('drum-sheet-score').querySelectorAll('.drum-cursor')) rect.setAttribute('hidden', '');
+    hide();
     const row = rowOf(bar);
     if (!row || !shown.bars[bar]) return;
     const rect = row.querySelector('.drum-cursor');
     rect.removeAttribute('hidden');
     rect.setAttribute('x', xOf(Math.floor(bar / per), per, bar % per, at, shown.bars[bar].beats) - 10);
     if (!follow) return;
-    const sheet = $('drum-sheet');
+    const { sheet } = drums;
     const seen = sheet.getBoundingClientRect(), now = row.getBoundingClientRect();
     if (now.top < seen.top || now.bottom > seen.bottom) sheet.scrollTop += now.top - seen.top - 8;
     // na faixa as linhas ficam lado a lado: acompanha o compasso para o lado
@@ -205,7 +179,7 @@ export function createDrumDesk({ kit, songs, mixOf, pickedOf, onLink, footHat = 
   }
 
   function hover(event) {
-    for (const g of $('drum-sheet-score').querySelectorAll('.drum-ghost')) g.innerHTML = '';
+    for (const g of drums.score.querySelectorAll('.drum-ghost')) g.innerHTML = '';
     const spot = shown.mine && event && under(event);
     if (!spot) return;
     const x = xOf(spot.row, per, spot.bar % per, spot.at, shown.bars[spot.bar].beats);
@@ -226,8 +200,9 @@ export function createDrumDesk({ kit, songs, mixOf, pickedOf, onLink, footHat = 
   }
 
   function saved() {
-    $('drums-video').disabled = !shown.bars.some((bar) => bar.hits.length);
-    if (!keep()) $('drums-hint').textContent = 'Não coube no navegador: a bateria some ao fechar a página.';
+    const kept = keep();
+    panel();
+    if (!kept) show({ hint: 'Não coube no navegador: a bateria some ao fechar a página.' });
     draw();
     if (playing) restart(false);
   }
@@ -302,7 +277,7 @@ export function createDrumDesk({ kit, songs, mixOf, pickedOf, onLink, footHat = 
   }
 
   // ---------------------------------------------------------------- tocar
-  const bpmNow = () => Number($('drums-tempo').value);
+  const bpmNow = () => Math.round(Math.min(220, Math.max(40, now().tempo)));       // o que cabe no controle
 
   function sequence(only, doc = shown) {
     const song = songOf(doc.song);
@@ -357,7 +332,7 @@ export function createDrumDesk({ kit, songs, mixOf, pickedOf, onLink, footHat = 
     if (!picked.length) voices.length = 0;
     const [ready] = await Promise.all([kit.ready(), loadBand(voices.filter((v) => picked.includes(v.id)).map((v) => v.sound)).catch(() => { voices.length = 0; })]);
     if (playing !== token) return;
-    if (!ready) { stop(); $('drums-hint').textContent = 'O som da bateria não carregou. Recarregue a página.'; return; }
+    if (!ready) { stop(); show({ hint: 'O som da bateria não carregou. Recarregue a página.' }); return; }
     const { ctx } = studio();
     const when = ctx.currentTime + (at ? 0.12 : 0.2);
     const start = at ? Math.max(0, at(when)) : from ?? (only == null ? warp(shown.bars.slice(0, cursor.bar).reduce((sum, b) => sum + b.beats, 0)) : 0);
@@ -389,10 +364,8 @@ export function createDrumDesk({ kit, songs, mixOf, pickedOf, onLink, footHat = 
     return { song: song.id, voices, picked: pickedOf(song, voices), mixes: [] };
   }
   function bandLabel() {
-    const now = band();
-    $('drums-mix').hidden = !now?.voices.length;
-    if (now) $('drums-mix').textContent = `Ouvir junto (${now.picked.length} de ${now.voices.length})`;
-    $('drums-mix').classList.toggle('has-band', !!now?.picked.length);
+    const company = band();
+    show({ band: company?.voices.length ? { picked: company.picked.length, total: company.voices.length } : null });
   }
   // Mudou quem acompanha: vale na hora, sem parar a música.
   async function bandChanged() {
@@ -447,101 +420,62 @@ export function createDrumDesk({ kit, songs, mixOf, pickedOf, onLink, footHat = 
   }
 
   function buttons() {
-    $('drums-play').textContent = playing && playing.only == null ? 'Parar' : 'Tocar';
-    $('drum-loop').setAttribute('aria-pressed', String(playing?.only != null));
+    show({ playing: !playing ? null : playing.only == null ? 'all' : 'bar' });
   }
 
   // ---------------------------------------------------------------- ligações
-  // o desenho de cada peça, para os botões de madrepérola
-  const ICONS = {
-    p: '<path d="M4 9l22 4M15 11v15" fill="none" stroke-width="2.4"/><path d="M9 26h12" stroke-width="2"/>',
-    r: '<ellipse cx="15" cy="11" rx="12" ry="4" fill="none" stroke-width="2.2"/><circle cx="15" cy="10" r="2"/><path d="M15 15v11M9 26h12" stroke-width="2"/>',
-    a: '<path d="M4 9q11-6 22 0M4 16q11 6 22 0M15 19v8M9 27h12" fill="none" stroke-width="2.2"/>',
-    h: '<path d="M4 13q11-6 22 0q-11 6-22 0zM15 17v10M9 27h12" fill="none" stroke-width="2.2"/>',
-    s: '<ellipse cx="15" cy="12" rx="7" ry="2.6" fill="none" stroke-width="2"/><path d="M15 15v11M10 26h10M15 3v4M6 5l3 3M24 5l-3 3" stroke-width="2"/>',
-    m: '<ellipse cx="15" cy="8" rx="11" ry="4" fill="none" stroke-width="2"/><path d="M4 8v13q11 7 22 0V8" fill="none" stroke-width="2"/>',
-    k: '<path d="M4 20q11-8 22 0M10 15q5-9 10 0M15 19v9" fill="none" stroke-width="2"/><circle cx="15" cy="5" r="3"/>',
-    x: '<path d="M3 17q12-10 24 0M15 14v14M5 4l4 5M25 4l-4 5M15 2v6" fill="none" stroke-width="2.4"/>',
-    t: '<ellipse cx="15" cy="10" rx="9" ry="3.5" fill="none" stroke-width="2"/><path d="M6 10v9q9 6 18 0v-9" fill="none" stroke-width="2"/>',
-    c: '<ellipse cx="15" cy="13" rx="12" ry="4" fill="none" stroke-width="2"/><path d="M3 13v6q12 8 24 0v-6M9 16v7M21 16v7" fill="none" stroke-width="2"/>',
-    g: '<ellipse cx="15" cy="7" rx="9" ry="3" fill="none" stroke-width="2"/><path d="M6 7v15q9 5 18 0V7M8 22l-2 6M22 22l2 6" fill="none" stroke-width="2"/>',
-    f: '<path d="M4 9q11-6 22 0q-11 6-22 0zM15 13v7M6 28l15-7 3 3-15 5z" fill="none" stroke-width="2.2"/>',
-    y: '<path d="M4 8l5 5h12l5-5M15 13v13M9 26h12" fill="none" stroke-width="2.4"/>',
-    l: '<path d="M4 13l22-4M15 11v15" fill="none" stroke-width="2.4"/><path d="M9 26h12" stroke-width="2"/>',
-    j: '<ellipse cx="15" cy="11" rx="7" ry="2.8" fill="none" stroke-width="2"/><path d="M8 11v8q7 5 14 0v-8" fill="none" stroke-width="2"/>',
-    e: '<ellipse cx="15" cy="7" rx="12" ry="4.2" fill="none" stroke-width="2"/><path d="M3 7v16q12 7 24 0V7" fill="none" stroke-width="2"/>',
-    v: '<ellipse cx="15" cy="7" rx="11" ry="3.6" fill="none" stroke-width="2"/><path d="M4 7v15q11 6 22 0V7M6 23l-2 5M24 23l2 5" fill="none" stroke-width="2"/>',
-    b: '<circle cx="15" cy="15" r="11.5" fill="none" stroke-width="2.4"/><circle cx="15" cy="15" r="4"/>',
-  };
   function pads() {
     const written = shown ? used().letters : new Set();
-    renderInto('drums-pads', Choices, {
-      mark: 'piece',
-      chosen: shown?.mine ? pen : null,
-      onPick: (id, button) => { press(PIECES.find((p) => p.piece === id)); button.blur(); },
-      options: [...PIECES].reverse().filter((p) => kit.letters.has(p.piece) || written.has(p.piece)).map((p) => ({
-        id: p.piece,
-        drawing: `<i><svg viewBox="0 0 30 30" aria-hidden="true">${ICONS[p.piece]}</svg></i>${p.short ?? p.label}`,
-        hint: p.key ? `${p.label} (tecla ${p.key})` : p.label,
-      })),
-    });
+    show({ pen: shown?.mine ? pen : null, pads: [...PIECES].reverse().map((p) => p.piece).filter((piece) => kit.letters.has(piece) || written.has(piece)) });
   }
   const press = (p) => (shown.mine ? toggle(p.piece) : kit.hit(p.piece));
 
-  $('drum-expand').addEventListener('click', expand);
-  $('drums-play').addEventListener('click', () => (playing && playing.only == null ? stop() : play()));
-  $('drums-tempo').addEventListener('input', () => {
-    const bpm = bpmNow();
-    tempoShown(bpm);
-    if (shown.mine) { shown.mine.bpm = shown.bpm = bpm; keep(); }
+  const flip = () => (playing && playing.only == null ? stop() : play());
+  Object.assign(drums.act, {
+    choose,
+    fresh: () => create(`Minha bateria ${own.length + 1}`, '4/4', 100, Array(4).fill('rw')),
+    copy: () => create(`${shown.title} (cópia)`, shown.meter, shown.bpm, shown.bars.map(writeBar), shown.sections, shown.mine ? '' : shown.song, shown.heavy),
+    remove() {
+      if (!confirm(`Apagar “${shown.mine.title}”?`)) return;
+      own = own.filter((o) => o !== shown.mine);
+      keep();
+      choose('groove:rock');
+    },
+    rename(title) { if (!shown.mine) return; shown.mine.title = shown.title = title.trim() || shown.mine.title; keep(); panel(); },
+    meter(meter) {
+      if (!silent() && !confirm('Mudar o compasso pode cortar o fim de cada um. Continuar?')) return;
+      stop();
+      const beats = beatsIn(meter);
+      shown.mine.meter = shown.meter = meter;
+      change((list) => { for (const bar of list) Object.assign(bar, { beats, hits: bar.hits.filter((h) => h.at < beats) }); });
+      past.delete(chosen);             // o desfazer guardado é do compasso antigo
+      cursor = { bar: 0, at: 0 };
+      panel();
+      draw();
+    },
+    link(song) { shown.mine.song = shown.song = song; keep(); panel(); onLink(shown.mine.id, song); },
+    undo: () => step(past, future),
+    redo: () => step(future, past),
+    bar: (what) => bars[what](),
+    expand,
+    toggle: flip,
+    loop: () => (playing?.only != null ? stop() : play({ only: cursor.bar })),
+    tempo(bpm) { tempoShown(bpm); if (shown.mine) { shown.mine.bpm = shown.bpm = bpm; keep(); } },
+    tempoSet() { if (playing) restart(true); },
+    figure(id) { figure = id; cursor.at = Math.floor(cursor.at / figure) * figure; show({ figure }); draw(); },
+    force(id) { force = id; show({ force }); draw(); },
+    press: (piece) => press(PIECES.find((p) => p.piece === piece)),
+    // clique na pauta: leva o cursor; editando, também põe ou tira o toque
+    touch(event) {
+      const spot = under(event);
+      if (!spot) return;
+      cursor = { bar: spot.bar, at: spot.at };
+      mark(spot.bar, spot.at);
+      if (shown.mine) { toggle(spot.piece); hover(event); }
+      else if (playing && playing.only == null) play();
+    },
+    hover,
   });
-  $('drums-tempo').addEventListener('change', () => { if (playing) restart(true); });
-  $('drums-new').addEventListener('click', () => create(`Minha bateria ${own.length + 1}`, '4/4', 100, Array(4).fill('rw')));
-  $('drums-copy').addEventListener('click', () => create(`${shown.title} (cópia)`, shown.meter, shown.bpm, shown.bars.map(writeBar), shown.sections, shown.mine ? '' : shown.song, shown.heavy));
-  $('drums-delete').addEventListener('click', () => {
-    if (!confirm(`Apagar “${shown.mine.title}”?`)) return;
-    own = own.filter((o) => o !== shown.mine);
-    keep();
-    choose('groove:rock');
-  });
-  $('drums-name').addEventListener('change', ({ target }) => {
-    shown.mine.title = shown.title = (target as HTMLInputElement).value.trim() || shown.mine.title;
-    keep();
-    panel();
-  });
-  $('drums-meter').addEventListener('change', ({ target }) => {
-    const empty = shown.bars.every((b) => !b.hits.length);
-    if (!empty && !confirm('Mudar o compasso pode cortar o fim de cada um. Continuar?')) { (target as HTMLInputElement).value = shown.meter; return; }
-    stop();
-    const beats = beatsIn((target as HTMLInputElement).value);
-    shown.mine.meter = shown.meter = (target as HTMLInputElement).value;
-    change((list) => { for (const bar of list) Object.assign(bar, { beats, hits: bar.hits.filter((h) => h.at < beats) }); });
-    past.delete(chosen);             // o desfazer guardado é do compasso antigo
-    cursor = { bar: 0, at: 0 };
-    draw();
-  });
-  $('drums-song').addEventListener('change', ({ target }) => {
-    shown.mine.song = shown.song = (target as HTMLInputElement).value;
-    keep();
-    panel();
-    onLink(shown.mine.id, (target as HTMLInputElement).value);
-  });
-  $('drum-undo').addEventListener('click', () => step(past, future));
-  $('drum-redo').addEventListener('click', () => step(future, past));
-  for (const [name, run] of Object.entries(bars)) byId(`drum-${name}`).addEventListener('click', run);
-  $('drum-loop').addEventListener('click', () => (playing?.only != null ? stop() : play({ only: cursor.bar })));
-
-  // clique na pauta: leva o cursor; editando, também põe ou tira o toque
-  $('drum-sheet-score').addEventListener('click', (event) => {
-    const spot = under(event);
-    if (!spot) return;
-    cursor = { bar: spot.bar, at: spot.at };
-    mark(spot.bar, spot.at);
-    if (shown.mine) { toggle(spot.piece); hover(event); }
-    else if (playing && playing.only == null) play();
-  });
-  $('drum-sheet-score').addEventListener('pointermove', hover);
-  $('drum-sheet-score').addEventListener('pointerleave', () => hover(null));
 
   // true: a tecla era da bateria
   function key(event) {
@@ -557,7 +491,7 @@ export function createDrumDesk({ kit, songs, mixOf, pickedOf, onLink, footHat = 
     if (code === 'KeyP' && !shown.mine) { if (!event.repeat) expand(); return true; }
     const digit = /^(?:Digit|Numpad)([0-9])$/.exec(code)?.[1];
     if (digit) { if (!event.repeat) press(PIECES.find((p) => p.key === Number(digit))); return true; }
-    if (code === 'Space') { if (!event.repeat) $('drums-play').click(); return true; }
+    if (code === 'Space') { if (!event.repeat) flip(); return true; }
     if (code === 'ArrowRight' || code === 'ArrowLeft') { move(code === 'ArrowRight' ? 1 : -1); return true; }
     if ((code === 'Delete' || code === 'Backspace') && shown.mine) {
       change((list) => { list[cursor.bar].hits = list[cursor.bar].hits.filter((h) => !near(h.at, cursor.at)); });
@@ -565,20 +499,6 @@ export function createDrumDesk({ kit, songs, mixOf, pickedOf, onLink, footHat = 
     }
     return false;
   }
-
-  // as figuras e a força
-  const FIGURES = [[1, 0, 'Semínima'], [0.5, 1, 'Colcheia'], [0.25, 2, 'Semicolcheia']].map(([id, flags, label]: [number, number, string]) => ({
-    id,
-    hint: label,
-    spoken: label,
-    drawing: `<svg viewBox="0 0 18 30" aria-hidden="true"><ellipse cx="7" cy="24" rx="5" ry="3.6" transform="rotate(-20 7 24)"/><path d="M11.6 22.5V3" fill="none" stroke-width="1.6"/>${Array.from({ length: flags }, (_, i) => `<path d="M11.6 ${3 + i * 5}c1 4 5 4 4.6 9" fill="none" stroke-width="1.8"/>`).join('')}</svg>`,
-  }));
-  const FORCES = [{ id: 'fraco', label: 'Fraco' }, { id: 'normal', label: 'Normal' }, { id: 'acento', label: 'Acento' }];
-  function strokes() {
-    renderInto('drum-figure', Choices, { mark: 'value', options: FIGURES, chosen: figure, onPick(id) { figure = id; cursor.at = Math.floor(cursor.at / figure) * figure; strokes(); draw(); } });
-    renderInto('drum-force', Choices, { mark: 'value', options: FORCES, chosen: force, onPick(id) { force = id; strokes(); draw(); } });
-  }
-  strokes();
 
   return {
     key,
@@ -601,7 +521,6 @@ export function createDrumDesk({ kit, songs, mixOf, pickedOf, onLink, footHat = 
     tempo: tempoShown,
     leave() {
       stop();
-      document.getElementById('app').classList.remove('drum-view', 'drum-wide');
     },
     // as músicas da pasta chegam depois: refaz a lista
     refresh() { if (shown) panel(); },

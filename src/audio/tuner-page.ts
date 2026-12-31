@@ -1,44 +1,58 @@
-// A página do afinador: uma pérola de rubi que rola num trilho e, afinada, cai no copinho
+// O afinador: uma pérola de rubi que rola num trilho e, afinada, cai no copinho
 // de latão do meio. Embaixo, o rastro dos últimos segundos e o mapa das notas já tocadas.
 // Recebe a altura exata que soa; as notas são as escritas para o sax alto.
+import { create } from 'zustand';
 import { midiToPitch, noteName, ALTO_TRANSPOSITION } from '../core/notes.ts';
 import { Needle, LIMIT, offsets } from './tuning.ts';
-import { $, byId } from '../core/dom.ts';
-import { Choices } from '../ui/choices.tsx';
-import { renderInto } from '../ui/render-into.ts';
-import { mapCell } from './tuner-views.tsx';
 
-const CENTRE = { x: 320, y: 336 };
-const RADIUS = 272;
+export const CENTRE = { x: 320, y: 336 };
+export const RADIUS = 272;
 const SWEEP = 74;             // graus para cada lado
-const FINE = 8;               // cents: daí para dentro está afinada
+export const FINE = 8;               // cents: daí para dentro está afinada
 const TRACE = 8000;           // ms de rastro
 
-const point = (part, radius = RADIUS) => {
+export const point = (part, radius = RADIUS) => {
   const a = (part * SWEEP * Math.PI) / 180;
   return [CENTRE.x + radius * Math.sin(a), CENTRE.y - radius * Math.cos(a)];
 };
-const at = (part, radius?) => point(part, radius).map((n) => n.toFixed(1)).join(' ');
-const arc = (from, to) => `M${at(from)}A${RADIUS} ${RADIUS} 0 0 ${to > from ? 1 : 0} ${at(to)}`;
-const clamp = (n, most = 1) => Math.max(-most, Math.min(most, n));
+export const at = (part, radius?) => point(part, radius).map((n) => n.toFixed(1)).join(' ');
+export const arc = (from, to) => `M${at(from)}A${RADIUS} ${RADIUS} 0 0 ${to > from ? 1 : 0} ${at(to)}`;
+export const clamp = (n, most = 1) => Math.max(-most, Math.min(most, n));
 
-export class TunerPage {
+// O que está escrito no afinador. A pérola e o rastro andam a cada quadro: vão direto no desenho (brush).
+export const useTuner = create(() => ({
+  reference: 440,
+  listening: false,
+  fine: false,
+  quiet: true,
+  name: '', place: '', low: '', high: '',
+  verdict: '',
+  hint: { text: '', kind: '' },
+  toneOff: true,
+  facts: false, common: '', hertz: '',
+  steady: '',
+  pinned: null as number | null,
+  range: 50,                          // cents da ponta do trilho
+  wide: false,
+  known: {} as Record<number, number>, // midi -> onde a nota costuma soar
+  taken: false,
+  advice: '',
+}));
+type Shown = ReturnType<typeof useTuner.getState>;
+
+export class Tuner {
+  brush: { pearl?: SVGGElement | null; gap?: SVGPathElement | null; trace?: SVGPathElement | null } = {};
   needle: Needle;
-  pinned: any;
   last: any;
   taken: Map<any, any>;
   trace: any[];
   shown: number;
   part: number;
-  listening: boolean;
   onTone: any;
-  reference: any;
   onReference: any;
   active: boolean;
   offset: (midi: any) => any;
-  wide: boolean;
   frame: number;
-  range: number;
   notes: any;
   short: any;
   full: any;
@@ -48,28 +62,29 @@ export class TunerPage {
   // notes: [{ midi, pitch }]; short e full: nome da nota; advise(medidas) -> frases;
   // onTone(midi); onReference(hertz)
   constructor({ notes, short, full, advise, onTone, onReference, reference = 440, calm }) {
-    Object.assign(this, { notes, short, full, advise, onTone, onReference, reference, calm });
+    Object.assign(this, { notes, short, full, advise, onTone, onReference, calm });
     this.needle = new Needle();
-    this.pinned = null;       // midi
     this.learn({});
     this.last = null;         // última nota lida
     this.taken = new Map();   // midi -> últimos cents firmes
     this.trace = [];
     this.shown = 0;           // onde a pérola está desenhada, de -1 a 1
     this.part = null;         // para onde ela vai; null: ninguém tocando
-    this.listening = false;
-    this._drawDial();
-    $('tuner-free').addEventListener('click', () => this.pin(null));
-    $('tuner-clear').addEventListener('click', () => { this.taken.clear(); this._map(); });
-    $('tuner-tone').addEventListener('click', () => this.onTone(this.pinned ?? this.last));
-    for (const [id, way] of [['tuner-a-less', -1], ['tuner-a-more', 1]] as const) {
-      byId(id).addEventListener('click', () => {
-        this.reference = Math.max(430, Math.min(450, this.reference + way));
-        this.onReference(this.reference);
-        this._reference();
-      });
-    }
-    this._reference();
+    this._write({ reference });
+  }
+
+  get now() { return useTuner.getState(); }
+  _write(change: Partial<Shown>) {
+    const { now } = this;
+    if (Object.entries(change).some(([key, value]) => now[key as keyof Shown] !== value)) useTuner.setState(change);
+  }
+
+  clear() { this.taken.clear(); this._map(); }
+  tone() { this.onTone(this.now.pinned ?? this.last); }
+  tuneTo(way: number) {
+    const reference = Math.max(430, Math.min(450, this.now.reference + way));
+    this.onReference(reference);
+    this._write({ reference });
   }
 
   open() {
@@ -83,26 +98,23 @@ export class TunerPage {
   // O que se mediu deste sax: um que soa meio tom fora ainda é reconhecido pela nota certa.
   learn(measured) {
     this.offset = offsets(measured);
-    this.wide = Object.values<number>(measured).some((cents) => Math.abs(cents) > 40);
+    this._write({ wide: Object.values<number>(measured).some((cents) => Math.abs(cents) > 40) });
   }
 
   close() { this.active = false; cancelAnimationFrame(this.frame); }
 
   micOn(on) {
-    this.listening = on;
-    $('tuner-start').hidden = on;
-    $('tuner-stop').hidden = !on;
-    $('tuner-dial').classList.toggle('off', !on);
+    this._write({ listening: on });
     this._silence();
   }
 
   say(text, kind = '') {
-    $('tuner-hint').textContent = text;
-    $('tuner-hint').className = kind;
+    const { hint } = this.now;
+    if (hint.text !== text || hint.kind !== kind) this._write({ hint: { text, kind } });
   }
 
   pin(midi) {
-    this.pinned = midi;
+    this._write({ pinned: midi });
     this.needle.reset();
     this._map();
     this._range();
@@ -113,11 +125,11 @@ export class TunerPage {
   hear({ type, exact }: { type: string; exact?: number }, now = performance.now()) {
     if (type === 'off') { this._silence(); return; }
     if (exact == null) return;
-    const written = exact - 12 * Math.log2(this.reference / 440) - ALTO_TRANSPOSITION;
-    const { midi, cents } = this.needle.feed(written, this.pinned, this.offset);
+    const written = exact - 12 * Math.log2(this.now.reference / 440) - ALTO_TRANSPOSITION;
+    const { midi, cents } = this.needle.feed(written, this.now.pinned, this.offset);
     this.last = midi;
     // afinada, ela cai no copinho; o rastro mostra o que sobrou
-    this.part = clamp(cents / this.range) * (Math.abs(cents) <= FINE + 0.5 ? 0.25 : 1);
+    this.part = clamp(cents / this.now.range) * (Math.abs(cents) <= FINE + 0.5 ? 0.25 : 1);
     this.trace.push({ now, cents });
     if (type === 'tune' && Math.abs(cents) <= LIMIT) this._keep(midi, cents);
     this._tell(midi, cents, exact);
@@ -130,16 +142,12 @@ export class TunerPage {
     const size = Math.abs(off);
     const fine = size <= FINE;
     const note = this._note(midi);
-    this._write('tuner-name', this.short(note));
-    this._write('tuner-place', this.full(note).slice(this.short(note).length).trim());
-    this._neighbours(midi);
-    $('tuner-dial').classList.toggle('fine', fine);
-    $('tuner-dial').classList.remove('quiet');
-    $('tuner-tone').disabled = false;
+    this._name(midi);
+    this._write({ fine, quiet: false, toneOff: false });
     const way = off > 0 ? 1 : -1;
     const beside = this.short(this._note(midi + way));
     const semitone = Math.abs(size - 100) <= 15;
-    this._write('tuner-verdict', fine ? 'Afinada' : semitone ? `Meio tom ${off > 0 ? 'acima' : 'abaixo'}` : `${size} cents ${off > 0 ? 'alta' : 'baixa'}`);
+    this._write({ verdict: fine ? 'Afinada' : semitone ? `Meio tom ${off > 0 ? 'acima' : 'abaixo'}` : `${size} cents ${off > 0 ? 'alta' : 'baixa'}` });
     this.say(fine ? 'Segure assim.'
       : size > 115 ? `Soa ${this.short(this._note(midi + Math.round(cents / 100)))}. O afinador está fixo em ${this.full(note)}.`
         : size >= 80 ? `Soa como ${beside}. Confira os dedos e se as chaves fecham até o fim.`
@@ -147,37 +155,29 @@ export class TunerPage {
             : off > 0 ? 'Solte um pouco a mordida.' : 'Firme a boca e sopre com mais ar.');
     // para comparar com um afinador comum: a nota que soa de verdade
     const pitch = midiToPitch(Math.round(exact)).replace('D#', 'Eb').replace('G#', 'Ab').replace('A#', 'Bb');
-    $('tuner-facts').hidden = false;
-    this._write('tuner-common', `${this.short({ pitch })} (${noteName(pitch, 'letters')})`);
-    this._write('tuner-hertz', `${(440 * 2 ** ((exact - 69) / 12)).toFixed(1).replace('.', ',')} Hz`);
+    this._write({
+      facts: true,
+      common: `${this.short({ pitch })} (${noteName(pitch, 'letters')})`,
+      hertz: `${(440 * 2 ** ((exact - 69) / 12)).toFixed(1).replace('.', ',')} Hz`,
+    });
+  }
+
+  _name(midi) {
+    const note = this._note(midi), name = this.short(note);
+    this._write({ name, place: this.full(note).slice(name.length).trim(), low: this.short(this._note(midi - 1)), high: this.short(this._note(midi + 1)) });
   }
 
   _silence() {
     this.needle.reset();
     this.part = null;
     this.trace.push({ now: performance.now(), cents: null });
-    const dial = $('tuner-dial');
-    dial.classList.add('quiet');
-    dial.classList.remove('fine');
-    if (!this.listening) $('tuner-facts').hidden = true;
-    if (this.pinned != null) {
-      const note = this._note(this.pinned);
-      this._write('tuner-name', this.short(note));
-      this._write('tuner-place', this.full(note).slice(this.short(note).length).trim());
-      this._neighbours(this.pinned);
-    } else if (this.last == null || !this.listening) {
-      for (const id of ['tuner-name', 'tuner-place', 'tuner-low', 'tuner-high']) this._write(id, '');
-    }
-    this._write('tuner-verdict', !this.listening ? '' : this.pinned != null ? `Toque ${this.full(this._note(this.pinned))}` : 'Toque uma nota');
-    this.say(this.listening ? 'Segure firme, sem tentar corrigir.' : 'O som fica só neste computador.');
-    $('tuner-tone').disabled = (this.pinned ?? this.last) == null;
-  }
-
-  _write(id, text) { if ($(id).textContent !== text) $(id).textContent = text; }
-
-  _neighbours(midi) {
-    this._write('tuner-low', this.short(this._note(midi - 1)));
-    this._write('tuner-high', this.short(this._note(midi + 1)));
+    const { listening, pinned } = this.now;
+    this._write({ quiet: true, fine: false });
+    if (!listening) this._write({ facts: false });
+    if (pinned != null) this._name(pinned);
+    else if (this.last == null || !listening) this._write({ name: '', place: '', low: '', high: '' });
+    this._write({ verdict: !listening ? '' : pinned != null ? `Toque ${this.full(this._note(pinned))}` : 'Toque uma nota', toneOff: (pinned ?? this.last) == null });
+    this.say(listening ? 'Segure firme, sem tentar corrigir.' : 'O som fica só neste computador.');
   }
 
   // ------------------------------------------------------------- mapa das notas
@@ -190,78 +190,28 @@ export class TunerPage {
   }
 
   // -> { midi: cents } das notas que já soaram firmes
-  averages() {
+  averages(): Record<number, number> {
     return Object.fromEntries([...this.taken].filter(([, list]) => list.length >= 12).map(([midi, list]) => {
       const sorted = [...list].sort((a, b) => a - b);
       return [midi, Math.round(sorted[sorted.length >> 1])];
     }));
   }
 
-  _advice() {
-    const known = this.averages();
-    const enough = Object.keys(known).length >= 4;
-    $('tuner-clear').hidden = !this.taken.size;
-    $('tuner-free').hidden = this.pinned == null;
-    this._write('tuner-advice', this.pinned != null ? `Fixo em ${this.full(this._note(this.pinned))}: mostra a distância até ela, mesmo que soe outra.`
-      : enough ? this.advise(known).join(' ')
-        : 'Cada nota que você segura marca aqui onde ela costuma soar. Clique numa nota para fixar o afinador nela.');
-  }
-
   _map() {
-    const known = this.averages();
-    renderInto('tuner-map', Choices, {
-      mark: 'midi',
-      chosen: this.pinned,
-      onPick: (midi) => this.pin(midi === this.pinned ? null : midi),
-      options: this.notes.map((note) => {
-        const cents = known[note.midi], name = this.full(note), heard = cents != null;
-        return {
-          id: note.midi,
-          label: mapCell(this.short(note)),
-          className: heard ? `known${Math.abs(cents) <= 12 ? ' fine' : ''}` : undefined,
-          style: { '--off': clamp((cents ?? 0) / (this.wide ? 100 : 60)) },
-          spoken: heard ? `${name}, ${Math.abs(cents)} cents ${cents < 0 ? 'baixa' : 'alta'}` : name,
-          hint: heard ? `${name}: ${cents > 0 ? '+' : cents < 0 ? '−' : ''}${Math.abs(cents)} cents` : `Fixar em ${name}`,
-        };
-      }),
+    const known = this.averages(), { pinned } = this.now;
+    this._write({
+      known,
+      taken: !!this.taken.size,
+      advice: pinned != null ? `Fixo em ${this.full(this._note(pinned))}: mostra a distância até ela, mesmo que soe outra.`
+        : Object.keys(known).length >= 4 ? this.advise(known).join(' ')
+          : 'Cada nota que você segura marca aqui onde ela costuma soar. Clique numa nota para fixar o afinador nela.',
     });
-    this._advice();
   }
-
-  _reference() { $('tuner-a').textContent = `${this.reference} Hz`; }
 
   // ------------------------------------------------------------- desenho
   // Livre, o trilho vai até a divisa com a nota vizinha; fixo, ou com um sax que se sabe
   // longe do certo, até a própria vizinha.
-  _range() {
-    this.range = this.pinned == null && !this.wide ? 50 : 100;
-    const step = this.range / 10;
-    let ticks = '';
-    for (let i = -10; i <= 10; i++) {
-      const long = i % 5 === 0;
-      ticks += `<path d="M${at(i / 10, RADIUS + 21)}L${at(i / 10, RADIUS + (long ? 35 : 28))}"${long ? ' class="long"' : ''}/>`;
-      if (long && i) {
-        const [x, y] = point(i / 10, RADIUS + 49);
-        ticks += `<text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}">${i > 0 ? '+' : '−'}${Math.abs(i * step)}</text>`;
-      }
-    }
-    byId('tuner-ticks').innerHTML = ticks;
-    byId('tuner-zone').setAttribute('d', arc(-FINE / this.range, FINE / this.range));
-  }
-
-  _drawDial() {
-    $('tuner-dial').innerHTML = `
-      <defs><radialGradient id="tuner-ruby" cx=".36" cy=".3" r=".75"><stop offset="0" stop-color="#ff9db1"/><stop offset=".38" stop-color="#e0244f"/><stop offset="1" stop-color="#7d0724"/></radialGradient></defs>
-      <g id="tuner-ticks"></g>
-      <path class="rail" d="${arc(-1, 1)}"/><path class="groove" d="${arc(-1, 1)}"/>
-      <path id="tuner-zone" class="zone"/><path id="tuner-gap" class="gap"/>
-      <circle class="cup" cx="${CENTRE.x}" cy="${CENTRE.y - RADIUS}" r="22"/>
-      <g id="tuner-pearl"><circle class="rim" r="15.5"/><circle r="12.5" fill="url(#tuner-ruby)"/></g>
-      <text id="tuner-low" class="side" x="${point(-1)[0].toFixed(0)}" y="308"></text>
-      <text id="tuner-high" class="side" x="${point(1)[0].toFixed(0)}" y="308"></text>
-      <text id="tuner-name" x="${CENTRE.x}" y="246"></text>
-      <text id="tuner-place" x="${CENTRE.x}" y="288"></text>`;
-  }
+  _range() { this._write({ range: this.now.pinned == null && !this.now.wide ? 50 : 100 }); }
 
   _loop() {
     let before = performance.now();
@@ -271,8 +221,8 @@ export class TunerPage {
       before = now;
       const goal = this.part ?? 0;
       this.shown = this.calm() ? goal : this.shown + (goal - this.shown) * (1 - Math.exp(-dt * (this.part == null ? 5 : 16)));
-      byId('tuner-pearl').setAttribute('transform', `translate(${at(this.shown)})`);
-      byId('tuner-gap').setAttribute('d', Math.abs(this.shown) > 0.005 ? arc(0, this.shown) : '');
+      this.brush.pearl?.setAttribute('transform', `translate(${at(this.shown)})`);
+      this.brush.gap?.setAttribute('d', Math.abs(this.shown) > 0.005 ? arc(0, this.shown) : '');
       this._drawTrace(performance.now());
       this.frame = requestAnimationFrame(step);
     };
@@ -285,18 +235,15 @@ export class TunerPage {
     let pen = false;
     for (const { now: t, cents } of this.trace) {
       if (cents == null) { pen = false; continue; }
-      path += `${pen ? 'L' : 'M'}${(1000 - ((now - t) / TRACE) * 1000).toFixed(1)} ${(40 - clamp(cents / this.range) * 36).toFixed(1)}`;
+      path += `${pen ? 'L' : 'M'}${(1000 - ((now - t) / TRACE) * 1000).toFixed(1)} ${(40 - clamp(cents / this.now.range) * 36).toFixed(1)}`;
       pen = true;
     }
-    $('tuner-trace').setAttribute('d', path);
-    const zone = (FINE / this.range) * 36;
-    $('tuner-trace-zone').setAttribute('y', 40 - zone);
-    $('tuner-trace-zone').setAttribute('height', zone * 2);
+    this.brush.trace?.setAttribute('d', path);
     // firmeza da nota que está soando, no último segundo e meio
     const gap = this.trace.findLastIndex((p) => p.cents == null);
     const held = this.trace.slice(gap + 1).filter((p) => now - p.now < 1500).map((p) => p.cents).sort((a, b) => a - b);
-    if (held.length < 25) { if (this.part == null) this._write('tuner-steady', ''); return; }
+    if (held.length < 25) { if (this.part == null) this._write({ steady: '' }); return; }
     const sway = Math.round(held[Math.floor(held.length * 0.95)] - held[Math.floor(held.length * 0.05)]);
-    this._write('tuner-steady', sway <= 10 ? 'Nota firme' : `Oscila ${sway} cents`);
+    this._write({ steady: sway <= 10 ? 'Nota firme' : `Oscila ${sway} cents` });
   }
 }

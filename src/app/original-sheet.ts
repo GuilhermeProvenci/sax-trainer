@@ -1,6 +1,5 @@
 // Partitura original.
 import { siteUrl } from '../core/assets.ts';
-import { $ } from '../core/dom.ts';
 import { ALTO_TRANSPOSITION } from '../core/notes.ts';
 import { arrange, ensemble, forAlto, timeline } from '../music/arrangement.ts';
 import { noteFor } from '../music/practice.ts';
@@ -8,12 +7,12 @@ import { SONGS } from '../music/songs.ts';
 import { closeSheet, openSheet, readSong } from '../score/sheet-file.ts';
 import { adopt, compose, pagesKey, partOf, voicesOf } from '../score/sheet-parts.ts';
 import { pitchOf } from '../score/sheet-reader.ts';
-import { offerSigns, pickOnScore, presentNote } from './explore.ts';
-import { bandLabels } from './listen.ts';
-import { quit, renderSongs, setMode } from './modes.ts';
+import { pickOnScore, presentNote } from './explore.ts';
+import { quit, setMode } from './modes.ts';
 import { keepScores, rewritten } from './my-scores.ts';
 import { score, sheet } from './parts.ts';
-import { barStatus, base, isSheet, name, playable, plural, say, song, title } from './screen.ts';
+import { base, isSheet, name, playable, plural, say, song, title } from './screen.ts';
+import { refresh } from './site.ts';
 import { state } from './state.ts';
 import { local, mine, prefs, setPref } from './storage.ts';
 import { respell } from './write-notes.ts';
@@ -30,7 +29,7 @@ export function pickOnSheet(found) {
     // na página de outro instrumento, o que está impresso não é o que o alto toca
     if (song().shift % 12 !== ALTO_TRANSPOSITION) return;
   }
-  offerSigns(found.accidental);
+  state.sign = found.accidental;
   const pitch = pitchOf(found);
   const next = noteFor(pitch);
   if (!next) {
@@ -95,7 +94,7 @@ export async function findLocal() {
     if (prefs.song === prefs.seen.split(':')[0]) setPref('song', SONGS[0].id);
     setPref('seen', undefined);
   }
-  renderSongs();
+  refresh();
   state.drumDesk?.refresh();
   state.guitarDesk?.refresh();
   if (state.mode === 'songs') setMode('songs');
@@ -119,9 +118,9 @@ export async function learn(s) {
     const front = part === partOf(s);
     if (front) compose(s); else { s.voices = voicesOf(s); closeSheet(key); }
     const kept = !s.loose && keepScores();
-    renderSongs();
+    refresh();
     if (state.mode !== 'songs' || base() !== s) continue;
-    if (data && front) setMode('songs'); else bandLabels();
+    if (data && front) setMode('songs'); else state.bandNote = '';
     const news = data ? (front ? aboutReading(s) : aboutVoice(s, part)) : `Não consegui ler as notas ${s.sheets.length > 1 ? `da parte “${part.name}”` : 'desta partitura'} para tocar.${front ? ' Dê um duplo clique numa nota da página para ver no sax.' : ''}`;
     say(`${news}${kept ? '' : ` ${LOOSE}`}`);
   }
@@ -162,18 +161,18 @@ export function sayRest(items, i) {
   for (let k = i; items[k] && !items[k].pitch; k++) beats += items[k].beats;
   const [top, bottom] = (song().meter ?? '4/4').split('/').map(Number);
   const bars = Math.round(beats / ((top * 4) / bottom));
-  if (state.mode === 'songs' && bars > 1) { say(`Pausa de ${bars} compassos.`); barStatus(); }
+  if (state.mode === 'songs' && bars > 1) { say(`Pausa de ${bars} compassos.`); }
+}
+
+// O acidente certo da nota escolhida.
+export function pickSign(sign: string) {
+  if (playable() && song().auto && song() === base() && song().items[score.current]?.pitch) { respell(score.current, sign); return; }
+  if (!sheet.pick) return;
+  sheet.pick = { ...sheet.pick, accidental: sign, source: 'chosen' };
+  pickOnSheet(sheet.pick);
 }
 
 export function setupOriginalSheet() {
-  $('bar-sign').addEventListener('click', (event) => {
-    const { sign } = (event.target as HTMLElement).dataset;
-    if (!sign) return;
-    if (playable() && song().auto && song() === base() && song().items[score.current]?.pitch) { respell(score.current, sign); return; }
-    if (!sheet.pick) return;
-    sheet.pick = { ...sheet.pick, accidental: sign, source: 'chosen' };
-    pickOnSheet(sheet.pick);
-  });
   for (const s of mine) {
     if (s.kind === 'sheet') compose(adopt(s, READER));
     else if (s.kind === 'made') compose(s);

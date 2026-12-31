@@ -1,29 +1,29 @@
 // Teclas.
 import { keepAwake, noteOff, noteOn } from '../audio/audio.ts';
 import { stopBand } from '../audio/band.ts';
-import { $ } from '../core/dom.ts';
 import { NOTES, identify, isSlip } from '../music/practice.ts';
 import { KEYS } from '../sax/fingering.ts';
+import { closeBand } from './band-controls.ts';
 import { pickOnScore } from './explore.ts';
-import { openGroup } from './group-view.ts';
 import { KEYBOARD } from './keyboard.ts';
 import { video } from './make-video.ts';
 import { stopMeasuring } from './measure-tuning.ts';
-import { closeMechanism, stepMechanism } from './mechanisms-mode.ts';
-import { controls, expand, quit, renderScore, setPeek } from './modes.ts';
-import { closePages } from './open-file.ts';
-import { chart, mechanisms, panel, score, stage } from './parts.ts';
+import { closeMechanism, piecePhase, stepMechanism } from './mechanisms-mode.ts';
+import { expand, quit, renderScore, setPeek } from './modes.ts';
+import { closePages, usePdf } from './open-file.ts';
+import { chart, score, stage } from './parts.ts';
 import { played, takeTime } from './play-in-time.ts';
 import { hit, touchAt } from './practice-run.ts';
 import { draw, held, isSheet, latched, playerKeys, say, showNote, song } from './screen.ts';
 import { openSettings } from './settings.ts';
+import { refresh } from './site.ts';
 import { state } from './state.ts';
 import { prefs } from './storage.ts';
 import { editKey } from './write-notes.ts';
 
 function press(key) {
   if (state.measuring) quit();
-  if (state.listening || state.working) { stopAll(); mechanisms.phase('home'); }
+  if (state.listening || state.working) { stopAll(); piecePhase('home'); }
   state.shown = null;
   if (key && state.run && !state.run.locked && isSlip(state.run.note, key)) {
     state.run.slips++;
@@ -57,7 +57,7 @@ export function evaluate(attack = false) {
     if (state.run.locked) return;
     const match = found?.note === state.run.note;
     if (!match) {
-      if (state.run.tongue) { state.run.tongue = false; $('tongue').hidden = true; say(); }
+      if (state.run.tongue) { state.run.tongue = false; refresh(); say(); }
       if (found && keys.size && state.run.kind === 'song') noteOn(found.note.midi);
       else noteOff();
     } else if (!state.run.tongue || attack) hit();
@@ -105,36 +105,34 @@ export function stopAll(keep = false) {
   if (state.run) { state.run = null; renderScore(); }
   if (state.take) { clearInterval(state.take.timer); state.take = null; }
   stopMeasuring();
-  controls();
 }
 
 export function setupKeys() {
   window.addEventListener('keydown', (event) => {
     if (video.open) { if (event.code === 'Escape') { if (video.state === 'idle') video.close(); else video.halt(); } return; }
-    if (state.editing && !panel.open && $('settings').hidden && !(event.target as HTMLInputElement).matches?.('input:not([type=checkbox]):not([type=range]), select, textarea') && editKey(event)) { event.preventDefault(); return; }
+    if (state.editing && !state.band && !state.settings && !(event.target as HTMLInputElement).matches?.('input:not([type=checkbox]):not([type=range]), select, textarea') && editKey(event)) { event.preventDefault(); return; }
     if (state.mode === 'drums' && !(event.target as HTMLInputElement).matches?.('input, select, textarea') && !(event.code === 'Space' && (event.target as HTMLInputElement).matches?.('button')) && state.drumDesk?.key(event)) { event.preventDefault(); return; }
     if (state.mode === 'guitar' && !(event.target as HTMLInputElement).matches?.('input, select, textarea') && !(event.code === 'Space' && (event.target as HTMLInputElement).matches?.('button')) && state.guitarDesk?.key(event)) { event.preventDefault(); return; }
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     if ((event.target as HTMLInputElement).matches?.('input:not([type=checkbox]):not([type=range]), select, textarea')) return;
-    if (!$('pages').hidden) { if (event.code === 'Escape') closePages(); return; }
-    const settingsOpen = !$('settings').hidden;
+    if (usePdf.getState().open) { if (event.code === 'Escape') closePages(); return; }
     if (event.code === 'Escape') {
-      if (panel.open) panel.toggle(panel.opener, false);
-      else if (!$('group').hidden) openGroup(false);
-      else if (settingsOpen) openSettings(false);
+      if (state.band) closeBand();
+      else if (state.grouping) state.grouping = null;
+      else if (state.settings) openSettings(false);
       else if (state.mode === 'mechanisms') closeMechanism();
-      else if (!$('take').hidden && !state.take) $('take').hidden = true;
-      else if (state.run || state.listening || state.take || state.marking || !$('measure').hidden) quit();
+      else if (state.result && !state.take) state.result = null;
+      else if (state.run || state.listening || state.take || state.marking || state.measure) quit();
       else if (state.expanded) expand(false);
       return;
     }
     if (state.mode === 'tuner') return;     // aqui quem toca é o sax
     if (event.code === 'KeyP' && state.mode === 'songs' && !event.repeat) { expand(!state.expanded); return; }
     if (event.code === 'KeyO' && state.expanded && !event.repeat) { setPeek(!state.peek); return; }
-    if (settingsOpen && !event.repeat && event.code === 'KeyH') { stage.toggleDebug(); return; }
-    if (settingsOpen && !event.repeat && event.code === 'KeyG') {
+    if (state.settings && !event.repeat && event.code === 'KeyH') { stage.toggleDebug(); return; }
+    if (state.settings && !event.repeat && event.code === 'KeyG') {
       const side = event.shiftKey ? 'R' : 'L';
-      $('hands-state').textContent = `Mão ${side === 'L' ? 'esquerda' : 'direita'}: ${stage.turnHand(side)}.`;
+      state.handsText = `Mão ${side === 'L' ? 'esquerda' : 'direita'}: ${stage.turnHand(side)}.`;
       return;
     }
     if (event.code === 'Space') {
