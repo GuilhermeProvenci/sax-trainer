@@ -2,13 +2,13 @@
 import { create } from 'zustand';
 import { flushSync } from 'react-dom';
 import { CASTS, FORMATS, LAYOUTS, FPS, prepare, drawFrame, fadeOut, record, recordingType } from './video.ts';
-import { kitCameras, duoCameras, KIT_CAMERAS, DUO_CAMERAS } from './film-kit.ts';
+import { kitCameras, duoCameras, KIT_CAMERAS, DUO_CAMERAS, guitarCameras, GUITAR_CAMERAS } from './film-kit.ts';
 
 const clockText = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const TAIL = 1.9;             // segundos de eco depois da última nota
 const CAMERAS = { cinema: ['Como o promocional', 'Troca de plano: sax, mãos, rubis e campana'], calm: ['Sax inteiro', 'Uma volta lenta, sem cortes'], hands: ['Mãos', 'De perto, para ver a digitação'], detail: ['Detalhes', 'Rubis, campana e chaves bem de perto'] };
 // quem aparece -> as câmeras dele e onde a escolhida fica guardada
-const VIEWS = { sax: ['camera', CAMERAS], drums: ['kitCamera', KIT_CAMERAS], duo: ['duoCamera', DUO_CAMERAS] };
+const VIEWS = { sax: ['camera', CAMERAS], drums: ['kitCamera', KIT_CAMERAS], guitar: ['guitarCamera', GUITAR_CAMERAS], duo: ['duoCamera', DUO_CAMERAS] };
 
 export interface VideoCard { id: string; name: string; about?: string; hidden?: boolean; disabled?: boolean }
 // O que a tela mostra. O filme e a barra de andamento mudam a cada quadro: vão direto no desenho (film).
@@ -45,6 +45,7 @@ export class VideoRoom {
   frame: number;
   sheet: { panel: boolean; bars: any[]; w: number; h: number; from: any; to: any; };
   kit: any;
+  guitar: any;
   views: any;
   seating: any;
   url: string;
@@ -125,14 +126,29 @@ export class VideoRoom {
   // a bateria volta para a tela dela
   giveBack() {
     this.film?.kit(null);
+    this.film?.guitar(null);
     this.kit?.close();
     this.kit = null;
+    this.guitar?.dispose?.();
+    this.guitar = null;
     this.views = null;
   }
 
   // Traz a bateria para a cena. Diz se deu.
   async seat() {
-    if (this.cast === 'sax' || !this.film || this.kit) return true;
+    if (!this.film) return true;
+    if (this.cast === 'sax') return true;
+    if (this.cast === 'guitar') {
+      if (this.guitar) return true;
+      this.say('Montando a guitarra…');
+      this.seating ??= this.site.guitar().catch((error) => { console.error(error); return null; }).finally(() => { this.seating = null; });
+      const g = await this.seating;
+      if (!this.open || !this.film) { g?.dispose?.(); return false; }
+      if (g && !this.guitar) { this.guitar = g; this.film.guitar(g.group); }
+      this.say(g ? '' : 'A guitarra não carregou. Recarregue a página para tentar de novo.', g ? '' : 'bad');
+      return !!g;
+    }
+    if (this.cast === 'drums' || !this.kit) return true;
     this.say('Montando a bateria…');
     this.seating ??= this.site.kit().catch((error) => { console.error(error); return null; }).finally(() => { this.seating = null; });
     const kit = await this.seating;
@@ -145,7 +161,8 @@ export class VideoRoom {
   // as câmeras de quem aparece; as da bateria seguem a montagem dela
   get camera() {
     const c = this.choice, [key] = VIEWS[this.cast];
-    if (this.cast === 'sax' || !this.kit) return this.cameras[c.camera] ?? this.cameras.cinema;
+    if (this.cast === 'sax' || (!this.kit && !this.guitar)) return this.cameras[c.camera ?? c.guitarCamera] ?? this.cameras.cinema;
+    if (this.cast === 'guitar') return this.cameras[c.guitarCamera] ?? this.cameras.cinema;
     const { layout } = this.kit;
     if (this.views?.layout !== layout || this.views.cast !== this.cast) this.views = { layout, cast: this.cast, all: this.cast === 'duo' ? duoCameras(layout, this.cameras) : kitCameras(layout) };
     return this.views.all[c[key]] ?? this.views.all.cinema;
@@ -154,13 +171,14 @@ export class VideoRoom {
   // Um quadro de cada tipo antes de valer: a placa prepara os materiais agora, e não no meio da gravação.
   warm() {
     const id = `${this.cast} ${this.choice.height} ${this.choice.format}`;
-    if (!this.kit || this.cast === 'sax' || this.warmed === id) return;
+    if (!this.kit && !this.guitar && this.cast !== 'sax' && this.cast !== 'duo') return;
+    if (this.warmed === id) return;
     this.warmed = id;
-    for (const see of this.cast === 'duo' ? ['sax', 'kit', 'both'] : ['kit']) this.film.render({ at: [0, 0, 0], meters: true, az: 0, el: 5, dist: 4, see }, this.sheet.w, this.sheet.h, 0);
+    for (const see of this.cast === 'duo' ? ['sax', 'kit', 'both'] : this.cast === 'guitar' ? ['guitar'] : ['kit']) this.film.render({ at: [0, 0, 0], meters: true, az: 0, el: 5, dist: 4, see }, this.sheet.w, this.sheet.h, 0);
   }
 
   get choice() {
-    const c = { layout: 'both', format: 'wide', camera: 'cinema', kitCamera: 'cinema', duoCamera: 'cinema', staff: 'sax', every: 4, height: 1080, names: false, ...this.site.prefs() };
+    const c = { layout: 'both', format: 'wide', camera: 'cinema', kitCamera: 'cinema', guitarCamera: 'cinema', duoCamera: 'cinema', staff: 'sax', every: 4, height: 1080, names: false, ...this.site.prefs() };
     if (this.cast !== 'duo') c.staff = this.cast;
     return this.film || !this.open ? c : { ...c, layout: 'score' };
   }
@@ -227,8 +245,9 @@ export class VideoRoom {
       const going = this.state === 'preview' || this.state === 'record';
       if (!going && !this.dirty) return;
       if (this.dirty) this.dirty--;
-      if (this.cast !== 'drums') this.film?.pose(dt);
+      if (this.cast !== 'drums' && this.cast !== 'guitar') this.film?.pose(dt);
       this.kit?.pose(this.state === 'record');
+      this.guitar?.pose(this.state === 'record');
       const c = this.choice;
       const seconds = this.beat;
       const t = going ? (this.clock ? this.clock.begin + (this.state === 'record' ? this.clock.raw() : this.clock.elapsed()) / this.clock.beat : sheet.from - 0.01) : this.still;

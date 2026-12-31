@@ -6,7 +6,7 @@ import { systemMarkup, span, xOf, HEIGHT } from '../drums/drum-staff.ts';
 
 export const FORMATS = { wide: { name: 'Deitado', about: 'YouTube', ratio: [16, 9] }, tall: { name: 'Em pé', about: 'Reels, TikTok, Shorts', ratio: [9, 16] }, square: { name: 'Quadrado', about: 'Feed', ratio: [1, 1] } };
 // quem aparece: o nome dele sozinho e com a partitura
-export const CASTS = { sax: { name: 'Sax', both: 'Sax e partitura', alone: 'Só o sax' }, drums: { name: 'Bateria', both: 'Bateria e partitura', alone: 'Só a bateria' }, duo: { name: 'Os dois', both: 'Os dois e partitura', alone: 'Só os dois' } };
+export const CASTS = { sax: { name: 'Sax', both: 'Sax e partitura', alone: 'Só o sax' }, drums: { name: 'Bateria', both: 'Bateria e partitura', alone: 'Só a bateria' }, guitar: { name: 'Guitarra', both: 'Guitarra e partitura', alone: 'Só a guitarra' }, duo: { name: 'Os dois', both: 'Os dois e partitura', alone: 'Só os dois' } };
 export const LAYOUTS = { both: { name: CASTS.sax.both, about: 'Ao mesmo tempo' }, turns: { name: 'Alternar', about: 'Um de cada vez' }, sax: { name: CASTS.sax.alone, about: '' }, score: { name: 'Só a partitura', about: '' } };
 const TYPES = [['video/mp4;codecs=avc1.640028,mp4a.40.2', 'mp4'], ['video/mp4;codecs=avc1.42E01F,mp4a.40.2', 'mp4'], ['video/mp4', 'mp4'], ['video/webm;codecs=vp9,opus', 'webm'], ['video/webm;codecs=vp8,opus', 'webm'], ['video/webm', 'webm']];
 export const recordingType = () => (typeof MediaRecorder === 'undefined' ? null : TYPES.find(([type]) => MediaRecorder.isTypeSupported(type)) ?? null);

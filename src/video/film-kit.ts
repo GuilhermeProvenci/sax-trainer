@@ -53,3 +53,34 @@ export function duoCameras(layout, sax) {
 
 export const KIT_CAMERAS = { cinema: ['Como um clipe', 'Troca de plano: kit inteiro, mãos, pedais e pratos'], calm: ['Kit inteiro', 'Vista da plateia, sem cortes'], seat: ['Do banco', 'A vista de quem toca'], feet: ['Bumbo e pedais', 'De perto, para ver os pés'] };
 export const DUO_CAMERAS = { cinema: ['Como um clipe', 'Troca de plano entre o sax, a bateria e os dois'], stage: ['No palco', 'O sax na frente e a bateria atrás, sem cortes'], split: ['Lado a lado', 'A tela dividida, um de cada lado'] };
+
+// ---------------------------------------------------------------- guitarra no palco do vídeo
+// A guitarra é segurada na frente de quem toca; o ponto de referência é o corpo dela.
+// Tudo em metros. tools/test_film_kit.mjs confere as da bateria; as da guitarra seguem a mesma ideia.
+export const GUITAR = { at: [0.25, -0.4, -1.9], turn: Math.PI };
+
+const guitarPlace = ({ at, az, ...shot }) => ({ meters: true, see: 'guitar', ...shot, at: [GUITAR.at[0] + at[0], GUITAR.at[1] + at[1], GUITAR.at[2] + at[2]], az: az + GUITAR.turn * 180 / Math.PI });
+const guitarPlan = (a, b) => ({ a: guitarPlace(a), b: guitarPlace({ ...a, ...b }) });
+const guitarSwing = (s, slow) => Math.sin(s / slow);
+
+const GUITAR_HERO = guitarPlan({ at: [0, 0, 0], fit: 0.8, whole: true, az: 20, el: 6, dist: 3.2, envY: 0.2 }, { az: 10, el: 9, dist: 2.9, envY: 1.8 });
+const GUITAR_HANDS = guitarPlan({ at: [0.15, 0.3, -0.1], fit: 0.5, az: -30, el: 25, dist: 1.6, envY: 1.2 }, { az: -15, el: 28, dist: 1.4, envY: 2.4 });
+const GUITAR_DETAIL = guitarPlan({ at: [0, 0.6, -0.3], fit: 0.4, az: 45, el: 15, dist: 1.1, envY: 0.6, macro: true }, { az: 60, el: 10, dist: 1.0, envY: 1.4 });
+const GUITAR_BODY = guitarPlan({ at: [-0.1, -0.3, 0.1], fit: 0.6, az: 160, el: 5, dist: 2.2, envY: 1 }, { az: 140, el: 8, dist: 2.0, envY: 2.2 });
+
+export function guitarCameras() {
+  return {
+    cinema: { shots: [GUITAR_HERO, GUITAR_HANDS, GUITAR_DETAIL, GUITAR_BODY, GUITAR_HERO, GUITAR_HANDS] },
+    calm: { orbit: (s) => ({ ...GUITAR_HERO.a, az: 20 + 15 * guitarSwing(s, 10), el: 6 + 3 * guitarSwing(s, 14), dist: 3.1 + 0.2 * guitarSwing(s, 12), envY: s * 0.12 }) },
+    hands: { shots: [GUITAR_HANDS, GUITAR_DETAIL, GUITAR_HANDS] },
+    detail: { shots: [GUITAR_DETAIL, GUITAR_BODY] },
+    own: { HERO: GUITAR_HERO, HANDS: GUITAR_HANDS, DETAIL: GUITAR_DETAIL, BODY: GUITAR_BODY },
+  };
+}
+
+export const GUITAR_CAMERAS = {
+  cinema: ['Como um clipe', 'Troca de plano: guitarra inteira, mãos, cordas e corpo'],
+  calm: ['Guitarra inteira', 'Uma volta lenta, sem cortes'],
+  hands: ['Mãos', 'De perto, para ver a digitação'],
+  detail: ['Detalhes', 'Cordas, trastes e corpo bem de perto'],
+};

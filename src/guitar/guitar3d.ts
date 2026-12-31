@@ -326,6 +326,22 @@ export function createGuitar({ viewport, onLoading, onError }) {
     setHands: look,
     setModel,
     setVisible(on_) { visible = !!on_; canvas.hidden = !on_; if (visible) resize(); },
+    get group() { return rig?.group ?? null; },
+    pose(dt) {
+      if (!visible || disposed || !rig) return;
+      const at = now(), { left, right } = rig.update(at, origin == null);
+      for (const [side, wrist] of [['L', left], ['R', right]]) {
+        const hand = rig.hands.hands.get(side);
+        if (wrist && hand?.elbow) fade.place(side, world(...wrist.pos as Vec3, moved), hand.elbow);
+      }
+      const goal = hands === 'dim' ? 1 : 0, step = dt / 0.45;
+      fade.fade.value += Math.max(-step, Math.min(step, goal - fade.fade.value));
+      if (following) {
+        handSpot(view, spot);
+        moved.copy(spot).sub(follow).multiplyScalar(1 - Math.exp(-dt * 3.2));
+        follow.add(moved);
+      }
+    },
     debug: () => ({ model: worn, loaded: !!rig, now: now(), running: origin != null, poses: rig?.poses.size ?? 0, missing: rig?.missing ?? 0, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }),
     dispose() {
       disposed = true;

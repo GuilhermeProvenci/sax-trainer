@@ -6,11 +6,11 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { KIT } from './film-kit.ts';
+import { KIT, GUITAR } from './film-kit.ts';
 
 const DUST = 260;
 // luzes diretas e halo do brilho: com a bateria em cena, só o reflexo forte acende
-const GLOW = { sax: { key: 1.5, rim: 2.2, halo: 0.38, from: 0.82 }, kit: { key: 1, rim: 1.2, halo: 0.2, from: 1.5 } };
+const GLOW = { sax: { key: 1.5, rim: 2.2, halo: 0.38, from: 0.82 }, kit: { key: 1, rim: 1.2, halo: 0.2, from: 1.5 }, guitar: { key: 1.2, rim: 1.6, halo: 0.28, from: 1.1 } };
 const seed = (i, k) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
 
 export function createFilm({ renderer, scene, scale, handsRoot }) {
@@ -76,6 +76,7 @@ export function createFilm({ renderer, scene, scale, handsRoot }) {
 
   // o palco da bateria: chão escuro que some para os lados, com a sombra dela
   let kit = null;
+  let guitar = null;
   const pool = document.createElement('canvas');
   pool.width = pool.height = 256;
   { const c = pool.getContext('2d'); const g = c.createRadialGradient(128, 128, 0, 128, 128, 128); g.addColorStop(0, 'rgba(46,62,128,1)'); g.addColorStop(0.45, 'rgba(26,38,92,.8)'); g.addColorStop(1, 'rgba(8,12,34,0)'); c.fillStyle = g; c.fillRect(0, 0, 256, 256); }
@@ -128,8 +129,19 @@ export function createFilm({ renderer, scene, scale, handsRoot }) {
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     },
+    // a guitarra (o grupo dela) entra na cena; quem a emprestou é que a leva de volta
+    guitar(group) {
+      undress();
+      guitar = group;
+      if (!group) return;
+      group.position.set(...GUITAR.at);
+      group.rotation.y = GUITAR.turn;
+      set.add(group);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    },
     // shot: { at, az, el, dist (unidades do modelo; meters: em metros), envY, shift, macro, … }; t: segundos do filme.
-    // see: 'sax' (o normal), 'kit' ou 'both'
+    // see: 'sax' (o normal), 'kit', 'guitar' ou 'both'
     render(shot, w, h, t) {
       if (size !== `${w}x${h}`) {
         size = `${w}x${h}`;
@@ -142,17 +154,18 @@ export function createFilm({ renderer, scene, scale, handsRoot }) {
       const kept = { env: scene.environment, power: scene.environmentIntensity, turn: scene.environmentRotation.y, back: scene.background, hands: handsRoot.visible };
       const lights = scene.children.filter((o) => o.isLight && o.visible);
       for (const l of lights) l.visible = false;
-      const see = kit ? shot.see ?? 'sax' : 'sax';
-      const away = see === 'kit' ? scene.children.filter((o) => o !== set && !o.isLight && o.visible) : [];
+      const see = guitar ? shot.see ?? 'sax' : kit ? shot.see ?? 'sax' : 'sax';
+      const away = (see === 'kit' || see === 'guitar') ? scene.children.filter((o) => o !== set && !o.isLight && o.visible) : [];
       for (const o of away) o.visible = false;
       if (kit) kit.visible = see !== 'sax';
-      floor.visible = key.castShadow = see !== 'sax';
+      if (guitar) guitar.visible = see === 'guitar';
+      floor.visible = key.castShadow = see === 'kit';
       set.visible = true;
       scene.environment = light.texture;
       scene.environmentIntensity = 1;
       scene.environmentRotation.y = shot.envY ?? 0;
       for (const m of dressed.keys()) m.envMapRotation.y = shot.envY ?? 0;
-      const glow = GLOW[see === 'sax' ? 'sax' : 'kit'];
+      const glow = GLOW[see === 'sax' ? 'sax' : see === 'guitar' ? 'guitar' : 'kit'];
       key.intensity = glow.key;
       rim.intensity = glow.rim;
       bloom.strength = glow.halo;

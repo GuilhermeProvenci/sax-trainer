@@ -53,4 +53,4 @@ export function VideoRoom() {
     </section>
   );
 }
-const CAMERA_OF: Record<string, string> = { sax: 'camera', drums: 'kitCamera', duo: 'duoCamera' };
+const CAMERA_OF: Record<string, string> = { sax: 'camera', drums: 'kitCamera', guitar: 'guitarCamera', duo: 'duoCamera' };

@@ -32,16 +32,24 @@ export const video = new VideoRoom({
   get stage() { return stage; },
   title: () => (state.reel.alone ? state.reel.drum.title : song().title),
   bars: () => (state.reel.alone ? state.reel.drum.bars.length : song().items.at(-1).bar + 1),
-  casts: () => (state.reel.alone ? ['drums'] : state.reel.id ? ['sax', 'drums', 'duo'] : ['sax']),
+  casts: () => {
+    const base = state.reel.alone ? ['drums'] : state.reel.id ? ['sax', 'drums', 'duo'] : ['sax'];
+    if (!state.reel.alone && state.guitar) base.push('guitar');
+    return base;
+  },
   async kit() {
     const drum = reelDrum();
     if (!drum || !await state.drums.settled()) return null;
     return state.drums.film();
   },
+  async guitar() {
+    if (!state.guitar || !(await state.guitar.ready)) return null;
+    return state.guitar;
+  },
   prefs: () => prefs.video,
   save: (next) => setPref('video', next),
   music(from, to, cast) {
-    const drum = cast === 'sax' ? null : reelDrum();
+    const drum = cast === 'sax' || cast === 'guitar' ? null : reelDrum();
     if (state.reel.alone) return { drum, from, to, mates: [], beat: 60000 / drum.bpm };
     const s = song();
     const part = cutBars(s, from, to);
@@ -51,7 +59,7 @@ export const video = new VideoRoom({
   },
   async sound() { await unlockAudio(); return recordable(); },
   async play({ from, to, cast, onClock }) {
-    const drum = cast !== 'sax' && reelDrum();
+    const drum = cast !== 'sax' && cast !== 'guitar' && reelDrum();
     video.playing = cast;
     try {
       if (state.reel.alone) { await playAlone(drum, drum.time(from, 0), drum.time(to, drum.bars[to].beats), onClock); return; }
