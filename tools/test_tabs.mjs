@@ -84,7 +84,11 @@ try {
       { id: 'g', name: 'Guitarra', group: 'Guitarras', sound: 'guitarra-metal', shift: 0, band: true, notes: 'd' }, { id: 'bat', name: 'Bateria', group: 'Base', sound: 'bateria', shift: 0, band: true, notes: 'e' }] }],
     a: bars('B4w'), b: bars('B4h D5h'), c: bars('B4q D5q E5q F#5q'), d: { ...bars('A2q A2q C3q D3q:p4'), measures: ['rw', 'rw', ...bars('A2q A2q C3q D3q:p4').measures.slice(2)] }, e: bars('bq cq bq cq') };
   const { fetch } = globalThis;
-  globalThis.fetch = async (url, ...rest) => { const name = String(url).split('minhas-partituras/')[1]; return name && files[name] ? { ok: true, json: async () => files[name] } : fetch(url, ...rest); };
+  globalThis.fetch = async (url, ...rest) => {
+    const u = String(url);
+    const name = u.split('minhas-partituras/')[1] ?? u.split('/partituras/')[1];
+    return name && files[name] ? { ok: true, json: async () => files[name] } : fetch(url, ...rest);
+  };
   const { findLocal } = await load('src/app/original-sheet.ts');
   await findLocal(); await wait(50);
   assert.ok(local.some((s) => s.id === 'teste'), 'a da pasta entrou');

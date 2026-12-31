@@ -30,7 +30,7 @@ export async function openPage(html = '<div id="app"></div>') {
   globalThis.requestAnimationFrame = window.requestAnimationFrame = (run) => setTimeout(() => run(performance.now()), 10);
   globalThis.cancelAnimationFrame = window.cancelAnimationFrame = (id) => clearTimeout(id);
   globalThis.AudioContext = window.AudioContext = Audio;
-  globalThis.fetch = async (url) => { if (net.slow) await wait(net.slow); return { ok: !String(url).includes('minhas-partituras'), headers: new Headers(), body: null, json: async () => ({ notas: new Proxy({}, { get: () => ({ l52a: 1, s52a: 1, b1: 1 }) }) }), arrayBuffer: async () => new ArrayBuffer(8), text: async () => '', url }; };
+  globalThis.fetch = async (url) => { if (net.slow) await wait(net.slow); const u = String(url); return { ok: !u.includes('minhas-partituras') && !u.includes('/partituras/'), headers: new Headers(), body: null, json: async () => ({ notas: new Proxy({}, { get: () => ({ l52a: 1, s52a: 1, b1: 1 }) }) }), arrayBuffer: async () => new ArrayBuffer(8), text: async () => '', url }; };
   window.document.body.innerHTML = html;
   const vite = await createServer({ configFile: false, root: new URL('..', import.meta.url).pathname.replace(/^\/(\w:)/, '$1'), server: { middlewareMode: true, ws: false, watch: null }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true, include: [] }, oxc: { jsx: { runtime: 'automatic', importSource: 'react' } } });
   const { document } = window, all = (q) => [...document.querySelectorAll(q)];
