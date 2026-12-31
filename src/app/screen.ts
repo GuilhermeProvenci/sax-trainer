@@ -26,7 +26,9 @@ export function base() {
 // a que se vê e se toca, no tom escolhido; a página original fica no tom impresso
 const toned: { from: any; semitones?: number; song?: any } = { from: null };
 export function song() {
-  const from = base();
+  let from = base();
+  const chosen = prefs.parts?.[from.id];
+  if (from.choose && chosen) from = from.choose(chosen);
   const semitones = prefs.original && from.kind === 'sheet' ? 0 : prefs.tones[from.id] ?? 0;
   if (!semitones) return from;
   const same = toned.from === from && toned.semitones === semitones && ['items', 'voices', 'bpm'].every((k) => toned[k] === from[k]);

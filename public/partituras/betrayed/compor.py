@@ -1,0 +1,12 @@
+"""Betrayed (Avenged Sevenfold). original.gp: guitarprotabs.org/tabs/avenged-sevenfold/betrayed-21179 (diz 131; a gravação anda a 130). Tom e andamento conferidos com 30 s oficiais."""
+import sys; from pathlib import Path
+HERE = Path(__file__).resolve().parent; sys.path.insert(0, str(HERE.parent))
+from banda import caber, cantar, escrever, fazer, fechar
+def voz(s, heads): return cantar(s, heads, [(1, 219, 8, max), (33, 41, 8, min)])     # no verso o coro entra por cima
+def vozes(bars, notes, s, heads, flats): return [('segunda-voz', 'Segunda voz', escrever(caber(cantar(s, heads, [(33, 41, 8, max), (105, 105, 8, min), (113, 114, 8, min), (119, 121, 8, min), (1, 219, 9, max)])[0], heads), heads, flats), False)]
+fazer(HERE, 'original.gp', 'betrayed', 'Betrayed', 'Avenged Sevenfold', 130, None, 2,
+  {1: 'Introdução', 9: 'Refrão', 25: 'Verso 1', 42: 'Interlúdio', 61: 'Verso 2', 79: 'Refrão', 95: 'Subida', 102: 'Parte pesada', 125: 'Interlúdio', 145: 'Parte calma', 162: 'Guitarras', 170: 'Ponte', 190: 'Refrão final', 206: 'Final'},
+  {1: 'f@0', 25: 'mp@0', 40: '<@0', 42: 'f@0', 60: '>@0', 61: 'mp@0', 69: 'mf@0', 77: '<@0', 79: 'f@0', 95: 'mf@0', 100: '<@0', 102: 'f@0', 124: '>@0', 125: 'mp@0', 144: '<@0', 145: 'mf@0', 161: '<@0', 162: 'f@0', 170: 'mf@0', 188: '<@0', 190: 'ff@0', 206: 'f@0'},
+  [('bateria', 'Bateria', 'Base', 'bateria-metal', 0, 10), ('baixo', 'Baixo', 'Base', 'baixo', 0, 11), ('guitarra-1', 'Guitarra 1', 'Guitarras', 'guitarra-metal', -.55, 1), ('guitarra-2', 'Guitarra 2', 'Guitarras', 'guitarra-metal', .55, 2),
+   ('limpa-1', 'Guitarra limpa 1', 'Guitarras', 'guitarra-limpa', -.35, 3), ('limpa-2', 'Guitarra limpa 2', 'Guitarras', 'guitarra-limpa', .35, 4), ('guitarra-3', 'Guitarra 3', 'Guitarras', 'guitarra-metal', 0, 5), ('solo-1', 'Guitarra solo 1', 'Guitarras', 'guitarra-metal', .2, 6), ('solo-2', 'Guitarra solo 2', 'Guitarras', 'guitarra-metal', -.2, 7)],
+  voz, extra=vozes, preparo=lambda s: fechar(s), dificil=([], [(53, 60, 1, 'auto'), (125, 144, 7, 'auto'), (162, 169, 7, 'auto'), (186, 189, 7, 'auto'), (208, 213, 7, 'auto')], {}, {24: '3 e 0 2', 41: '2 e 0 1 2 0', 52: '0 e 0 1 2 1 2 h', 94: '3 e 1 2', 96: '0 e 0 1 2 1 2 h', 98: '0 e 2 1 0 1 1 h', 100: '0 e 0 1 2 3 4 h', 124: '1 e 0 1 2 1 0 q', 149: '2 e 0 1 2 1', 157: '1 e 0 1 2 3 0 q', 173: '2 e 0 1 2 0', 177: '2 e 2 1 0 2', 206: '2 e 0 -1 -2 0', 215: '0 e 0 1 2 1 0 h', 217: '0 e 1 2 3 2 1 h'}))

@@ -42,7 +42,7 @@ export function pickOnSheet(found) {
   say(found.source === 'key' && found.accidental === '♮' ? '' : ORIGIN[found.source] ?? '');
 }
 
-const FOLDER = siteUrl('../minhas-partituras/');
+const FOLDER = siteUrl('partituras/');
 const loadFiles = (files) => Promise.all(files.map(async (name) => {
   const response = await fetch(new URL(name, FOLDER).href);
   if (!response.ok) throw new Error(`Não achei ${name} na pasta minhas-partituras.`);

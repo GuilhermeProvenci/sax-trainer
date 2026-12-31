@@ -1,0 +1,4973 @@
+[
+ {
+  "id": "jazz-police",
+  "title": "The Jazz Police",
+  "parts": [
+   {
+    "id": "alto-1",
+    "name": "1º sax alto",
+    "group": "Saxofones",
+    "sound": "sax",
+    "shift": -9,
+    "files": [
+     "jazz-police-alto-1/1.png",
+     "jazz-police-alto-1/2.png",
+     "jazz-police-alto-1/3.png"
+    ],
+    "notes": "jazz-police-alto-1/notas.json"
+   },
+   {
+    "id": "alto-2",
+    "name": "2º sax alto",
+    "group": "Saxofones",
+    "sound": "sax",
+    "shift": -9,
+    "files": [
+     "jazz-police/alto-2/1.png",
+     "jazz-police/alto-2/2.png",
+     "jazz-police/alto-2/3.png"
+    ],
+    "notes": "jazz-police/alto-2/notas.json"
+   },
+   {
+    "id": "tenor-1",
+    "name": "1º sax tenor",
+    "group": "Saxofones",
+    "sound": "sax",
+    "shift": -14,
+    "files": [
+     "jazz-police/tenor-1/1.png",
+     "jazz-police/tenor-1/2.png",
+     "jazz-police/tenor-1/3.png"
+    ],
+    "notes": "jazz-police/tenor-1/notas.json"
+   },
+   {
+    "id": "tenor-2",
+    "name": "2º sax tenor",
+    "group": "Saxofones",
+    "sound": "sax",
+    "shift": -14,
+    "files": [
+     "jazz-police/tenor-2/1.png",
+     "jazz-police/tenor-2/2.png",
+     "jazz-police/tenor-2/3.png"
+    ],
+    "notes": "jazz-police/tenor-2/notas.json"
+   },
+   {
+    "id": "baritono",
+    "name": "Sax barítono",
+    "group": "Saxofones",
+    "sound": "sax",
+    "shift": -21,
+    "files": [
+     "jazz-police/baritono/1.png",
+     "jazz-police/baritono/2.png",
+     "jazz-police/baritono/3.png"
+    ],
+    "notes": "jazz-police/baritono/notas.json"
+   },
+   {
+    "id": "trompete-1",
+    "name": "1º trompete",
+    "group": "Trompetes",
+    "sound": "trompete",
+    "shift": -2,
+    "files": [
+     "jazz-police/trompete-1/1.png",
+     "jazz-police/trompete-1/2.png",
+     "jazz-police/trompete-1/3.png"
+    ],
+    "notes": "jazz-police/trompete-1/notas.json"
+   },
+   {
+    "id": "trompete-2",
+    "name": "2º trompete",
+    "group": "Trompetes",
+    "sound": "trompete",
+    "shift": -2,
+    "files": [
+     "jazz-police/trompete-2/1.png",
+     "jazz-police/trompete-2/2.png",
+     "jazz-police/trompete-2/3.png"
+    ],
+    "notes": "jazz-police/trompete-2/notas.json"
+   },
+   {
+    "id": "trompete-3",
+    "name": "3º trompete",
+    "group": "Trompetes",
+    "sound": "trompete",
+    "shift": -2,
+    "files": [
+     "jazz-police/trompete-3/1.png",
+     "jazz-police/trompete-3/2.png",
+     "jazz-police/trompete-3/3.png"
+    ],
+    "notes": "jazz-police/trompete-3/notas.json"
+   },
+   {
+    "id": "trompete-4",
+    "name": "4º trompete",
+    "group": "Trompetes",
+    "sound": "trompete",
+    "shift": -2,
+    "files": [
+     "jazz-police/trompete-4/1.png",
+     "jazz-police/trompete-4/2.png",
+     "jazz-police/trompete-4/3.png"
+    ],
+    "notes": "jazz-police/trompete-4/notas.json"
+   },
+   {
+    "id": "trombone-1",
+    "name": "1º trombone",
+    "group": "Trombones",
+    "sound": "trombone",
+    "shift": 0,
+    "files": [
+     "jazz-police/trombone-1/1.png",
+     "jazz-police/trombone-1/2.png",
+     "jazz-police/trombone-1/3.png"
+    ],
+    "notes": "jazz-police/trombone-1/notas.json"
+   },
+   {
+    "id": "trombone-2",
+    "name": "2º trombone",
+    "group": "Trombones",
+    "sound": "trombone",
+    "shift": 0,
+    "files": [
+     "jazz-police/trombone-2/1.png",
+     "jazz-police/trombone-2/2.png",
+     "jazz-police/trombone-2/3.png"
+    ],
+    "notes": "jazz-police/trombone-2/notas.json"
+   },
+   {
+    "id": "trombone-3",
+    "name": "3º trombone",
+    "group": "Trombones",
+    "sound": "trombone",
+    "shift": 0,
+    "files": [
+     "jazz-police/trombone-3/1.png",
+     "jazz-police/trombone-3/2.png",
+     "jazz-police/trombone-3/3.png"
+    ],
+    "notes": "jazz-police/trombone-3/notas.json"
+   },
+   {
+    "id": "trombone-4",
+    "name": "4º trombone",
+    "group": "Trombones",
+    "sound": "trombone",
+    "shift": 0,
+    "files": [
+     "jazz-police/trombone-4/1.png",
+     "jazz-police/trombone-4/2.png",
+     "jazz-police/trombone-4/3.png"
+    ],
+    "notes": "jazz-police/trombone-4/notas.json"
+   },
+   {
+    "id": "baixo",
+    "name": "Baixo",
+    "group": "Base",
+    "sound": "baixo",
+    "shift": -12,
+    "files": [
+     "jazz-police/baixo/1.png",
+     "jazz-police/baixo/2.png",
+     "jazz-police/baixo/3.png",
+     "jazz-police/baixo/4.png"
+    ],
+    "notes": "jazz-police/baixo/notas.json"
+   },
+   {
+    "id": "guitarra",
+    "name": "Guitarra",
+    "group": "Base",
+    "sound": "guitarra",
+    "shift": -12,
+    "band": true,
+    "notes": "jazz-police/guitarra/notas.json"
+   },
+   {
+    "id": "piano",
+    "name": "Piano",
+    "group": "Base",
+    "sound": "piano",
+    "shift": 0,
+    "band": true,
+    "notes": "jazz-police/piano/notas.json"
+   },
+   {
+    "id": "bateria",
+    "name": "Bateria",
+    "group": "Base",
+    "sound": "bateria",
+    "shift": 0,
+    "band": true,
+    "notes": "jazz-police/bateria/notas.json"
+   }
+  ]
+ },
+ {
+  "id": "the-end-of-the-world",
+  "title": "The End of the World",
+  "by": "Arthur Kent e Sylvia Dee, no tom da Sienna Spiro",
+  "parts": [
+   {
+    "id": "facil",
+    "name": "Fácil",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "notes": "the-end-of-the-world/facil.json"
+   },
+   {
+    "id": "media",
+    "name": "Média",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "notes": "the-end-of-the-world/media.json",
+    "first": true
+   },
+   {
+    "id": "dificil",
+    "name": "Difícil",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "notes": "the-end-of-the-world/dificil.json"
+   },
+   {
+    "id": "custom",
+    "name": "Custom",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "notes": "the-end-of-the-world/custom.json"
+   },
+   {
+    "id": "piano",
+    "name": "Piano",
+    "group": "Base",
+    "sound": "piano",
+    "shift": 0,
+    "band": true,
+    "notes": "the-end-of-the-world/piano.json"
+   },
+   {
+    "id": "baixo",
+    "name": "Baixo",
+    "group": "Base",
+    "sound": "baixo",
+    "shift": 0,
+    "band": true,
+    "notes": "the-end-of-the-world/baixo.json"
+   },
+   {
+    "id": "violao",
+    "name": "Violão",
+    "group": "Base",
+    "sound": "guitarra",
+    "shift": 0,
+    "band": true,
+    "notes": "the-end-of-the-world/violao.json"
+   },
+   {
+    "id": "bateria",
+    "name": "Bateria",
+    "group": "Base",
+    "sound": "bateria",
+    "shift": 0,
+    "band": true,
+    "notes": "the-end-of-the-world/bateria.json"
+   },
+   {
+    "id": "segunda-voz",
+    "name": "Segunda voz",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "notes": "the-end-of-the-world/segunda-voz.json"
+   },
+   {
+    "id": "metais-1",
+    "name": "Trombone agudo",
+    "group": "Sopros",
+    "sound": "trombone",
+    "shift": 0,
+    "band": true,
+    "notes": "the-end-of-the-world/metais-1.json"
+   },
+   {
+    "id": "metais-2",
+    "name": "Trombone grave",
+    "group": "Sopros",
+    "sound": "trombone",
+    "shift": 0,
+    "band": true,
+    "notes": "the-end-of-the-world/metais-2.json"
+   },
+   {
+    "id": "violinos",
+    "name": "Violinos",
+    "group": "Cordas",
+    "sound": "violinos",
+    "shift": 0,
+    "band": true,
+    "notes": "the-end-of-the-world/violinos.json"
+   },
+   {
+    "id": "violas",
+    "name": "Violas",
+    "group": "Cordas",
+    "sound": "violas",
+    "shift": 0,
+    "band": true,
+    "notes": "the-end-of-the-world/violas.json"
+   },
+   {
+    "id": "cellos",
+    "name": "Cellos",
+    "group": "Cordas",
+    "sound": "cellos",
+    "shift": 0,
+    "band": true,
+    "notes": "the-end-of-the-world/cellos.json"
+   },
+   {
+    "id": "harpa",
+    "name": "Harpa",
+    "group": "Cordas",
+    "sound": "harpa",
+    "shift": 0,
+    "band": true,
+    "notes": "the-end-of-the-world/harpa.json"
+   }
+  ],
+  "mixes": [
+   {
+    "name": "Só piano",
+    "voices": [
+     "piano"
+    ]
+   },
+   {
+    "name": "Violão e baixo",
+    "voices": [
+     "violao",
+     "baixo"
+    ]
+   },
+   {
+    "name": "Trio",
+    "voices": [
+     "piano",
+     "baixo",
+     "bateria"
+    ]
+   },
+   {
+    "name": "Dois saxes",
+    "voices": [
+     "piano",
+     "baixo",
+     "segunda-voz"
+    ]
+   },
+   {
+    "name": "Banda toda",
+    "voices": [
+     "piano",
+     "baixo",
+     "violao",
+     "bateria",
+     "segunda-voz",
+     "metais-1",
+     "metais-2"
+    ]
+   },
+   {
+    "name": "Com cordas",
+    "voices": [
+     "piano",
+     "baixo",
+     "violao",
+     "bateria",
+     "violinos",
+     "violas",
+     "cellos",
+     "harpa"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "carta-sem-endereco",
+  "title": "Carta sem endereço",
+  "by": "balada original",
+  "parts": [
+   {
+    "id": "facil",
+    "name": "Fácil",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "notes": "carta-sem-endereco/facil.json"
+   },
+   {
+    "id": "media",
+    "name": "Média",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "first": true,
+    "notes": "carta-sem-endereco/media.json"
+   },
+   {
+    "id": "dificil",
+    "name": "Difícil",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "notes": "carta-sem-endereco/dificil.json"
+   },
+   {
+    "id": "piano",
+    "name": "Piano",
+    "group": "Base",
+    "sound": "piano",
+    "shift": 0,
+    "band": true,
+    "notes": "carta-sem-endereco/piano.json"
+   },
+   {
+    "id": "baixo",
+    "name": "Baixo",
+    "group": "Base",
+    "sound": "baixo",
+    "shift": 0,
+    "band": true,
+    "notes": "carta-sem-endereco/baixo.json"
+   },
+   {
+    "id": "violao",
+    "name": "Violão",
+    "group": "Base",
+    "sound": "guitarra",
+    "shift": 0,
+    "band": true,
+    "notes": "carta-sem-endereco/violao.json"
+   },
+   {
+    "id": "bateria",
+    "name": "Bateria",
+    "group": "Base",
+    "sound": "bateria",
+    "shift": 0,
+    "band": true,
+    "notes": "carta-sem-endereco/bateria.json"
+   },
+   {
+    "id": "segunda-voz",
+    "name": "Segunda voz",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "notes": "carta-sem-endereco/segunda-voz.json"
+   },
+   {
+    "id": "metais-1",
+    "name": "Trombone agudo",
+    "group": "Sopros",
+    "sound": "trombone",
+    "shift": 0,
+    "band": true,
+    "notes": "carta-sem-endereco/metais-1.json"
+   },
+   {
+    "id": "metais-2",
+    "name": "Trombone grave",
+    "group": "Sopros",
+    "sound": "trombone",
+    "shift": 0,
+    "band": true,
+    "notes": "carta-sem-endereco/metais-2.json"
+   }
+  ],
+  "mixes": [
+   {
+    "name": "Só piano",
+    "voices": [
+     "piano"
+    ]
+   },
+   {
+    "name": "Violão e baixo",
+    "voices": [
+     "violao",
+     "baixo"
+    ]
+   },
+   {
+    "name": "Trio",
+    "voices": [
+     "piano",
+     "baixo",
+     "bateria"
+    ]
+   },
+   {
+    "name": "Dois saxes",
+    "voices": [
+     "piano",
+     "baixo",
+     "segunda-voz"
+    ]
+   },
+   {
+    "name": "Banda toda",
+    "voices": [
+     "piano",
+     "baixo",
+     "violao",
+     "bateria",
+     "segunda-voz",
+     "metais-1",
+     "metais-2"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "fazenda-manha",
+  "title": "Manhã no Curral",
+  "by": "trilha original do jogo",
+  "parts": [
+   {
+    "id": "sax",
+    "name": "Sax alto",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "notes": "fazenda-manha/partes/sax.json",
+    "first": true
+   },
+   {
+    "id": "flauta",
+    "name": "Flauta",
+    "group": "Madeiras",
+    "sound": "flauta",
+    "shift": 0,
+    "notes": "fazenda-manha/partes/flauta.json"
+   },
+   {
+    "id": "clarinete",
+    "name": "Clarinete",
+    "group": "Madeiras",
+    "sound": "clarinete",
+    "shift": 0,
+    "notes": "fazenda-manha/partes/clarinete.json"
+   },
+   {
+    "id": "oboe",
+    "name": "Oboé",
+    "group": "Madeiras",
+    "sound": "oboe",
+    "shift": 0,
+    "notes": "fazenda-manha/partes/oboe.json"
+   },
+   {
+    "id": "fagote",
+    "name": "Fagote",
+    "group": "Madeiras",
+    "sound": "fagote",
+    "shift": 0,
+    "notes": "fazenda-manha/partes/fagote.json",
+    "band": true
+   },
+   {
+    "id": "trompa",
+    "name": "Trompa",
+    "group": "Metais",
+    "sound": "trompa",
+    "shift": 0,
+    "notes": "fazenda-manha/partes/trompa.json",
+    "band": true
+   },
+   {
+    "id": "tuba",
+    "name": "Tuba",
+    "group": "Metais",
+    "sound": "tuba",
+    "shift": 0,
+    "notes": "fazenda-manha/partes/tuba.json",
+    "band": true
+   },
+   {
+    "id": "violino",
+    "name": "Violino solo",
+    "group": "Cordas",
+    "sound": "violino",
+    "shift": 0,
+    "notes": "fazenda-manha/partes/violino.json"
+   },
+   {
+    "id": "violinos",
+    "name": "Violinos",
+    "group": "Cordas",
+    "sound": "violinos",
+    "shift": 0,
+    "notes": "fazenda-manha/partes/violinos.json"
+   },
+   {
+    "id": "violas",
+    "name": "Violas",
+    "group": "Cordas",
+    "sound": "violas",
+    "shift": 0,
+    "notes": "fazenda-manha/partes/violas.json",
+    "band": true
+   },
+   {
+    "id": "cellos",
+    "name": "Cellos",
+    "group": "Cordas",
+    "sound": "cellos",
+    "shift": 0,
+    "notes": "fazenda-manha/partes/cellos.json",
+    "band": true
+   },
+   {
+    "id": "pizz",
+    "name": "Pizzicato",
+    "group": "Cordas",
+    "sound": "pizz",
+    "shift": 0,
+    "notes": "fazenda-manha/partes/pizz.json",
+    "band": true
+   },
+   {
+    "id": "contrabaixo",
+    "name": "Contrabaixo",
+    "group": "Base",
+    "sound": "contrabaixo",
+    "shift": 0,
+    "notes": "fazenda-manha/partes/contrabaixo.json",
+    "band": true
+   },
+   {
+    "id": "viola",
+    "name": "Viola caipira",
+    "group": "Base",
+    "sound": "viola",
+    "shift": 0,
+    "notes": "fazenda-manha/partes/viola.json",
+    "band": true
+   },
+   {
+    "id": "harpa",
+    "name": "Harpa",
+    "group": "Base",
+    "sound": "harpa",
+    "shift": 0,
+    "notes": "fazenda-manha/partes/harpa.json",
+    "band": true
+   },
+   {
+    "id": "piano",
+    "name": "Piano",
+    "group": "Base",
+    "sound": "piano",
+    "shift": 0,
+    "notes": "fazenda-manha/partes/piano.json",
+    "band": true
+   },
+   {
+    "id": "marimba",
+    "name": "Marimba",
+    "group": "Percussão",
+    "sound": "marimba",
+    "shift": 0,
+    "notes": "fazenda-manha/partes/marimba.json",
+    "band": true
+   },
+   {
+    "id": "xilofone",
+    "name": "Xilofone",
+    "group": "Percussão",
+    "sound": "xilofone",
+    "shift": 0,
+    "notes": "fazenda-manha/partes/xilofone.json",
+    "band": true
+   },
+   {
+    "id": "glock",
+    "name": "Glockenspiel",
+    "group": "Percussão",
+    "sound": "glock",
+    "shift": 0,
+    "notes": "fazenda-manha/partes/glock.json",
+    "band": true
+   },
+   {
+    "id": "percussao",
+    "name": "Percussão",
+    "group": "Percussão",
+    "sound": "percussao",
+    "shift": 0,
+    "notes": "fazenda-manha/partes/percussao.json",
+    "band": true
+   },
+   {
+    "id": "bateria",
+    "name": "Bateria",
+    "group": "Percussão",
+    "sound": "bateria",
+    "shift": 0,
+    "notes": "fazenda-manha/partes/bateria.json",
+    "band": true
+   }
+  ],
+  "mixes": [
+   {
+    "name": "Orquestra toda",
+    "voices": [
+     "flauta",
+     "clarinete",
+     "oboe",
+     "fagote",
+     "trompa",
+     "tuba",
+     "violino",
+     "violinos",
+     "violas",
+     "cellos",
+     "pizz",
+     "contrabaixo",
+     "viola",
+     "harpa",
+     "piano",
+     "marimba",
+     "xilofone",
+     "glock",
+     "percussao",
+     "bateria"
+    ]
+   },
+   {
+    "name": "Roça",
+    "voices": [
+     "flauta",
+     "clarinete",
+     "viola",
+     "contrabaixo",
+     "percussao",
+     "bateria"
+    ]
+   },
+   {
+    "name": "Noite (sem percussão)",
+    "voices": [
+     "flauta",
+     "clarinete",
+     "oboe",
+     "fagote",
+     "trompa",
+     "violino",
+     "violinos",
+     "violas",
+     "cellos",
+     "pizz",
+     "contrabaixo",
+     "viola",
+     "harpa",
+     "piano",
+     "marimba"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "ronda-noturna",
+  "title": "Ronda Noturna",
+  "by": "original para big band",
+  "parts": [
+   {
+    "id": "facil",
+    "name": "Fácil",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "notes": "ronda-noturna/partes/facil.json",
+    "level": true
+   },
+   {
+    "id": "media",
+    "name": "Média",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "notes": "ronda-noturna/partes/media.json",
+    "level": true,
+    "first": true
+   },
+   {
+    "id": "dificil",
+    "name": "Difícil",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "notes": "ronda-noturna/partes/dificil.json",
+    "level": true
+   },
+   {
+    "id": "segunda-voz",
+    "name": "Segunda voz",
+    "group": "Segunda voz",
+    "sound": "sax",
+    "shift": -9,
+    "notes": "ronda-noturna/partes/segunda-voz.json"
+   },
+   {
+    "id": "alto-2",
+    "name": "2º sax alto",
+    "group": "Saxofones",
+    "sound": "sax",
+    "shift": -9,
+    "notes": "ronda-noturna/partes/alto-2.json"
+   },
+   {
+    "id": "tenor-1",
+    "name": "1º sax tenor",
+    "group": "Saxofones",
+    "sound": "sax",
+    "shift": -14,
+    "notes": "ronda-noturna/partes/tenor-1.json"
+   },
+   {
+    "id": "tenor-2",
+    "name": "2º sax tenor",
+    "group": "Saxofones",
+    "sound": "sax",
+    "shift": -14,
+    "notes": "ronda-noturna/partes/tenor-2.json"
+   },
+   {
+    "id": "baritono",
+    "name": "Sax barítono",
+    "group": "Saxofones",
+    "sound": "sax",
+    "shift": -21,
+    "notes": "ronda-noturna/partes/baritono.json"
+   },
+   {
+    "id": "trompete-1",
+    "name": "1º trompete",
+    "group": "Trompetes",
+    "sound": "trompete",
+    "shift": -2,
+    "notes": "ronda-noturna/partes/trompete-1.json"
+   },
+   {
+    "id": "trompete-2",
+    "name": "2º trompete",
+    "group": "Trompetes",
+    "sound": "trompete",
+    "shift": -2,
+    "notes": "ronda-noturna/partes/trompete-2.json"
+   },
+   {
+    "id": "trompete-3",
+    "name": "3º trompete",
+    "group": "Trompetes",
+    "sound": "trompete",
+    "shift": -2,
+    "notes": "ronda-noturna/partes/trompete-3.json"
+   },
+   {
+    "id": "trompete-4",
+    "name": "4º trompete",
+    "group": "Trompetes",
+    "sound": "trompete",
+    "shift": -2,
+    "notes": "ronda-noturna/partes/trompete-4.json"
+   },
+   {
+    "id": "trombone-1",
+    "name": "1º trombone",
+    "group": "Trombones",
+    "sound": "trombone",
+    "shift": 0,
+    "notes": "ronda-noturna/partes/trombone-1.json"
+   },
+   {
+    "id": "trombone-2",
+    "name": "2º trombone",
+    "group": "Trombones",
+    "sound": "trombone",
+    "shift": 0,
+    "notes": "ronda-noturna/partes/trombone-2.json"
+   },
+   {
+    "id": "trombone-3",
+    "name": "3º trombone",
+    "group": "Trombones",
+    "sound": "trombone",
+    "shift": 0,
+    "notes": "ronda-noturna/partes/trombone-3.json"
+   },
+   {
+    "id": "trombone-4",
+    "name": "4º trombone",
+    "group": "Trombones",
+    "sound": "trombone",
+    "shift": 0,
+    "notes": "ronda-noturna/partes/trombone-4.json"
+   },
+   {
+    "id": "guitarra",
+    "name": "Guitarra",
+    "group": "Base",
+    "sound": "guitarra",
+    "shift": 0,
+    "notes": "ronda-noturna/partes/guitarra.json",
+    "band": true
+   },
+   {
+    "id": "piano",
+    "name": "Piano",
+    "group": "Base",
+    "sound": "piano",
+    "shift": 0,
+    "notes": "ronda-noturna/partes/piano.json",
+    "band": true
+   },
+   {
+    "id": "baixo",
+    "name": "Baixo",
+    "group": "Base",
+    "sound": "baixo",
+    "shift": 0,
+    "notes": "ronda-noturna/partes/baixo.json",
+    "band": true
+   },
+   {
+    "id": "bateria",
+    "name": "Bateria",
+    "group": "Base",
+    "sound": "bateria",
+    "shift": 0,
+    "notes": "ronda-noturna/partes/bateria.json",
+    "band": true
+   }
+  ],
+  "mixes": [
+   {
+    "name": "Banda toda",
+    "voices": [
+     "media",
+     "segunda-voz",
+     "alto-2",
+     "tenor-1",
+     "tenor-2",
+     "baritono",
+     "trompete-1",
+     "trompete-2",
+     "trompete-3",
+     "trompete-4",
+     "trombone-1",
+     "trombone-2",
+     "trombone-3",
+     "trombone-4",
+     "guitarra",
+     "piano",
+     "baixo",
+     "bateria"
+    ]
+   },
+   {
+    "name": "Só a base",
+    "voices": [
+     "guitarra",
+     "piano",
+     "baixo",
+     "bateria"
+    ]
+   },
+   {
+    "name": "Dois saxes",
+    "voices": [
+     "guitarra",
+     "piano",
+     "baixo",
+     "bateria",
+     "segunda-voz"
+    ]
+   },
+   {
+    "name": "Base e saxes",
+    "voices": [
+     "guitarra",
+     "piano",
+     "baixo",
+     "bateria",
+     "alto-2",
+     "tenor-1",
+     "tenor-2",
+     "baritono"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "mia",
+  "title": "M.I.A.",
+  "by": "Avenged Sevenfold, com sax criado para você",
+  "parts": [
+   {
+    "id": "facil",
+    "name": "Fácil",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "notes": "mia/partes/facil.json"
+   },
+   {
+    "id": "media",
+    "name": "Média",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "first": true,
+    "notes": "mia/partes/media.json"
+   },
+   {
+    "id": "dificil",
+    "name": "Difícil",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "notes": "mia/partes/dificil.json"
+   },
+   {
+    "id": "voz",
+    "name": "Melodia da voz",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "notes": "mia/partes/voz.json"
+   },
+   {
+    "id": "segunda-voz",
+    "name": "Segunda voz",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "notes": "mia/partes/segunda-voz.json"
+   },
+   {
+    "id": "bateria",
+    "name": "Bateria",
+    "group": "Base",
+    "sound": "bateria-metal",
+    "shift": 0,
+    "band": true,
+    "notes": "mia/partes/bateria.json"
+   },
+   {
+    "id": "baixo",
+    "name": "Baixo",
+    "group": "Base",
+    "sound": "baixo",
+    "shift": 0,
+    "band": true,
+    "notes": "mia/partes/baixo.json"
+   },
+   {
+    "id": "guitarra-1",
+    "name": "Guitarra 1",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "pan": -0.6,
+    "notes": "mia/partes/guitarra-1.json"
+   },
+   {
+    "id": "guitarra-2",
+    "name": "Guitarra 2",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "pan": 0.6,
+    "notes": "mia/partes/guitarra-2.json"
+   },
+   {
+    "id": "guitarra-3",
+    "name": "Guitarra 3",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "pan": 0.15,
+    "notes": "mia/partes/guitarra-3.json"
+   },
+   {
+    "id": "limpa-1",
+    "name": "Guitarra limpa 1",
+    "group": "Guitarras",
+    "sound": "guitarra-limpa",
+    "shift": 0,
+    "band": true,
+    "pan": -0.45,
+    "notes": "mia/partes/limpa-1.json"
+   },
+   {
+    "id": "limpa-2",
+    "name": "Guitarra limpa 2",
+    "group": "Guitarras",
+    "sound": "guitarra-limpa",
+    "shift": 0,
+    "band": true,
+    "pan": 0.45,
+    "notes": "mia/partes/limpa-2.json"
+   },
+   {
+    "id": "violao",
+    "name": "Violão",
+    "group": "Guitarras",
+    "sound": "guitarra-limpa",
+    "shift": 0,
+    "band": true,
+    "pan": 0.1,
+    "notes": "mia/partes/violao.json"
+   },
+   {
+    "id": "cordas",
+    "name": "Cordas",
+    "group": "Cordas",
+    "sound": "violinos",
+    "shift": 0,
+    "band": true,
+    "pan": -0.2,
+    "notes": "mia/partes/cordas.json"
+   }
+  ],
+  "mixes": [
+   {
+    "name": "Banda toda",
+    "voices": [
+     "bateria",
+     "baixo",
+     "guitarra-1",
+     "guitarra-2",
+     "guitarra-3",
+     "limpa-1",
+     "limpa-2",
+     "violao",
+     "cordas",
+     "segunda-voz"
+    ]
+   },
+   {
+    "name": "Só a bateria",
+    "voices": [
+     "bateria"
+    ]
+   },
+   {
+    "name": "Bateria e baixo",
+    "voices": [
+     "bateria",
+     "baixo"
+    ]
+   },
+   {
+    "name": "Sem bateria",
+    "voices": [
+     "baixo",
+     "guitarra-1",
+     "guitarra-2",
+     "guitarra-3",
+     "limpa-1",
+     "limpa-2",
+     "violao",
+     "cordas"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "never-too-late",
+  "title": "Never Too Late",
+  "by": "Three Days Grace",
+  "parts": [
+   {
+    "id": "facil",
+    "name": "Fácil",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "notes": "never-too-late/partes/facil.json"
+   },
+   {
+    "id": "media",
+    "name": "Melodia da voz",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "first": true,
+    "notes": "never-too-late/partes/media.json"
+   },
+   {
+    "id": "dificil",
+    "name": "Difícil",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "notes": "never-too-late/partes/dificil.json"
+   },
+   {
+    "id": "bateria",
+    "name": "Bateria",
+    "group": "Base",
+    "sound": "bateria-rock",
+    "shift": 0,
+    "band": true,
+    "notes": "never-too-late/partes/bateria.json"
+   },
+   {
+    "id": "baixo",
+    "name": "Baixo",
+    "group": "Base",
+    "sound": "baixo",
+    "shift": 0,
+    "band": true,
+    "notes": "never-too-late/partes/baixo.json"
+   },
+   {
+    "id": "violao",
+    "name": "Violão",
+    "group": "Guitarras",
+    "sound": "guitarra-limpa",
+    "shift": 0,
+    "band": true,
+    "pan": -0.3,
+    "notes": "never-too-late/partes/violao.json"
+   },
+   {
+    "id": "guitarra",
+    "name": "Guitarra",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "pan": 0.3,
+    "notes": "never-too-late/partes/guitarra.json"
+   },
+   {
+    "id": "teclado",
+    "name": "Teclado (cordas)",
+    "group": "Cordas",
+    "sound": "violinos",
+    "shift": 0,
+    "band": true,
+    "pan": -0.2,
+    "notes": "never-too-late/partes/teclado.json"
+   },
+   {
+    "id": "harpa",
+    "name": "Harpa",
+    "group": "Cordas",
+    "sound": "harpa",
+    "shift": 0,
+    "band": true,
+    "pan": 0.4,
+    "notes": "never-too-late/partes/harpa.json"
+   }
+  ],
+  "mixes": [
+   {
+    "name": "Banda toda",
+    "voices": [
+     "bateria",
+     "baixo",
+     "violao",
+     "guitarra",
+     "teclado",
+     "harpa"
+    ]
+   },
+   {
+    "name": "Só a bateria",
+    "voices": [
+     "bateria"
+    ]
+   },
+   {
+    "name": "Bateria e baixo",
+    "voices": [
+     "bateria",
+     "baixo"
+    ]
+   },
+   {
+    "name": "Sem bateria",
+    "voices": [
+     "baixo",
+     "violao",
+     "guitarra",
+     "teclado",
+     "harpa"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "seize-the-day",
+  "title": "Seize the Day",
+  "by": "Avenged Sevenfold",
+  "parts": [
+   {
+    "id": "facil",
+    "name": "Fácil",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "notes": "seize-the-day/partes/facil.json"
+   },
+   {
+    "id": "media",
+    "name": "Melodia da voz",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "first": true,
+    "notes": "seize-the-day/partes/media.json"
+   },
+   {
+    "id": "dificil",
+    "name": "Difícil",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "notes": "seize-the-day/partes/dificil.json"
+   },
+   {
+    "id": "bateria",
+    "name": "Bateria",
+    "group": "Base",
+    "sound": "bateria-metal",
+    "shift": 0,
+    "band": true,
+    "notes": "seize-the-day/partes/bateria.json"
+   },
+   {
+    "id": "baixo",
+    "name": "Baixo",
+    "group": "Base",
+    "sound": "baixo",
+    "shift": 0,
+    "band": true,
+    "notes": "seize-the-day/partes/baixo.json"
+   },
+   {
+    "id": "piano",
+    "name": "Piano",
+    "group": "Base",
+    "sound": "piano",
+    "shift": 0,
+    "band": true,
+    "pan": 0.3,
+    "notes": "seize-the-day/partes/piano.json"
+   },
+   {
+    "id": "violao",
+    "name": "Violão",
+    "group": "Guitarras",
+    "sound": "guitarra-limpa",
+    "shift": 0,
+    "band": true,
+    "pan": -0.3,
+    "notes": "seize-the-day/partes/violao.json"
+   },
+   {
+    "id": "limpa",
+    "name": "Guitarra limpa",
+    "group": "Guitarras",
+    "sound": "guitarra-limpa",
+    "shift": 0,
+    "band": true,
+    "pan": 0.4,
+    "notes": "seize-the-day/partes/limpa.json"
+   },
+   {
+    "id": "guitarra-1",
+    "name": "Guitarra 1",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "pan": -0.6,
+    "notes": "seize-the-day/partes/guitarra-1.json"
+   },
+   {
+    "id": "guitarra-2",
+    "name": "Guitarra 2",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "pan": 0.6,
+    "notes": "seize-the-day/partes/guitarra-2.json"
+   },
+   {
+    "id": "guitarra-3",
+    "name": "Guitarra 3",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "pan": 0.25,
+    "notes": "seize-the-day/partes/guitarra-3.json"
+   },
+   {
+    "id": "guitarra-4",
+    "name": "Guitarra 4",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "pan": -0.25,
+    "notes": "seize-the-day/partes/guitarra-4.json"
+   },
+   {
+    "id": "solo",
+    "name": "Guitarra solo",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "notes": "seize-the-day/partes/solo.json"
+   }
+  ],
+  "mixes": [
+   {
+    "name": "Banda toda",
+    "voices": [
+     "bateria",
+     "baixo",
+     "piano",
+     "violao",
+     "limpa",
+     "guitarra-1",
+     "guitarra-2",
+     "guitarra-3",
+     "guitarra-4",
+     "solo"
+    ]
+   },
+   {
+    "name": "Só a bateria",
+    "voices": [
+     "bateria"
+    ]
+   },
+   {
+    "name": "Bateria e baixo",
+    "voices": [
+     "bateria",
+     "baixo"
+    ]
+   },
+   {
+    "name": "Sem bateria",
+    "voices": [
+     "baixo",
+     "piano",
+     "violao",
+     "limpa",
+     "guitarra-1",
+     "guitarra-2",
+     "guitarra-3",
+     "guitarra-4",
+     "solo"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "i-hate-everything",
+  "title": "I Hate Everything About You",
+  "by": "Three Days Grace",
+  "parts": [
+   {
+    "id": "facil",
+    "name": "Fácil",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "notes": "i-hate-everything/partes/facil.json"
+   },
+   {
+    "id": "media",
+    "name": "Melodia da voz",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "first": true,
+    "notes": "i-hate-everything/partes/media.json"
+   },
+   {
+    "id": "dificil",
+    "name": "Difícil",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "notes": "i-hate-everything/partes/dificil.json"
+   },
+   {
+    "id": "bateria",
+    "name": "Bateria",
+    "group": "Base",
+    "sound": "bateria-rock",
+    "shift": 0,
+    "band": true,
+    "notes": "i-hate-everything/partes/bateria.json"
+   },
+   {
+    "id": "baixo",
+    "name": "Baixo",
+    "group": "Base",
+    "sound": "baixo",
+    "shift": 0,
+    "band": true,
+    "notes": "i-hate-everything/partes/baixo.json"
+   },
+   {
+    "id": "limpa",
+    "name": "Guitarra limpa",
+    "group": "Guitarras",
+    "sound": "guitarra-limpa",
+    "shift": 0,
+    "band": true,
+    "pan": -0.2,
+    "notes": "i-hate-everything/partes/limpa.json"
+   },
+   {
+    "id": "guitarra-1",
+    "name": "Guitarra 1",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "pan": -0.5,
+    "notes": "i-hate-everything/partes/guitarra-1.json"
+   },
+   {
+    "id": "guitarra-2",
+    "name": "Guitarra 2",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "pan": 0.5,
+    "notes": "i-hate-everything/partes/guitarra-2.json"
+   }
+  ],
+  "mixes": [
+   {
+    "name": "Banda toda",
+    "voices": [
+     "bateria",
+     "baixo",
+     "limpa",
+     "guitarra-1",
+     "guitarra-2"
+    ]
+   },
+   {
+    "name": "Só a bateria",
+    "voices": [
+     "bateria"
+    ]
+   },
+   {
+    "name": "Bateria e baixo",
+    "voices": [
+     "bateria",
+     "baixo"
+    ]
+   },
+   {
+    "name": "Sem bateria",
+    "voices": [
+     "baixo",
+     "limpa",
+     "guitarra-1",
+     "guitarra-2"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "gunslinger",
+  "title": "Gunslinger",
+  "by": "Avenged Sevenfold",
+  "parts": [
+   {
+    "id": "facil",
+    "name": "Fácil",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "notes": "gunslinger/partes/facil.json"
+   },
+   {
+    "id": "media",
+    "name": "Melodia da voz",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "first": true,
+    "notes": "gunslinger/partes/media.json"
+   },
+   {
+    "id": "dificil",
+    "name": "Difícil",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "notes": "gunslinger/partes/dificil.json"
+   },
+   {
+    "id": "segunda-voz",
+    "name": "Segunda voz",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "notes": "gunslinger/partes/segunda-voz.json"
+   },
+   {
+    "id": "bateria",
+    "name": "Bateria",
+    "group": "Base",
+    "sound": "bateria-metal",
+    "shift": 0,
+    "band": true,
+    "notes": "gunslinger/partes/bateria.json"
+   },
+   {
+    "id": "baixo",
+    "name": "Baixo",
+    "group": "Base",
+    "sound": "baixo",
+    "shift": 0,
+    "band": true,
+    "notes": "gunslinger/partes/baixo.json"
+   },
+   {
+    "id": "violao",
+    "name": "Violão",
+    "group": "Guitarras",
+    "sound": "guitarra-limpa",
+    "shift": 0,
+    "band": true,
+    "pan": -0.3,
+    "notes": "gunslinger/partes/violao.json"
+   },
+   {
+    "id": "guitarra-1",
+    "name": "Guitarra 1",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "pan": -0.5,
+    "notes": "gunslinger/partes/guitarra-1.json"
+   },
+   {
+    "id": "guitarra-2",
+    "name": "Guitarra 2",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "pan": 0.5,
+    "notes": "gunslinger/partes/guitarra-2.json"
+   }
+  ],
+  "mixes": [
+   {
+    "name": "Banda toda",
+    "voices": [
+     "bateria",
+     "baixo",
+     "violao",
+     "guitarra-1",
+     "guitarra-2"
+    ]
+   },
+   {
+    "name": "Só a bateria",
+    "voices": [
+     "bateria"
+    ]
+   },
+   {
+    "name": "Bateria e baixo",
+    "voices": [
+     "bateria",
+     "baixo"
+    ]
+   },
+   {
+    "name": "Sem bateria",
+    "voices": [
+     "baixo",
+     "violao",
+     "guitarra-1",
+     "guitarra-2"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "almost-easy",
+  "title": "Almost Easy",
+  "by": "Avenged Sevenfold",
+  "parts": [
+   {
+    "id": "facil",
+    "name": "Fácil",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "notes": "almost-easy/partes/facil.json"
+   },
+   {
+    "id": "media",
+    "name": "Melodia da voz",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "first": true,
+    "notes": "almost-easy/partes/media.json"
+   },
+   {
+    "id": "dificil",
+    "name": "Difícil",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "notes": "almost-easy/partes/dificil.json"
+   },
+   {
+    "id": "segunda-voz",
+    "name": "Segunda voz",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "notes": "almost-easy/partes/segunda-voz.json"
+   },
+   {
+    "id": "bateria",
+    "name": "Bateria",
+    "group": "Base",
+    "sound": "bateria-metal",
+    "shift": 0,
+    "band": true,
+    "notes": "almost-easy/partes/bateria.json"
+   },
+   {
+    "id": "baixo",
+    "name": "Baixo",
+    "group": "Base",
+    "sound": "baixo",
+    "shift": 0,
+    "band": true,
+    "notes": "almost-easy/partes/baixo.json"
+   },
+   {
+    "id": "piano",
+    "name": "Piano",
+    "group": "Base",
+    "sound": "piano",
+    "shift": 0,
+    "band": true,
+    "pan": 0.2,
+    "notes": "almost-easy/partes/piano.json"
+   },
+   {
+    "id": "guitarra-1",
+    "name": "Guitarra 1",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "pan": -0.5,
+    "notes": "almost-easy/partes/guitarra-1.json"
+   },
+   {
+    "id": "guitarra-2",
+    "name": "Guitarra 2",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "pan": 0.5,
+    "notes": "almost-easy/partes/guitarra-2.json"
+   }
+  ],
+  "mixes": [
+   {
+    "name": "Banda toda",
+    "voices": [
+     "bateria",
+     "baixo",
+     "piano",
+     "guitarra-1",
+     "guitarra-2"
+    ]
+   },
+   {
+    "name": "Só a bateria",
+    "voices": [
+     "bateria"
+    ]
+   },
+   {
+    "name": "Bateria e baixo",
+    "voices": [
+     "bateria",
+     "baixo"
+    ]
+   },
+   {
+    "name": "Sem bateria",
+    "voices": [
+     "baixo",
+     "piano",
+     "guitarra-1",
+     "guitarra-2"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "dear-god",
+  "title": "Dear God",
+  "by": "Avenged Sevenfold",
+  "parts": [
+   {
+    "id": "facil",
+    "name": "Fácil",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "notes": "dear-god/partes/facil.json"
+   },
+   {
+    "id": "media",
+    "name": "Melodia da voz",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "first": true,
+    "notes": "dear-god/partes/media.json"
+   },
+   {
+    "id": "dificil",
+    "name": "Difícil",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "notes": "dear-god/partes/dificil.json"
+   },
+   {
+    "id": "bateria",
+    "name": "Bateria",
+    "group": "Base",
+    "sound": "bateria-metal",
+    "shift": 0,
+    "band": true,
+    "notes": "dear-god/partes/bateria.json"
+   },
+   {
+    "id": "baixo",
+    "name": "Baixo",
+    "group": "Base",
+    "sound": "baixo",
+    "shift": 0,
+    "band": true,
+    "notes": "dear-god/partes/baixo.json"
+   },
+   {
+    "id": "violao-1",
+    "name": "Violão 1",
+    "group": "Guitarras",
+    "sound": "guitarra-limpa",
+    "shift": 0,
+    "band": true,
+    "pan": -0.4,
+    "notes": "dear-god/partes/violao-1.json"
+   },
+   {
+    "id": "violao-2",
+    "name": "Violão 2",
+    "group": "Guitarras",
+    "sound": "guitarra-limpa",
+    "shift": 0,
+    "band": true,
+    "pan": 0.4,
+    "notes": "dear-god/partes/violao-2.json"
+   },
+   {
+    "id": "violao-3",
+    "name": "Violão do final",
+    "group": "Guitarras",
+    "sound": "guitarra-limpa",
+    "shift": 0,
+    "band": true,
+    "pan": -0.3,
+    "notes": "dear-god/partes/violao-3.json"
+   },
+   {
+    "id": "slide",
+    "name": "Guitarra slide",
+    "group": "Guitarras",
+    "sound": "guitarra-limpa",
+    "shift": 0,
+    "band": true,
+    "pan": 0.2,
+    "notes": "dear-god/partes/slide.json"
+   },
+   {
+    "id": "teclado",
+    "name": "Teclado (cordas)",
+    "group": "Cordas",
+    "sound": "violinos",
+    "shift": 0,
+    "band": true,
+    "pan": -0.2,
+    "notes": "dear-god/partes/teclado.json"
+   },
+   {
+    "id": "guitarra-1",
+    "name": "Guitarra 1",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "pan": -0.4,
+    "notes": "dear-god/partes/guitarra-1.json"
+   },
+   {
+    "id": "guitarra-2",
+    "name": "Guitarra 2",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "pan": 0.4,
+    "notes": "dear-god/partes/guitarra-2.json"
+   }
+  ],
+  "mixes": [
+   {
+    "name": "Banda toda",
+    "voices": [
+     "bateria",
+     "baixo",
+     "violao-1",
+     "violao-2",
+     "violao-3",
+     "slide",
+     "teclado",
+     "guitarra-1",
+     "guitarra-2"
+    ]
+   },
+   {
+    "name": "Só a bateria",
+    "voices": [
+     "bateria"
+    ]
+   },
+   {
+    "name": "Bateria e baixo",
+    "voices": [
+     "bateria",
+     "baixo"
+    ]
+   },
+   {
+    "name": "Sem bateria",
+    "voices": [
+     "baixo",
+     "violao-1",
+     "violao-2",
+     "violao-3",
+     "slide",
+     "teclado",
+     "guitarra-1",
+     "guitarra-2"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "bat-country",
+  "title": "Bat Country",
+  "by": "Avenged Sevenfold",
+  "parts": [
+   {
+    "id": "facil",
+    "name": "Fácil",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "notes": "bat-country/partes/facil.json"
+   },
+   {
+    "id": "media",
+    "name": "Melodia da voz",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "first": true,
+    "notes": "bat-country/partes/media.json"
+   },
+   {
+    "id": "dificil",
+    "name": "Difícil",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "notes": "bat-country/partes/dificil.json"
+   },
+   {
+    "id": "segunda-voz",
+    "name": "Segunda voz",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "notes": "bat-country/partes/segunda-voz.json"
+   },
+   {
+    "id": "bateria",
+    "name": "Bateria",
+    "group": "Base",
+    "sound": "bateria-metal",
+    "shift": 0,
+    "band": true,
+    "notes": "bat-country/partes/bateria.json"
+   },
+   {
+    "id": "baixo",
+    "name": "Baixo",
+    "group": "Base",
+    "sound": "baixo",
+    "shift": 0,
+    "band": true,
+    "notes": "bat-country/partes/baixo.json"
+   },
+   {
+    "id": "guitarra-1",
+    "name": "Guitarra 1",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "pan": -0.5,
+    "notes": "bat-country/partes/guitarra-1.json"
+   },
+   {
+    "id": "guitarra-2",
+    "name": "Guitarra 2",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "pan": 0.5,
+    "notes": "bat-country/partes/guitarra-2.json"
+   },
+   {
+    "id": "limpa-1",
+    "name": "Guitarra limpa 1",
+    "group": "Guitarras",
+    "sound": "guitarra-limpa",
+    "shift": 0,
+    "band": true,
+    "pan": -0.4,
+    "notes": "bat-country/partes/limpa-1.json"
+   },
+   {
+    "id": "limpa-2",
+    "name": "Guitarra limpa 2",
+    "group": "Guitarras",
+    "sound": "guitarra-limpa",
+    "shift": 0,
+    "band": true,
+    "pan": 0.4,
+    "notes": "bat-country/partes/limpa-2.json"
+   },
+   {
+    "id": "dueto-1",
+    "name": "Guitarra dobrada 1",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "pan": -0.2,
+    "notes": "bat-country/partes/dueto-1.json"
+   },
+   {
+    "id": "dueto-2",
+    "name": "Guitarra dobrada 2",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "pan": 0.2,
+    "notes": "bat-country/partes/dueto-2.json"
+   },
+   {
+    "id": "guitarra-3",
+    "name": "Guitarra 3",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "notes": "bat-country/partes/guitarra-3.json"
+   }
+  ],
+  "mixes": [
+   {
+    "name": "Banda toda",
+    "voices": [
+     "bateria",
+     "baixo",
+     "guitarra-1",
+     "guitarra-2",
+     "limpa-1",
+     "limpa-2",
+     "dueto-1",
+     "dueto-2",
+     "guitarra-3"
+    ]
+   },
+   {
+    "name": "Só a bateria",
+    "voices": [
+     "bateria"
+    ]
+   },
+   {
+    "name": "Bateria e baixo",
+    "voices": [
+     "bateria",
+     "baixo"
+    ]
+   },
+   {
+    "name": "Sem bateria",
+    "voices": [
+     "baixo",
+     "guitarra-1",
+     "guitarra-2",
+     "limpa-1",
+     "limpa-2",
+     "dueto-1",
+     "dueto-2",
+     "guitarra-3"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "nightmare",
+  "title": "Nightmare",
+  "by": "Avenged Sevenfold",
+  "parts": [
+   {
+    "id": "facil",
+    "name": "Fácil",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "notes": "nightmare/partes/facil.json"
+   },
+   {
+    "id": "media",
+    "name": "Melodia da voz",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "first": true,
+    "notes": "nightmare/partes/media.json"
+   },
+   {
+    "id": "dificil",
+    "name": "Difícil",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "notes": "nightmare/partes/dificil.json"
+   },
+   {
+    "id": "segunda-voz",
+    "name": "Segunda voz",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "notes": "nightmare/partes/segunda-voz.json"
+   },
+   {
+    "id": "bateria",
+    "name": "Bateria",
+    "group": "Base",
+    "sound": "bateria-metal",
+    "shift": 0,
+    "band": true,
+    "notes": "nightmare/partes/bateria.json"
+   },
+   {
+    "id": "baixo",
+    "name": "Baixo",
+    "group": "Base",
+    "sound": "baixo",
+    "shift": 0,
+    "band": true,
+    "notes": "nightmare/partes/baixo.json"
+   },
+   {
+    "id": "caixinha",
+    "name": "Caixinha de música",
+    "group": "Cordas",
+    "sound": "glock",
+    "shift": 0,
+    "band": true,
+    "pan": 0.2,
+    "notes": "nightmare/partes/caixinha.json"
+   },
+   {
+    "id": "cellos",
+    "name": "Cellos",
+    "group": "Cordas",
+    "sound": "cellos",
+    "shift": 0,
+    "band": true,
+    "pan": -0.2,
+    "notes": "nightmare/partes/cellos.json"
+   },
+   {
+    "id": "violinos",
+    "name": "Violinos",
+    "group": "Cordas",
+    "sound": "violinos",
+    "shift": 0,
+    "band": true,
+    "pan": 0.3,
+    "notes": "nightmare/partes/violinos.json"
+   },
+   {
+    "id": "guitarra-1",
+    "name": "Guitarra 1",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "pan": -0.6,
+    "notes": "nightmare/partes/guitarra-1.json"
+   },
+   {
+    "id": "guitarra-2",
+    "name": "Guitarra 2",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "pan": 0.6,
+    "notes": "nightmare/partes/guitarra-2.json"
+   },
+   {
+    "id": "solo-1",
+    "name": "Guitarra solo 1",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "pan": -0.25,
+    "notes": "nightmare/partes/solo-1.json"
+   },
+   {
+    "id": "solo-2",
+    "name": "Guitarra solo 2",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "pan": 0.25,
+    "notes": "nightmare/partes/solo-2.json"
+   },
+   {
+    "id": "solo-3",
+    "name": "Guitarra solo 3",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "notes": "nightmare/partes/solo-3.json"
+   }
+  ],
+  "mixes": [
+   {
+    "name": "Banda toda",
+    "voices": [
+     "bateria",
+     "baixo",
+     "caixinha",
+     "cellos",
+     "violinos",
+     "guitarra-1",
+     "guitarra-2",
+     "solo-1",
+     "solo-2",
+     "solo-3"
+    ]
+   },
+   {
+    "name": "Só a bateria",
+    "voices": [
+     "bateria"
+    ]
+   },
+   {
+    "name": "Bateria e baixo",
+    "voices": [
+     "bateria",
+     "baixo"
+    ]
+   },
+   {
+    "name": "Sem bateria",
+    "voices": [
+     "baixo",
+     "caixinha",
+     "cellos",
+     "violinos",
+     "guitarra-1",
+     "guitarra-2",
+     "solo-1",
+     "solo-2",
+     "solo-3"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "so-far-away",
+  "title": "So Far Away",
+  "by": "Avenged Sevenfold",
+  "parts": [
+   {
+    "id": "facil",
+    "name": "Fácil",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "notes": "so-far-away/partes/facil.json"
+   },
+   {
+    "id": "media",
+    "name": "Melodia da voz",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "first": true,
+    "notes": "so-far-away/partes/media.json"
+   },
+   {
+    "id": "dificil",
+    "name": "Difícil",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "notes": "so-far-away/partes/dificil.json"
+   },
+   {
+    "id": "segunda-voz",
+    "name": "Segunda voz",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "notes": "so-far-away/partes/segunda-voz.json"
+   },
+   {
+    "id": "bateria",
+    "name": "Bateria",
+    "group": "Base",
+    "sound": "bateria-metal",
+    "shift": 0,
+    "band": true,
+    "notes": "so-far-away/partes/bateria.json"
+   },
+   {
+    "id": "baixo",
+    "name": "Baixo",
+    "group": "Base",
+    "sound": "baixo",
+    "shift": 0,
+    "band": true,
+    "notes": "so-far-away/partes/baixo.json"
+   },
+   {
+    "id": "violao",
+    "name": "Violão",
+    "group": "Guitarras",
+    "sound": "guitarra-limpa",
+    "shift": 0,
+    "band": true,
+    "pan": -0.3,
+    "notes": "so-far-away/partes/violao.json"
+   },
+   {
+    "id": "guitarra",
+    "name": "Guitarra",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "pan": 0.4,
+    "notes": "so-far-away/partes/guitarra.json"
+   },
+   {
+    "id": "limpa",
+    "name": "Guitarra limpa",
+    "group": "Guitarras",
+    "sound": "guitarra-limpa",
+    "shift": 0,
+    "band": true,
+    "pan": 0.4,
+    "notes": "so-far-away/partes/limpa.json"
+   },
+   {
+    "id": "riffs",
+    "name": "Guitarra da ponte",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "pan": -0.4,
+    "notes": "so-far-away/partes/riffs.json"
+   },
+   {
+    "id": "solo",
+    "name": "Guitarra solo",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "notes": "so-far-away/partes/solo.json"
+   },
+   {
+    "id": "doze-cordas",
+    "name": "Violão de 12 cordas",
+    "group": "Guitarras",
+    "sound": "guitarra-limpa",
+    "shift": 0,
+    "band": true,
+    "pan": 0.3,
+    "notes": "so-far-away/partes/doze-cordas.json"
+   },
+   {
+    "id": "cordas",
+    "name": "Cordas",
+    "group": "Cordas",
+    "sound": "violinos",
+    "shift": 0,
+    "band": true,
+    "pan": -0.2,
+    "notes": "so-far-away/partes/cordas.json"
+   }
+  ],
+  "mixes": [
+   {
+    "name": "Banda toda",
+    "voices": [
+     "bateria",
+     "baixo",
+     "violao",
+     "guitarra",
+     "limpa",
+     "riffs",
+     "solo",
+     "doze-cordas",
+     "cordas"
+    ]
+   },
+   {
+    "name": "Só a bateria",
+    "voices": [
+     "bateria"
+    ]
+   },
+   {
+    "name": "Bateria e baixo",
+    "voices": [
+     "bateria",
+     "baixo"
+    ]
+   },
+   {
+    "name": "Sem bateria",
+    "voices": [
+     "baixo",
+     "violao",
+     "guitarra",
+     "limpa",
+     "riffs",
+     "solo",
+     "doze-cordas",
+     "cordas"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "home",
+  "title": "Home",
+  "by": "Three Days Grace",
+  "parts": [
+   {
+    "id": "facil",
+    "name": "Fácil",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "notes": "home/partes/facil.json"
+   },
+   {
+    "id": "media",
+    "name": "Melodia da voz",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "first": true,
+    "notes": "home/partes/media.json"
+   },
+   {
+    "id": "dificil",
+    "name": "Difícil",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "notes": "home/partes/dificil.json"
+   },
+   {
+    "id": "bateria",
+    "name": "Bateria",
+    "group": "Base",
+    "sound": "bateria-rock",
+    "shift": 0,
+    "band": true,
+    "notes": "home/partes/bateria.json"
+   },
+   {
+    "id": "baixo",
+    "name": "Baixo",
+    "group": "Base",
+    "sound": "baixo",
+    "shift": 0,
+    "band": true,
+    "notes": "home/partes/baixo.json"
+   },
+   {
+    "id": "guitarra-1",
+    "name": "Guitarra 1",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "pan": -0.45,
+    "notes": "home/partes/guitarra-1.json"
+   },
+   {
+    "id": "guitarra-2",
+    "name": "Guitarra 2",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "pan": 0.45,
+    "notes": "home/partes/guitarra-2.json"
+   }
+  ],
+  "mixes": [
+   {
+    "name": "Banda toda",
+    "voices": [
+     "bateria",
+     "baixo",
+     "guitarra-1",
+     "guitarra-2"
+    ]
+   },
+   {
+    "name": "Só a bateria",
+    "voices": [
+     "bateria"
+    ]
+   },
+   {
+    "name": "Bateria e baixo",
+    "voices": [
+     "bateria",
+     "baixo"
+    ]
+   },
+   {
+    "name": "Sem bateria",
+    "voices": [
+     "baixo",
+     "guitarra-1",
+     "guitarra-2"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "just-like-you",
+  "title": "Just Like You",
+  "by": "Three Days Grace",
+  "parts": [
+   {
+    "id": "facil",
+    "name": "Fácil",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "notes": "just-like-you/partes/facil.json"
+   },
+   {
+    "id": "media",
+    "name": "Melodia da voz",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "first": true,
+    "notes": "just-like-you/partes/media.json"
+   },
+   {
+    "id": "dificil",
+    "name": "Difícil",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "notes": "just-like-you/partes/dificil.json"
+   },
+   {
+    "id": "segunda-voz",
+    "name": "Segunda voz",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "notes": "just-like-you/partes/segunda-voz.json"
+   },
+   {
+    "id": "bateria",
+    "name": "Bateria",
+    "group": "Base",
+    "sound": "bateria-rock",
+    "shift": 0,
+    "band": true,
+    "notes": "just-like-you/partes/bateria.json"
+   },
+   {
+    "id": "baixo",
+    "name": "Baixo",
+    "group": "Base",
+    "sound": "baixo",
+    "shift": 0,
+    "band": true,
+    "notes": "just-like-you/partes/baixo.json"
+   },
+   {
+    "id": "guitarra",
+    "name": "Guitarra",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "pan": -0.2,
+    "notes": "just-like-you/partes/guitarra.json"
+   }
+  ],
+  "mixes": [
+   {
+    "name": "Banda toda",
+    "voices": [
+     "bateria",
+     "baixo",
+     "guitarra"
+    ]
+   },
+   {
+    "name": "Só a bateria",
+    "voices": [
+     "bateria"
+    ]
+   },
+   {
+    "name": "Bateria e baixo",
+    "voices": [
+     "bateria",
+     "baixo"
+    ]
+   },
+   {
+    "name": "Sem bateria",
+    "voices": [
+     "baixo",
+     "guitarra"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "last-to-know",
+  "title": "Last to Know",
+  "by": "Three Days Grace",
+  "parts": [
+   {
+    "id": "facil",
+    "name": "Fácil",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "notes": "last-to-know/partes/facil.json"
+   },
+   {
+    "id": "media",
+    "name": "Melodia da voz",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "first": true,
+    "notes": "last-to-know/partes/media.json"
+   },
+   {
+    "id": "dificil",
+    "name": "Difícil",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "notes": "last-to-know/partes/dificil.json"
+   },
+   {
+    "id": "segunda-voz",
+    "name": "Segunda voz",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "notes": "last-to-know/partes/segunda-voz.json"
+   },
+   {
+    "id": "bateria",
+    "name": "Bateria",
+    "group": "Base",
+    "sound": "bateria-rock",
+    "shift": 0,
+    "band": true,
+    "notes": "last-to-know/partes/bateria.json"
+   },
+   {
+    "id": "baixo",
+    "name": "Baixo",
+    "group": "Base",
+    "sound": "baixo",
+    "shift": 0,
+    "band": true,
+    "made": true,
+    "notes": "last-to-know/partes/baixo.json"
+   },
+   {
+    "id": "piano",
+    "name": "Piano",
+    "group": "Base",
+    "sound": "piano",
+    "shift": 0,
+    "band": true,
+    "pan": -0.1,
+    "notes": "last-to-know/partes/piano.json"
+   },
+   {
+    "id": "violao",
+    "name": "Violão",
+    "group": "Guitarras",
+    "sound": "guitarra-limpa",
+    "shift": 0,
+    "band": true,
+    "pan": 0.35,
+    "notes": "last-to-know/partes/violao.json"
+   },
+   {
+    "id": "guitarra",
+    "name": "Guitarra",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "pan": -0.35,
+    "notes": "last-to-know/partes/guitarra.json"
+   }
+  ],
+  "mixes": [
+   {
+    "name": "Banda toda",
+    "voices": [
+     "bateria",
+     "baixo",
+     "piano",
+     "violao",
+     "guitarra"
+    ]
+   },
+   {
+    "name": "Só a bateria",
+    "voices": [
+     "bateria"
+    ]
+   },
+   {
+    "name": "Bateria e baixo",
+    "voices": [
+     "bateria",
+     "baixo"
+    ]
+   },
+   {
+    "name": "Sem bateria",
+    "voices": [
+     "baixo",
+     "piano",
+     "violao",
+     "guitarra"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "gone-forever",
+  "title": "Gone Forever",
+  "by": "Three Days Grace",
+  "parts": [
+   {
+    "id": "facil",
+    "name": "Fácil",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "notes": "gone-forever/partes/facil.json"
+   },
+   {
+    "id": "media",
+    "name": "Melodia da voz",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "first": true,
+    "notes": "gone-forever/partes/media.json"
+   },
+   {
+    "id": "dificil",
+    "name": "Difícil",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "notes": "gone-forever/partes/dificil.json"
+   },
+   {
+    "id": "bateria",
+    "name": "Bateria",
+    "group": "Base",
+    "sound": "bateria-rock",
+    "shift": 0,
+    "band": true,
+    "made": true,
+    "notes": "gone-forever/partes/bateria.json"
+   },
+   {
+    "id": "baixo",
+    "name": "Baixo",
+    "group": "Base",
+    "sound": "baixo",
+    "shift": 0,
+    "band": true,
+    "made": true,
+    "notes": "gone-forever/partes/baixo.json"
+   },
+   {
+    "id": "guitarra",
+    "name": "Guitarra",
+    "group": "Guitarras",
+    "sound": "guitarra-limpa",
+    "shift": 0,
+    "band": true,
+    "pan": -0.2,
+    "notes": "gone-forever/partes/guitarra.json"
+   }
+  ],
+  "mixes": [
+   {
+    "name": "Banda toda",
+    "voices": [
+     "bateria",
+     "baixo",
+     "guitarra"
+    ]
+   },
+   {
+    "name": "Só a bateria",
+    "voices": [
+     "bateria"
+    ]
+   },
+   {
+    "name": "Bateria e baixo",
+    "voices": [
+     "bateria",
+     "baixo"
+    ]
+   },
+   {
+    "name": "Sem bateria",
+    "voices": [
+     "baixo",
+     "guitarra"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "pain",
+  "title": "Pain",
+  "by": "Three Days Grace",
+  "parts": [
+   {
+    "id": "facil",
+    "name": "Fácil",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "notes": "pain/partes/facil.json"
+   },
+   {
+    "id": "media",
+    "name": "Melodia da voz",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "first": true,
+    "notes": "pain/partes/media.json"
+   },
+   {
+    "id": "dificil",
+    "name": "Difícil",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "notes": "pain/partes/dificil.json"
+   },
+   {
+    "id": "bateria",
+    "name": "Bateria",
+    "group": "Base",
+    "sound": "bateria-rock",
+    "shift": 0,
+    "band": true,
+    "notes": "pain/partes/bateria.json"
+   },
+   {
+    "id": "baixo",
+    "name": "Baixo",
+    "group": "Base",
+    "sound": "baixo",
+    "shift": 0,
+    "band": true,
+    "notes": "pain/partes/baixo.json"
+   },
+   {
+    "id": "guitarra",
+    "name": "Guitarra",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "pan": -0.2,
+    "notes": "pain/partes/guitarra.json"
+   }
+  ],
+  "mixes": [
+   {
+    "name": "Banda toda",
+    "voices": [
+     "bateria",
+     "baixo",
+     "guitarra"
+    ]
+   },
+   {
+    "name": "Só a bateria",
+    "voices": [
+     "bateria"
+    ]
+   },
+   {
+    "name": "Bateria e baixo",
+    "voices": [
+     "bateria",
+     "baixo"
+    ]
+   },
+   {
+    "name": "Sem bateria",
+    "voices": [
+     "baixo",
+     "guitarra"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "its-all-over",
+  "title": "It's All Over",
+  "by": "Three Days Grace",
+  "parts": [
+   {
+    "id": "facil",
+    "name": "Fácil",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "notes": "its-all-over/partes/facil.json"
+   },
+   {
+    "id": "media",
+    "name": "Melodia da voz",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "first": true,
+    "notes": "its-all-over/partes/media.json"
+   },
+   {
+    "id": "dificil",
+    "name": "Difícil",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "notes": "its-all-over/partes/dificil.json"
+   },
+   {
+    "id": "bateria",
+    "name": "Bateria",
+    "group": "Base",
+    "sound": "bateria-rock",
+    "shift": 0,
+    "band": true,
+    "notes": "its-all-over/partes/bateria.json"
+   },
+   {
+    "id": "baixo",
+    "name": "Baixo",
+    "group": "Base",
+    "sound": "baixo",
+    "shift": 0,
+    "band": true,
+    "notes": "its-all-over/partes/baixo.json"
+   },
+   {
+    "id": "guitarra-1",
+    "name": "Guitarra 1",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "pan": -0.45,
+    "notes": "its-all-over/partes/guitarra-1.json"
+   },
+   {
+    "id": "guitarra-2",
+    "name": "Guitarra 2",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "pan": 0.45,
+    "notes": "its-all-over/partes/guitarra-2.json"
+   }
+  ],
+  "mixes": [
+   {
+    "name": "Banda toda",
+    "voices": [
+     "bateria",
+     "baixo",
+     "guitarra-1",
+     "guitarra-2"
+    ]
+   },
+   {
+    "name": "Só a bateria",
+    "voices": [
+     "bateria"
+    ]
+   },
+   {
+    "name": "Bateria e baixo",
+    "voices": [
+     "bateria",
+     "baixo"
+    ]
+   },
+   {
+    "name": "Sem bateria",
+    "voices": [
+     "baixo",
+     "guitarra-1",
+     "guitarra-2"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "afterlife",
+  "title": "Afterlife",
+  "by": "Avenged Sevenfold",
+  "parts": [
+   {
+    "id": "facil",
+    "name": "Fácil",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "notes": "afterlife/partes/facil.json"
+   },
+   {
+    "id": "media",
+    "name": "Melodia da voz",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "first": true,
+    "notes": "afterlife/partes/media.json"
+   },
+   {
+    "id": "dificil",
+    "name": "Difícil",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "notes": "afterlife/partes/dificil.json"
+   },
+   {
+    "id": "segunda-voz",
+    "name": "Segunda voz",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "notes": "afterlife/partes/segunda-voz.json"
+   },
+   {
+    "id": "bateria",
+    "name": "Bateria",
+    "group": "Base",
+    "sound": "bateria-metal",
+    "shift": 0,
+    "band": true,
+    "notes": "afterlife/partes/bateria.json"
+   },
+   {
+    "id": "baixo",
+    "name": "Baixo",
+    "group": "Base",
+    "sound": "baixo",
+    "shift": 0,
+    "band": true,
+    "notes": "afterlife/partes/baixo.json"
+   },
+   {
+    "id": "orquestra-1",
+    "name": "Orquestra 1",
+    "group": "Cordas",
+    "sound": "violinos",
+    "shift": 0,
+    "band": true,
+    "pan": -0.3,
+    "notes": "afterlife/partes/orquestra-1.json"
+   },
+   {
+    "id": "orquestra-2",
+    "name": "Orquestra 2",
+    "group": "Cordas",
+    "sound": "violinos",
+    "shift": 0,
+    "band": true,
+    "pan": 0.3,
+    "notes": "afterlife/partes/orquestra-2.json"
+   },
+   {
+    "id": "guitarra-1",
+    "name": "Guitarra 1",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "pan": -0.55,
+    "notes": "afterlife/partes/guitarra-1.json"
+   },
+   {
+    "id": "guitarra-2",
+    "name": "Guitarra 2",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "pan": 0.55,
+    "notes": "afterlife/partes/guitarra-2.json"
+   },
+   {
+    "id": "solo-1",
+    "name": "Guitarra solo 1",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "pan": -0.15,
+    "notes": "afterlife/partes/solo-1.json"
+   },
+   {
+    "id": "solo-2",
+    "name": "Guitarra solo 2",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "pan": 0.2,
+    "notes": "afterlife/partes/solo-2.json"
+   }
+  ],
+  "mixes": [
+   {
+    "name": "Banda toda",
+    "voices": [
+     "bateria",
+     "baixo",
+     "orquestra-1",
+     "orquestra-2",
+     "guitarra-1",
+     "guitarra-2",
+     "solo-1",
+     "solo-2"
+    ]
+   },
+   {
+    "name": "Só a bateria",
+    "voices": [
+     "bateria"
+    ]
+   },
+   {
+    "name": "Bateria e baixo",
+    "voices": [
+     "bateria",
+     "baixo"
+    ]
+   },
+   {
+    "name": "Sem bateria",
+    "voices": [
+     "baixo",
+     "orquestra-1",
+     "orquestra-2",
+     "guitarra-1",
+     "guitarra-2",
+     "solo-1",
+     "solo-2"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "scream",
+  "title": "Scream",
+  "by": "Avenged Sevenfold",
+  "parts": [
+   {
+    "id": "facil",
+    "name": "Fácil",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "notes": "scream/partes/facil.json"
+   },
+   {
+    "id": "media",
+    "name": "Melodia da voz",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "first": true,
+    "notes": "scream/partes/media.json"
+   },
+   {
+    "id": "dificil",
+    "name": "Difícil",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "notes": "scream/partes/dificil.json"
+   },
+   {
+    "id": "bateria",
+    "name": "Bateria",
+    "group": "Base",
+    "sound": "bateria-metal",
+    "shift": 0,
+    "band": true,
+    "notes": "scream/partes/bateria.json"
+   },
+   {
+    "id": "baixo",
+    "name": "Baixo",
+    "group": "Base",
+    "sound": "baixo",
+    "shift": 0,
+    "band": true,
+    "notes": "scream/partes/baixo.json"
+   },
+   {
+    "id": "guitarra-1",
+    "name": "Guitarra 1",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "pan": -0.55,
+    "notes": "scream/partes/guitarra-1.json"
+   },
+   {
+    "id": "guitarra-2",
+    "name": "Guitarra 2",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "pan": 0.55,
+    "notes": "scream/partes/guitarra-2.json"
+   },
+   {
+    "id": "solo-1",
+    "name": "Guitarra solo 1",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "pan": -0.15,
+    "notes": "scream/partes/solo-1.json"
+   },
+   {
+    "id": "solo-2",
+    "name": "Guitarra solo 2",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "pan": 0.2,
+    "notes": "scream/partes/solo-2.json"
+   },
+   {
+    "id": "limpa",
+    "name": "Guitarra limpa",
+    "group": "Guitarras",
+    "sound": "guitarra-limpa",
+    "shift": 0,
+    "band": true,
+    "notes": "scream/partes/limpa.json"
+   }
+  ],
+  "mixes": [
+   {
+    "name": "Banda toda",
+    "voices": [
+     "bateria",
+     "baixo",
+     "guitarra-1",
+     "guitarra-2",
+     "solo-1",
+     "solo-2",
+     "limpa"
+    ]
+   },
+   {
+    "name": "Só a bateria",
+    "voices": [
+     "bateria"
+    ]
+   },
+   {
+    "name": "Bateria e baixo",
+    "voices": [
+     "bateria",
+     "baixo"
+    ]
+   },
+   {
+    "name": "Sem bateria",
+    "voices": [
+     "baixo",
+     "guitarra-1",
+     "guitarra-2",
+     "solo-1",
+     "solo-2",
+     "limpa"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "carry-on",
+  "title": "Carry On",
+  "by": "Avenged Sevenfold",
+  "parts": [
+   {
+    "id": "facil",
+    "name": "Fácil",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "notes": "carry-on/partes/facil.json"
+   },
+   {
+    "id": "media",
+    "name": "Melodia da voz",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "first": true,
+    "notes": "carry-on/partes/media.json"
+   },
+   {
+    "id": "dificil",
+    "name": "Difícil",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "notes": "carry-on/partes/dificil.json"
+   },
+   {
+    "id": "bateria",
+    "name": "Bateria",
+    "group": "Base",
+    "sound": "bateria-metal",
+    "shift": 0,
+    "band": true,
+    "notes": "carry-on/partes/bateria.json"
+   },
+   {
+    "id": "baixo",
+    "name": "Baixo",
+    "group": "Base",
+    "sound": "baixo",
+    "shift": 0,
+    "band": true,
+    "notes": "carry-on/partes/baixo.json"
+   },
+   {
+    "id": "solo-1",
+    "name": "Guitarra solo 1",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "pan": -0.35,
+    "notes": "carry-on/partes/solo-1.json"
+   },
+   {
+    "id": "solo-2",
+    "name": "Guitarra solo 2",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "pan": 0.35,
+    "notes": "carry-on/partes/solo-2.json"
+   },
+   {
+    "id": "guitarra",
+    "name": "Guitarra base",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "notes": "carry-on/partes/guitarra.json"
+   }
+  ],
+  "mixes": [
+   {
+    "name": "Banda toda",
+    "voices": [
+     "bateria",
+     "baixo",
+     "solo-1",
+     "solo-2",
+     "guitarra"
+    ]
+   },
+   {
+    "name": "Só a bateria",
+    "voices": [
+     "bateria"
+    ]
+   },
+   {
+    "name": "Bateria e baixo",
+    "voices": [
+     "bateria",
+     "baixo"
+    ]
+   },
+   {
+    "name": "Sem bateria",
+    "voices": [
+     "baixo",
+     "solo-1",
+     "solo-2",
+     "guitarra"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "acid-rain",
+  "title": "Acid Rain",
+  "by": "Avenged Sevenfold",
+  "parts": [
+   {
+    "id": "facil",
+    "name": "Fácil",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "notes": "acid-rain/partes/facil.json"
+   },
+   {
+    "id": "media",
+    "name": "Melodia da voz",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "first": true,
+    "notes": "acid-rain/partes/media.json"
+   },
+   {
+    "id": "dificil",
+    "name": "Difícil",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "notes": "acid-rain/partes/dificil.json"
+   },
+   {
+    "id": "bateria",
+    "name": "Bateria",
+    "group": "Base",
+    "sound": "bateria-metal",
+    "shift": 0,
+    "band": true,
+    "notes": "acid-rain/partes/bateria.json"
+   },
+   {
+    "id": "baixo",
+    "name": "Baixo",
+    "group": "Base",
+    "sound": "baixo",
+    "shift": 0,
+    "band": true,
+    "notes": "acid-rain/partes/baixo.json"
+   },
+   {
+    "id": "piano-1",
+    "name": "Piano (mão esquerda)",
+    "group": "Base",
+    "sound": "piano",
+    "shift": 0,
+    "band": true,
+    "pan": -0.1,
+    "notes": "acid-rain/partes/piano-1.json"
+   },
+   {
+    "id": "piano-2",
+    "name": "Piano (mão direita)",
+    "group": "Base",
+    "sound": "piano",
+    "shift": 0,
+    "band": true,
+    "pan": 0.1,
+    "notes": "acid-rain/partes/piano-2.json"
+   },
+   {
+    "id": "cordas",
+    "name": "Cordas",
+    "group": "Cordas",
+    "sound": "violinos",
+    "shift": 0,
+    "band": true,
+    "pan": -0.25,
+    "notes": "acid-rain/partes/cordas.json"
+   },
+   {
+    "id": "limpa",
+    "name": "Guitarra limpa",
+    "group": "Guitarras",
+    "sound": "guitarra-limpa",
+    "shift": 0,
+    "band": true,
+    "pan": 0.35,
+    "notes": "acid-rain/partes/limpa.json"
+   },
+   {
+    "id": "solo",
+    "name": "Guitarra solo",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "notes": "acid-rain/partes/solo.json"
+   }
+  ],
+  "mixes": [
+   {
+    "name": "Banda toda",
+    "voices": [
+     "bateria",
+     "baixo",
+     "piano-1",
+     "piano-2",
+     "cordas",
+     "limpa",
+     "solo"
+    ]
+   },
+   {
+    "name": "Só a bateria",
+    "voices": [
+     "bateria"
+    ]
+   },
+   {
+    "name": "Bateria e baixo",
+    "voices": [
+     "bateria",
+     "baixo"
+    ]
+   },
+   {
+    "name": "Sem bateria",
+    "voices": [
+     "baixo",
+     "piano-1",
+     "piano-2",
+     "cordas",
+     "limpa",
+     "solo"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "i-wont-see-you-tonight",
+  "title": "I Won't See You Tonight (parte 1)",
+  "by": "Avenged Sevenfold",
+  "parts": [
+   {
+    "id": "facil",
+    "name": "Fácil",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "notes": "i-wont-see-you-tonight/partes/facil.json"
+   },
+   {
+    "id": "media",
+    "name": "Melodia da voz",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "first": true,
+    "notes": "i-wont-see-you-tonight/partes/media.json"
+   },
+   {
+    "id": "dificil",
+    "name": "Difícil",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "notes": "i-wont-see-you-tonight/partes/dificil.json"
+   },
+   {
+    "id": "bateria",
+    "name": "Bateria",
+    "group": "Base",
+    "sound": "bateria-metal",
+    "shift": 0,
+    "band": true,
+    "notes": "i-wont-see-you-tonight/partes/bateria.json"
+   },
+   {
+    "id": "baixo",
+    "name": "Baixo",
+    "group": "Base",
+    "sound": "baixo",
+    "shift": 0,
+    "band": true,
+    "notes": "i-wont-see-you-tonight/partes/baixo.json"
+   },
+   {
+    "id": "piano",
+    "name": "Piano",
+    "group": "Base",
+    "sound": "piano",
+    "shift": 0,
+    "band": true,
+    "notes": "i-wont-see-you-tonight/partes/piano.json"
+   },
+   {
+    "id": "cordas-1",
+    "name": "Cordas 1",
+    "group": "Cordas",
+    "sound": "violinos",
+    "shift": 0,
+    "band": true,
+    "pan": -0.3,
+    "notes": "i-wont-see-you-tonight/partes/cordas-1.json"
+   },
+   {
+    "id": "cordas-2",
+    "name": "Cordas 2",
+    "group": "Cordas",
+    "sound": "violinos",
+    "shift": 0,
+    "band": true,
+    "pan": 0.3,
+    "notes": "i-wont-see-you-tonight/partes/cordas-2.json"
+   },
+   {
+    "id": "cordas-3",
+    "name": "Cordas 3",
+    "group": "Cordas",
+    "sound": "violinos",
+    "shift": 0,
+    "band": true,
+    "notes": "i-wont-see-you-tonight/partes/cordas-3.json"
+   },
+   {
+    "id": "solo",
+    "name": "Guitarra solo",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "notes": "i-wont-see-you-tonight/partes/solo.json"
+   },
+   {
+    "id": "guitarra-1",
+    "name": "Guitarra 1",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "pan": -0.55,
+    "notes": "i-wont-see-you-tonight/partes/guitarra-1.json"
+   },
+   {
+    "id": "guitarra-2",
+    "name": "Guitarra 2",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "pan": 0.55,
+    "notes": "i-wont-see-you-tonight/partes/guitarra-2.json"
+   }
+  ],
+  "mixes": [
+   {
+    "name": "Banda toda",
+    "voices": [
+     "bateria",
+     "baixo",
+     "piano",
+     "cordas-1",
+     "cordas-2",
+     "cordas-3",
+     "solo",
+     "guitarra-1",
+     "guitarra-2"
+    ]
+   },
+   {
+    "name": "Só a bateria",
+    "voices": [
+     "bateria"
+    ]
+   },
+   {
+    "name": "Bateria e baixo",
+    "voices": [
+     "bateria",
+     "baixo"
+    ]
+   },
+   {
+    "name": "Sem bateria",
+    "voices": [
+     "baixo",
+     "piano",
+     "cordas-1",
+     "cordas-2",
+     "cordas-3",
+     "solo",
+     "guitarra-1",
+     "guitarra-2"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "strength-of-the-world",
+  "title": "Strength of the World",
+  "by": "Avenged Sevenfold",
+  "parts": [
+   {
+    "id": "facil",
+    "name": "Fácil",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "notes": "strength-of-the-world/partes/facil.json"
+   },
+   {
+    "id": "media",
+    "name": "Melodia da voz",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "first": true,
+    "notes": "strength-of-the-world/partes/media.json"
+   },
+   {
+    "id": "dificil",
+    "name": "Difícil",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "notes": "strength-of-the-world/partes/dificil.json"
+   },
+   {
+    "id": "segunda-voz",
+    "name": "Segunda voz",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "notes": "strength-of-the-world/partes/segunda-voz.json"
+   },
+   {
+    "id": "bateria",
+    "name": "Bateria",
+    "group": "Base",
+    "sound": "bateria-metal",
+    "shift": 0,
+    "band": true,
+    "notes": "strength-of-the-world/partes/bateria.json"
+   },
+   {
+    "id": "baixo",
+    "name": "Baixo",
+    "group": "Base",
+    "sound": "baixo",
+    "shift": 0,
+    "band": true,
+    "notes": "strength-of-the-world/partes/baixo.json"
+   },
+   {
+    "id": "violao-1",
+    "name": "Violão 1",
+    "group": "Guitarras",
+    "sound": "guitarra-limpa",
+    "shift": 0,
+    "band": true,
+    "pan": -0.4,
+    "notes": "strength-of-the-world/partes/violao-1.json"
+   },
+   {
+    "id": "violao-2",
+    "name": "Violão 2",
+    "group": "Guitarras",
+    "sound": "guitarra-limpa",
+    "shift": 0,
+    "band": true,
+    "pan": 0.4,
+    "notes": "strength-of-the-world/partes/violao-2.json"
+   },
+   {
+    "id": "guitarra-1",
+    "name": "Guitarra 1",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "pan": -0.55,
+    "notes": "strength-of-the-world/partes/guitarra-1.json"
+   },
+   {
+    "id": "guitarra-2",
+    "name": "Guitarra 2",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "pan": 0.55,
+    "notes": "strength-of-the-world/partes/guitarra-2.json"
+   },
+   {
+    "id": "violino",
+    "name": "Violino",
+    "group": "Cordas",
+    "sound": "violino",
+    "shift": 0,
+    "band": true,
+    "pan": 0.1,
+    "notes": "strength-of-the-world/partes/violino.json"
+   },
+   {
+    "id": "violinos",
+    "name": "Violinos",
+    "group": "Cordas",
+    "sound": "violinos",
+    "shift": 0,
+    "band": true,
+    "pan": -0.25,
+    "notes": "strength-of-the-world/partes/violinos.json"
+   },
+   {
+    "id": "orquestra",
+    "name": "Orquestra",
+    "group": "Cordas",
+    "sound": "cellos",
+    "shift": 0,
+    "band": true,
+    "pan": 0.25,
+    "notes": "strength-of-the-world/partes/orquestra.json"
+   },
+   {
+    "id": "flauta",
+    "name": "Flauta",
+    "group": "Cordas",
+    "sound": "flauta",
+    "shift": 0,
+    "band": true,
+    "pan": -0.1,
+    "notes": "strength-of-the-world/partes/flauta.json"
+   }
+  ],
+  "mixes": [
+   {
+    "name": "Banda toda",
+    "voices": [
+     "bateria",
+     "baixo",
+     "violao-1",
+     "violao-2",
+     "guitarra-1",
+     "guitarra-2",
+     "violino",
+     "violinos",
+     "orquestra",
+     "flauta"
+    ]
+   },
+   {
+    "name": "Só a bateria",
+    "voices": [
+     "bateria"
+    ]
+   },
+   {
+    "name": "Bateria e baixo",
+    "voices": [
+     "bateria",
+     "baixo"
+    ]
+   },
+   {
+    "name": "Sem bateria",
+    "voices": [
+     "baixo",
+     "violao-1",
+     "violao-2",
+     "guitarra-1",
+     "guitarra-2",
+     "violino",
+     "violinos",
+     "orquestra",
+     "flauta"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "warmness-on-the-soul",
+  "title": "Warmness on the Soul",
+  "by": "Avenged Sevenfold",
+  "parts": [
+   {
+    "id": "facil",
+    "name": "Fácil",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "notes": "warmness-on-the-soul/partes/facil.json"
+   },
+   {
+    "id": "media",
+    "name": "Melodia da voz",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "first": true,
+    "notes": "warmness-on-the-soul/partes/media.json"
+   },
+   {
+    "id": "dificil",
+    "name": "Difícil",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "notes": "warmness-on-the-soul/partes/dificil.json"
+   },
+   {
+    "id": "segunda-voz",
+    "name": "Segunda voz",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "notes": "warmness-on-the-soul/partes/segunda-voz.json"
+   },
+   {
+    "id": "bateria",
+    "name": "Bateria",
+    "group": "Base",
+    "sound": "bateria-rock",
+    "shift": 0,
+    "band": true,
+    "notes": "warmness-on-the-soul/partes/bateria.json"
+   },
+   {
+    "id": "baixo",
+    "name": "Baixo",
+    "group": "Base",
+    "sound": "baixo",
+    "shift": 0,
+    "band": true,
+    "notes": "warmness-on-the-soul/partes/baixo.json"
+   },
+   {
+    "id": "piano-1",
+    "name": "Piano (mão direita)",
+    "group": "Base",
+    "sound": "piano",
+    "shift": 0,
+    "band": true,
+    "pan": 0.1,
+    "notes": "warmness-on-the-soul/partes/piano-1.json"
+   },
+   {
+    "id": "piano-2",
+    "name": "Piano (mão esquerda)",
+    "group": "Base",
+    "sound": "piano",
+    "shift": 0,
+    "band": true,
+    "pan": -0.1,
+    "notes": "warmness-on-the-soul/partes/piano-2.json"
+   },
+   {
+    "id": "violao",
+    "name": "Violão",
+    "group": "Guitarras",
+    "sound": "guitarra-limpa",
+    "shift": 0,
+    "band": true,
+    "pan": -0.35,
+    "notes": "warmness-on-the-soul/partes/violao.json"
+   },
+   {
+    "id": "guitarra",
+    "name": "Guitarra",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "pan": 0.35,
+    "notes": "warmness-on-the-soul/partes/guitarra.json"
+   }
+  ],
+  "mixes": [
+   {
+    "name": "Banda toda",
+    "voices": [
+     "bateria",
+     "baixo",
+     "piano-1",
+     "piano-2",
+     "violao",
+     "guitarra"
+    ]
+   },
+   {
+    "name": "Só a bateria",
+    "voices": [
+     "bateria"
+    ]
+   },
+   {
+    "name": "Bateria e baixo",
+    "voices": [
+     "bateria",
+     "baixo"
+    ]
+   },
+   {
+    "name": "Sem bateria",
+    "voices": [
+     "baixo",
+     "piano-1",
+     "piano-2",
+     "violao",
+     "guitarra"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "betrayed",
+  "title": "Betrayed",
+  "by": "Avenged Sevenfold",
+  "parts": [
+   {
+    "id": "facil",
+    "name": "Fácil",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "notes": "betrayed/partes/facil.json"
+   },
+   {
+    "id": "media",
+    "name": "Melodia da voz",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "first": true,
+    "notes": "betrayed/partes/media.json"
+   },
+   {
+    "id": "dificil",
+    "name": "Difícil",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "notes": "betrayed/partes/dificil.json"
+   },
+   {
+    "id": "segunda-voz",
+    "name": "Segunda voz",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "notes": "betrayed/partes/segunda-voz.json"
+   },
+   {
+    "id": "bateria",
+    "name": "Bateria",
+    "group": "Base",
+    "sound": "bateria-metal",
+    "shift": 0,
+    "band": true,
+    "notes": "betrayed/partes/bateria.json"
+   },
+   {
+    "id": "baixo",
+    "name": "Baixo",
+    "group": "Base",
+    "sound": "baixo",
+    "shift": 0,
+    "band": true,
+    "notes": "betrayed/partes/baixo.json"
+   },
+   {
+    "id": "guitarra-1",
+    "name": "Guitarra 1",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "pan": -0.55,
+    "notes": "betrayed/partes/guitarra-1.json"
+   },
+   {
+    "id": "guitarra-2",
+    "name": "Guitarra 2",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "pan": 0.55,
+    "notes": "betrayed/partes/guitarra-2.json"
+   },
+   {
+    "id": "limpa-1",
+    "name": "Guitarra limpa 1",
+    "group": "Guitarras",
+    "sound": "guitarra-limpa",
+    "shift": 0,
+    "band": true,
+    "pan": -0.35,
+    "notes": "betrayed/partes/limpa-1.json"
+   },
+   {
+    "id": "limpa-2",
+    "name": "Guitarra limpa 2",
+    "group": "Guitarras",
+    "sound": "guitarra-limpa",
+    "shift": 0,
+    "band": true,
+    "pan": 0.35,
+    "notes": "betrayed/partes/limpa-2.json"
+   },
+   {
+    "id": "guitarra-3",
+    "name": "Guitarra 3",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "notes": "betrayed/partes/guitarra-3.json"
+   },
+   {
+    "id": "solo-1",
+    "name": "Guitarra solo 1",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "pan": 0.2,
+    "notes": "betrayed/partes/solo-1.json"
+   },
+   {
+    "id": "solo-2",
+    "name": "Guitarra solo 2",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "pan": -0.2,
+    "notes": "betrayed/partes/solo-2.json"
+   }
+  ],
+  "mixes": [
+   {
+    "name": "Banda toda",
+    "voices": [
+     "bateria",
+     "baixo",
+     "guitarra-1",
+     "guitarra-2",
+     "limpa-1",
+     "limpa-2",
+     "guitarra-3",
+     "solo-1",
+     "solo-2"
+    ]
+   },
+   {
+    "name": "Só a bateria",
+    "voices": [
+     "bateria"
+    ]
+   },
+   {
+    "name": "Bateria e baixo",
+    "voices": [
+     "bateria",
+     "baixo"
+    ]
+   },
+   {
+    "name": "Sem bateria",
+    "voices": [
+     "baixo",
+     "guitarra-1",
+     "guitarra-2",
+     "limpa-1",
+     "limpa-2",
+     "guitarra-3",
+     "solo-1",
+     "solo-2"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "brompton-cocktail",
+  "title": "Brompton Cocktail",
+  "by": "Avenged Sevenfold",
+  "parts": [
+   {
+    "id": "facil",
+    "name": "Fácil",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "notes": "brompton-cocktail/partes/facil.json"
+   },
+   {
+    "id": "media",
+    "name": "Melodia da voz",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "first": true,
+    "notes": "brompton-cocktail/partes/media.json"
+   },
+   {
+    "id": "dificil",
+    "name": "Difícil",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "notes": "brompton-cocktail/partes/dificil.json"
+   },
+   {
+    "id": "segunda-voz",
+    "name": "Segunda voz",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "notes": "brompton-cocktail/partes/segunda-voz.json"
+   },
+   {
+    "id": "bateria",
+    "name": "Bateria",
+    "group": "Base",
+    "sound": "bateria-metal",
+    "shift": 0,
+    "band": true,
+    "notes": "brompton-cocktail/partes/bateria.json"
+   },
+   {
+    "id": "baixo",
+    "name": "Baixo",
+    "group": "Base",
+    "sound": "baixo",
+    "shift": 0,
+    "band": true,
+    "notes": "brompton-cocktail/partes/baixo.json"
+   },
+   {
+    "id": "cordas",
+    "name": "Cordas",
+    "group": "Cordas",
+    "sound": "violinos",
+    "shift": 0,
+    "band": true,
+    "pan": 0.2,
+    "notes": "brompton-cocktail/partes/cordas.json"
+   },
+   {
+    "id": "guitarra-1",
+    "name": "Guitarra 1",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "pan": -0.55,
+    "notes": "brompton-cocktail/partes/guitarra-1.json"
+   },
+   {
+    "id": "guitarra-2",
+    "name": "Guitarra 2",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "pan": 0.55,
+    "notes": "brompton-cocktail/partes/guitarra-2.json"
+   }
+  ],
+  "mixes": [
+   {
+    "name": "Banda toda",
+    "voices": [
+     "bateria",
+     "baixo",
+     "cordas",
+     "guitarra-1",
+     "guitarra-2"
+    ]
+   },
+   {
+    "name": "Só a bateria",
+    "voices": [
+     "bateria"
+    ]
+   },
+   {
+    "name": "Bateria e baixo",
+    "voices": [
+     "bateria",
+     "baixo"
+    ]
+   },
+   {
+    "name": "Sem bateria",
+    "voices": [
+     "baixo",
+     "cordas",
+     "guitarra-1",
+     "guitarra-2"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "burn-it-down",
+  "title": "Burn It Down",
+  "by": "Avenged Sevenfold",
+  "parts": [
+   {
+    "id": "facil",
+    "name": "Fácil",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "notes": "burn-it-down/partes/facil.json"
+   },
+   {
+    "id": "media",
+    "name": "Melodia da voz",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "first": true,
+    "notes": "burn-it-down/partes/media.json"
+   },
+   {
+    "id": "dificil",
+    "name": "Difícil",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "notes": "burn-it-down/partes/dificil.json"
+   },
+   {
+    "id": "segunda-voz",
+    "name": "Segunda voz",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "notes": "burn-it-down/partes/segunda-voz.json"
+   },
+   {
+    "id": "bateria",
+    "name": "Bateria",
+    "group": "Base",
+    "sound": "bateria-metal",
+    "shift": 0,
+    "band": true,
+    "notes": "burn-it-down/partes/bateria.json"
+   },
+   {
+    "id": "baixo",
+    "name": "Baixo",
+    "group": "Base",
+    "sound": "baixo",
+    "shift": 0,
+    "band": true,
+    "notes": "burn-it-down/partes/baixo.json"
+   },
+   {
+    "id": "guitarra-1",
+    "name": "Guitarra 1",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "pan": -0.55,
+    "notes": "burn-it-down/partes/guitarra-1.json"
+   },
+   {
+    "id": "guitarra-2",
+    "name": "Guitarra 2",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "pan": 0.55,
+    "notes": "burn-it-down/partes/guitarra-2.json"
+   },
+   {
+    "id": "solo-1",
+    "name": "Guitarra solo 1",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "pan": -0.2,
+    "notes": "burn-it-down/partes/solo-1.json"
+   },
+   {
+    "id": "solo-2",
+    "name": "Guitarra solo 2",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "pan": 0.2,
+    "notes": "burn-it-down/partes/solo-2.json"
+   }
+  ],
+  "mixes": [
+   {
+    "name": "Banda toda",
+    "voices": [
+     "bateria",
+     "baixo",
+     "guitarra-1",
+     "guitarra-2",
+     "solo-1",
+     "solo-2"
+    ]
+   },
+   {
+    "name": "Só a bateria",
+    "voices": [
+     "bateria"
+    ]
+   },
+   {
+    "name": "Bateria e baixo",
+    "voices": [
+     "bateria",
+     "baixo"
+    ]
+   },
+   {
+    "name": "Sem bateria",
+    "voices": [
+     "baixo",
+     "guitarra-1",
+     "guitarra-2",
+     "solo-1",
+     "solo-2"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "sidewinder",
+  "title": "Sidewinder",
+  "by": "Avenged Sevenfold",
+  "parts": [
+   {
+    "id": "facil",
+    "name": "Fácil",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "notes": "sidewinder/partes/facil.json"
+   },
+   {
+    "id": "media",
+    "name": "Melodia da voz",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "first": true,
+    "notes": "sidewinder/partes/media.json"
+   },
+   {
+    "id": "dificil",
+    "name": "Difícil",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "notes": "sidewinder/partes/dificil.json"
+   },
+   {
+    "id": "bateria",
+    "name": "Bateria",
+    "group": "Base",
+    "sound": "bateria-metal",
+    "shift": 0,
+    "band": true,
+    "notes": "sidewinder/partes/bateria.json"
+   },
+   {
+    "id": "percussao",
+    "name": "Percussão",
+    "group": "Base",
+    "sound": "percussao",
+    "shift": 0,
+    "band": true,
+    "pan": 0.2,
+    "notes": "sidewinder/partes/percussao.json"
+   },
+   {
+    "id": "baixo",
+    "name": "Baixo",
+    "group": "Base",
+    "sound": "baixo",
+    "shift": 0,
+    "band": true,
+    "notes": "sidewinder/partes/baixo.json"
+   },
+   {
+    "id": "guitarra-1",
+    "name": "Guitarra 1",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "pan": -0.5,
+    "notes": "sidewinder/partes/guitarra-1.json"
+   },
+   {
+    "id": "guitarra-2",
+    "name": "Guitarra 2",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "pan": 0.5,
+    "notes": "sidewinder/partes/guitarra-2.json"
+   },
+   {
+    "id": "guitarra-3",
+    "name": "Guitarra 3",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "notes": "sidewinder/partes/guitarra-3.json"
+   },
+   {
+    "id": "violao-1",
+    "name": "Violão 1",
+    "group": "Guitarras",
+    "sound": "guitarra-limpa",
+    "shift": 0,
+    "band": true,
+    "pan": -0.35,
+    "notes": "sidewinder/partes/violao-1.json"
+   },
+   {
+    "id": "violao-2",
+    "name": "Violão 2",
+    "group": "Guitarras",
+    "sound": "guitarra-limpa",
+    "shift": 0,
+    "band": true,
+    "pan": 0.35,
+    "notes": "sidewinder/partes/violao-2.json"
+   },
+   {
+    "id": "violao-3",
+    "name": "Violão 3",
+    "group": "Guitarras",
+    "sound": "guitarra-limpa",
+    "shift": 0,
+    "band": true,
+    "pan": 0.1,
+    "notes": "sidewinder/partes/violao-3.json"
+   }
+  ],
+  "mixes": [
+   {
+    "name": "Banda toda",
+    "voices": [
+     "bateria",
+     "percussao",
+     "baixo",
+     "guitarra-1",
+     "guitarra-2",
+     "guitarra-3",
+     "violao-1",
+     "violao-2",
+     "violao-3"
+    ]
+   },
+   {
+    "name": "Só a bateria",
+    "voices": [
+     "bateria"
+    ]
+   },
+   {
+    "name": "Bateria e baixo",
+    "voices": [
+     "bateria",
+     "baixo"
+    ]
+   },
+   {
+    "name": "Sem bateria",
+    "voices": [
+     "percussao",
+     "baixo",
+     "guitarra-1",
+     "guitarra-2",
+     "guitarra-3",
+     "violao-1",
+     "violao-2",
+     "violao-3"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "chapter-four",
+  "title": "Chapter Four",
+  "by": "Avenged Sevenfold",
+  "parts": [
+   {
+    "id": "facil",
+    "name": "Fácil",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "notes": "chapter-four/partes/facil.json"
+   },
+   {
+    "id": "media",
+    "name": "Melodia da voz",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "first": true,
+    "notes": "chapter-four/partes/media.json"
+   },
+   {
+    "id": "dificil",
+    "name": "Difícil",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "level": true,
+    "notes": "chapter-four/partes/dificil.json"
+   },
+   {
+    "id": "segunda-voz",
+    "name": "Segunda voz",
+    "group": "Solo",
+    "sound": "sax",
+    "shift": -9,
+    "notes": "chapter-four/partes/segunda-voz.json"
+   },
+   {
+    "id": "bateria",
+    "name": "Bateria",
+    "group": "Base",
+    "sound": "bateria-metal",
+    "shift": 0,
+    "band": true,
+    "notes": "chapter-four/partes/bateria.json"
+   },
+   {
+    "id": "baixo",
+    "name": "Baixo",
+    "group": "Base",
+    "sound": "baixo",
+    "shift": 0,
+    "band": true,
+    "notes": "chapter-four/partes/baixo.json"
+   },
+   {
+    "id": "guitarra-1",
+    "name": "Guitarra 1",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "pan": -0.5,
+    "notes": "chapter-four/partes/guitarra-1.json"
+   },
+   {
+    "id": "guitarra-2",
+    "name": "Guitarra 2",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "pan": 0.5,
+    "notes": "chapter-four/partes/guitarra-2.json"
+   },
+   {
+    "id": "guitarra-3",
+    "name": "Guitarra 3",
+    "group": "Guitarras",
+    "sound": "guitarra-metal",
+    "shift": 0,
+    "band": true,
+    "notes": "chapter-four/partes/guitarra-3.json"
+   }
+  ],
+  "mixes": [
+   {
+    "name": "Banda toda",
+    "voices": [
+     "bateria",
+     "baixo",
+     "guitarra-1",
+     "guitarra-2",
+     "guitarra-3"
+    ]
+   },
+   {
+    "name": "Só a bateria",
+    "voices": [
+     "bateria"
+    ]
+   },
+   {
+    "name": "Bateria e baixo",
+    "voices": [
+     "bateria",
+     "baixo"
+    ]
+   },
+   {
+    "name": "Sem bateria",
+    "voices": [
+     "baixo",
+     "guitarra-1",
+     "guitarra-2",
+     "guitarra-3"
+    ]
+   }
+  ]
+ }
+]

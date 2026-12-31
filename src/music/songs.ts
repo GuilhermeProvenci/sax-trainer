@@ -164,5 +164,6 @@ const withBacking = ({ backing, ...song }: any) => (backing ? {
   ],
 } : song);
 
-export const SONGS = [...SOURCES, ...HARD_SONGS.map((song) => ({ hard: true, ...withBacking(song) }))]
+const base = [...SOURCES, ...HARD_SONGS.map((song) => ({ hard: true, ...withBacking(song) }))]
   .map((song: any) => finish({ key: 0, ...song, items: parseScore(song.score) }));
+export const SONGS = base;
