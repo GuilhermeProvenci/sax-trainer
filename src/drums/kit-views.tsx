@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { Choices, cardFace, type Choice } from '../ui/choices.tsx';
 import { Range, type RangeProps } from '../ui/range.tsx';
 import { Stepper, type StepperProps } from '../ui/stepper.tsx';
@@ -8,12 +9,12 @@ interface PresetGroup { name?: string; kits: readonly { id: string; name: string
 
 // Kits prontos: o automático sozinho em cima, os outros por categoria.
 export function KitPresets({ groups, chosen, onPick }: { groups: readonly PresetGroup[]; chosen: string | null; onPick: (id: string) => void }) {
-  return <>{groups.filter(({ kits }) => kits.length).map(({ name, kits }) => <>
+  return <>{groups.filter(({ kits }) => kits.length).map(({ name, kits }) => <Fragment key={name ?? ''}>
     {name && <h3>{name}</h3>}
-    <div class={name ? 'choices' : 'choices one'}>
+    <div className={name ? 'choices' : 'choices one'}>
       <Choices className="kit-card" chosen={chosen} onPick={onPick} options={kits.map((kit): Choice<string> => ({ id: kit.id, label: cardFace(kit.name, kit.about) }))} />
     </div>
-  </>)}</>;
+  </Fragment>)}</>;
 }
 
 export const KitCounts = ({ list }: { list: readonly StepperProps[] }) => <>{list.map((props) => <Stepper key={props.id} {...props} />)}</>;
@@ -32,7 +33,7 @@ export interface KitPiece {
 export const KitPieces = ({ list }: { list: readonly KitPiece[] }) => <>
   {list.map(({ id, label, sound, sounds, knobs, onHear, onSound }) => (
     <section key={id}>
-      <button type="button" class="kit-hit" title={`Ouvir: ${label}`} onClick={onHear}>{label}</button>
+      <button type="button" className="kit-hit" title={`Ouvir: ${label}`} onClick={onHear}>{label}</button>
       <select aria-label={`Som: ${label}`} value={sound} onChange={(event) => onSound(event.currentTarget.value)}>
         {sounds.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
       </select>

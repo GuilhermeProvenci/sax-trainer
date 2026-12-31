@@ -6,7 +6,7 @@ import { createServer } from 'vite';
 
 const window = new Window();
 Object.assign(globalThis, { window, document: window.document });
-const vite = await createServer({ configFile: false, root: new URL('..', import.meta.url).pathname.replace(/^\/(\w:)/, '$1'), server: { middlewareMode: true, ws: false, watch: null }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true, include: [] }, oxc: { jsx: { runtime: 'automatic', importSource: 'preact' } } });
+const vite = await createServer({ configFile: false, root: new URL('..', import.meta.url).pathname.replace(/^\/(\w:)/, '$1'), server: { middlewareMode: true, ws: false, watch: null }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true, include: [] }, oxc: { jsx: { runtime: 'automatic', importSource: 'react' } } });
 try {
   const ui = async (name) => vite.ssrLoadModule(`/src/ui/${name}`);
   const { renderInto } = await ui('render-into.ts');
@@ -16,6 +16,8 @@ try {
   const { Stepper } = await ui('stepper.tsx');
   const { Checks } = await ui('checks.tsx');
   document.body.innerHTML = '<div id="a"><button data-view="x">do HTML</button></div><div id="b"></div><div id="c"></div><div id="d"></div><div id="e"></div>';
+  // como a pessoa digita: o React só percebe o valor posto por baixo dele
+  const type = (input, value) => { Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(input, value); input.dispatchEvent(new window.Event('input', { bubbles: true })); };
   const $ = (id) => document.getElementById(id), all = (id, q) => [...$(id).querySelectorAll(q)];
   const pressed = (id) => all(id, 'button').filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.textContent);
 
@@ -46,7 +48,7 @@ try {
   const range = () => renderInto('c', Ranges, { list: [{ label: 'Volume', min: 0, max: 10, step: 1, value, words: `${value}%`, onSlide: (v) => { value = v; range(); } }] });
   range();
   const input = $('c').querySelector('input');
-  input.value = '8'; input.dispatchEvent(new window.Event('input', { bubbles: true }));
+  type(input, '8');
   assert.deepEqual([value, $('c').querySelector('output').textContent], [8, '8%']);
   value = 5; range();
   assert.equal(input.value, '5');
@@ -63,7 +65,7 @@ try {
   const [mine, section, first] = all('b', 'input[type=checkbox]'), [volume] = all('b', 'input[type=range]');
   assert.deepEqual([all('b', '.voices .voice').length, section.indeterminate, first.checked, volume.value], [2, true, true, '50']);
   mine.click(); first.click();
-  volume.value = '150'; volume.dispatchEvent(new window.Event('input', { bubbles: true }));
+  type(volume, '150');
   assert.deepEqual(got, [false, [['g1'], false], ['g1', 1.5]]);
   assert.match($('b').textContent, /o que guitarra 2 toca foi inventado/);
 
@@ -95,7 +97,7 @@ try {
   renderInto('e', Checks, { onChange: (...a) => got.push(a), list: [{ id: 'x', label: 'Flauta', on: true }, { id: 'y', label: 'Trompa', on: false, disabled: true }] });
   const [x, y] = all('e', 'input');
   assert.deepEqual([x.checked, y.checked, y.disabled], [true, false, true]);
-  x.checked = false; x.dispatchEvent(new window.Event('change', { bubbles: true }));
+  x.click();
   assert.deepEqual(got, [['x', false]]);
   console.log('componentes: escolhas, estante, deslizante, menos e mais, caixas de marcar');
 } finally { await vite.close(); await window.happyDOM.close(); }

@@ -7,18 +7,22 @@
     "build": "vite build",
     "preview": "vite preview",
     "types": "node tools/build_page_types.mjs",
-    "typecheck": "node tools/build_page_types.mjs --check && tsc --noEmit && tsc -p tsconfig.ui.json --noEmit",
+    "typecheck": "node tools/build_page_types.mjs --check && tsc --noEmit && node tools/typecheck-views.mjs",
     "test": "node tools/run-tests.mjs",
     "check": "npm run typecheck && npm test && npm run build"
   },
   "dependencies": {
-    "preact": "^11.3.0",
-    "three": "^0.170.0"
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.170.0",
+    "zustand": "^5.1.1"
   },
   "devDependencies": {
-    "@preact/preset-vite": "^2.10.6",
     "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "@types/three": "^0.170.0",
+    "@vitejs/plugin-react": "^6.4.0",
     "happy-dom": "^21.0.4",
     "typescript": "^7.1.2",
     "vite": "^8.4.6"

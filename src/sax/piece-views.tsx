@@ -5,7 +5,7 @@ export interface PieceCup { id: string; name: string; open?: boolean }
 // Os furos que ela abre e fecha. Sem open, ainda não se sabe.
 export const PieceCups = ({ list }: { list: readonly PieceCup[] }) => <>
   {list.map(({ id, name, open }) => (
-    <li key={id} data-cup={id} class={open === false ? 'shut' : undefined}><i /><span>{name}</span><b>{open == null ? '' : open ? 'aberto' : 'fechado'}</b></li>
+    <li key={id} data-cup={id} className={open === false ? 'shut' : undefined}><i /><span>{name}</span><b>{open == null ? '' : open ? 'aberto' : 'fechado'}</b></li>
   ))}
 </>;
 

@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { basename, extname, join, normalize, sep } from 'node:path';
-import preact from '@preact/preset-vite';
+import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
@@ -63,7 +63,7 @@ function wholeAssets(): Plugin {
 export default defineConfig(({ command }) => ({
   // relativo na versão pronta: serve em qualquer pasta do GitHub Pages
   base: command === 'serve' ? '/sax-trainer/' : './',
-  plugins: [preact(), onlyHere(), wholeAssets()],
+  plugins: [react(), onlyHere(), wholeAssets()],
   worker: { format: 'es' },
   // a mesma porta de sempre: ajustes e partituras da pessoa ficam guardados por endereço
   server: { host: '127.0.0.1', port: 4173, strictPort: true, watch: { ignored: ['**/assets/**', '**/tools/**'] } },

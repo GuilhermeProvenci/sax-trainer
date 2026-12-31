@@ -10,7 +10,7 @@ export interface StepperProps {
 // Menos, a conta e mais.
 export function Stepper({ id, label, value, min, max, onStep }: StepperProps) {
   return (
-    <div class="stepper" data-count={id}>
+    <div className="stepper" data-count={id}>
       <span>{label}</span>
       <button type="button" aria-label={`Menos: ${label}`} disabled={value <= min} onClick={() => onStep(-1)}>−</button>
       <output>{value}</output>

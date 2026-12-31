@@ -1,8 +1,8 @@
-import type { ComponentChildren, CSSProperties } from 'preact';
+import type { ReactNode, CSSProperties } from 'react';
 
 export interface Choice<Id extends string | number> {
   id: Id;
-  label?: ComponentChildren;
+  label?: ReactNode;
   drawing?: string;              // em vez do nome, um desenho já pronto em SVG
   hint?: string;                 // aparece ao parar o mouse
   spoken?: string;               // para quem ouve a tela, quando o botão é só um desenho
@@ -30,7 +30,7 @@ export function Choices<Id extends string | number>({ options, chosen, onPick, n
         key={id}
         type="button"
         {...(mark ? { [`data-${mark}`]: id } : {})}
-        class={own ?? className}
+        className={own ?? className}
         title={hint}
         aria-label={spoken}
         aria-pressed={on ? 'true' : 'false'}
@@ -46,7 +46,7 @@ export function Choices<Id extends string | number>({ options, chosen, onPick, n
 
 // O rosto de um botão grande: um desenho (feito no CSS), o nome e uma linha sobre ele.
 export const cardFace = (name: string, about?: string, icon?: string) => <>
-  {icon && <i class={icon} />}
+  {icon && <i className={icon} />}
   <b>{name}</b>
   {about && <small>{about}</small>}
 </>;

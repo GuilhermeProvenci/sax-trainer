@@ -1,3 +1,5 @@
+import { useEffect, useRef, type ComponentProps } from 'react';
+
 export interface RangeProps {
   label: string;
   value: number;
@@ -9,12 +11,26 @@ export interface RangeProps {
   onRest?: () => void;                  // quando solta
 }
 
+type SliderProps = Omit<ComponentProps<'input'>, 'onChange' | 'type' | 'ref'> & Pick<RangeProps, 'onSlide' | 'onRest'>;
+
+// Só o controle. O React avisa a cada passo; quem soltou, só o navegador diz.
+export function Slider({ onSlide, onRest, ...rest }: SliderProps) {
+  const input = useRef<HTMLInputElement>(null), latest = useRef(onRest);
+  useEffect(() => { latest.current = onRest; });
+  useEffect(() => {
+    const el = input.current, done = () => latest.current?.();
+    el?.addEventListener('change', done);
+    return () => el?.removeEventListener('change', done);
+  }, []);
+  return <input {...rest} ref={input} type="range" onChange={(event) => onSlide(Number(event.currentTarget.value))} />;
+}
+
 // Controle deslizante com o valor escrito ao lado do nome.
 export function Range({ label, value, min, max, step, words, onSlide, onRest }: RangeProps) {
   return (
-    <label class="range">
+    <label className="range">
       <span>{label} <output>{words}</output></span>
-      <input type="range" min={min} max={max} step={step} value={value} onInput={(event) => onSlide(Number(event.currentTarget.value))} onChange={onRest} />
+      <Slider min={min} max={max} step={step} value={value} onSlide={onSlide} onRest={onRest} />
     </label>
   );
 }
