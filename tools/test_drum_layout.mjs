@@ -1,9 +1,9 @@
 // Toda montagem possível da bateria: nada se atravessa e a baqueta alcança cada peça.
 import assert from 'node:assert/strict';
-import { layoutOf, lean, axisOf, pieceFor, lettersOf, aimFor, COUNTS, SIZES } from '../src/drum-layout.js';
-import { heightAt } from '../src/drum-parts.js';
-import { spin, add, sub, dot } from '../src/drum-geometry.js';
-import { solidsOf, inside, local as back } from '../src/drum-path.js';
+import { layoutOf, lean, axisOf, pieceFor, lettersOf, aimFor, COUNTS, SIZES } from '../src/drums/drum-layout.ts';
+import { heightAt } from '../src/drums/drum-parts.ts';
+import { spin, add, sub, dot } from '../src/drums/drum-geometry.ts';
+import { solidsOf, inside, local as back } from '../src/drums/drum-path.ts';
 
 const cloud = (s) => {
   const out = [];

@@ -1,9 +1,9 @@
 // Articulação e ornamentos: leitura, ida e volta na edição, som e desenho.
-import { parseScore } from '../src/songs.js';
-import { arrange, timeline } from '../src/arrangement.js';
-import { perform, neighbor } from '../src/technique.js';
-import { read, show, toData } from '../src/writing.js';
-import { melodyMarkup } from '../src/score.js';
+import { parseScore } from '../src/music/songs.ts';
+import { arrange, timeline } from '../src/music/arrangement.ts';
+import { perform, neighbor } from '../src/music/technique.ts';
+import { read, show, toData } from '../src/music/writing.ts';
+import { melodyMarkup } from '../src/score/score.ts';
 
 let bad = 0;
 const check = (ok, what) => { if (!ok) { bad++; console.log('FALHOU:', what); } };

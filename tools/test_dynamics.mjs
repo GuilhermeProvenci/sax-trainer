@@ -1,11 +1,11 @@
 // node tools/test_dynamics.mjs — dinâmica escrita: leitura, lugar na repetição, curva de
 // força, crescendo dentro da nota, desenho na pauta e as partituras da pasta.
 import fs from 'node:fs';
-import { readDynamics, forceCurve, forceAt, swellOf, isHairpin } from '../src/dynamics.js';
-import { phrase, shape } from '../src/expression.js';
-import { arrange, timeline, pulse } from '../src/arrangement.js';
-import { inTone } from '../src/tone.js';
-import { melodyMarkup } from '../src/score.js';
+import { readDynamics, forceCurve, forceAt, swellOf, isHairpin } from '../src/music/dynamics.ts';
+import { phrase, shape } from '../src/music/expression.ts';
+import { arrange, timeline, pulse } from '../src/music/arrangement.ts';
+import { inTone } from '../src/music/tone.ts';
+import { melodyMarkup } from '../src/score/score.ts';
 
 let bad = 0;
 const check = (ok, text) => { if (!ok) { bad++; console.log('FALHA', text); } };

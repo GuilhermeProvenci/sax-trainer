@@ -1,6 +1,6 @@
 // Pés, chimbal, pratos e peles da bateria 3D: batem na hora do som e não dão saltos.
 import assert from 'node:assert/strict';
-import { Swing, SWINGS, skinAt, bassAt, withSkin, BASS, kickAt, KICK, splitFeet, hatAt, withFootHat, Queue } from '../src/drum-motion.js';
+import { Swing, SWINGS, skinAt, bassAt, withSkin, BASS, kickAt, KICK, splitFeet, hatAt, withFootHat, Queue } from '../src/drums/drum-motion.ts';
 
 // batedor: na pele na hora exata, recuado antes, sem salto, também em semicolcheias rápidas
 for (const kicks of [[1, 1.14, 1.9, 3], [1, 1.09, 1.18, 1.27, 1.36], [0.5, 2.5]]) {

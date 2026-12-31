@@ -1,9 +1,9 @@
 // node tools/test_selection.mjs
-import { compose, undo, redo, canRedo } from '../src/sheet-parts.js';
-import { rangeOf, barRange, about, copy, paste, clear, duplicate, removeBars, move, backwards, mirror } from '../src/selection.js';
-import { ideas, KINDS } from '../src/ideas.js';
-import { pitchToMidi } from '../src/notes.js';
-import { beatsIn } from '../src/writing.js';
+import { compose, undo, redo, canRedo } from '../src/score/sheet-parts.ts';
+import { rangeOf, barRange, about, copy, paste, clear, duplicate, removeBars, move, backwards, mirror } from '../src/music/selection.ts';
+import { ideas, KINDS } from '../src/music/ideas.ts';
+import { pitchToMidi } from '../src/core/notes.ts';
+import { beatsIn } from '../src/music/writing.ts';
 let bad = 0;
 const same = (got, want, what) => { if (JSON.stringify(got) !== JSON.stringify(want)) { bad++; console.log(what, '\n  veio ', JSON.stringify(got), '\n  era  ', JSON.stringify(want)); } };
 const make = (measures, more = {}, shift = -9) => compose({ id: 'x', kind: 'made', title: 'x', items: [], sheets: [{ id: '1', instrument: 'alto', name: 'Sax alto', group: 'Saxofones', sound: 'sax', shift, edited: true, data: { meter: '4/4', bpm: 100, keys: { 1: 1 }, meters: {}, marks: {}, dynamics: {}, doubts: [], measures, ...more } }] });

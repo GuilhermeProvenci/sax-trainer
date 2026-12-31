@@ -2,10 +2,10 @@
 // os modelos no mesmo braço. node tools/test_guitar.mjs   (tools/mao-da-guitarra.json: medidas da mão esquerda)
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { CHORDS, STANDARD, chordShapes, fingerings } from '../src/fretboard.js';
-import { createNeck, elbowOf, solveGrip, wristOf } from '../src/guitar-grip.js';
-import { FINGER, THUMB, clearances, finger, len, sub, thumb, turn } from '../src/hand-solve.js';
-import { MODELS, modelFor } from '../src/guitar-models.js';
+import { CHORDS, STANDARD, chordShapes, fingerings } from '../src/guitar/fretboard.ts';
+import { createNeck, elbowOf, solveGrip, wristOf } from '../src/guitar/guitar-grip.ts';
+import { FINGER, THUMB, clearances, finger, len, sub, thumb, turn } from '../src/hands/hand-solve.ts';
+import { MODELS, modelFor } from '../src/guitar/guitar-models.ts';
 
 const read = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
 const { hand, body } = read('./mao-da-guitarra.json'), base = read('../assets/guitarras/braco.json'), neck = createNeck(base);

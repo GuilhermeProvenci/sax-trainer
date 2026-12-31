@@ -1,8 +1,8 @@
 // O ouvido e a medição do sax, com um som de palheta calculado aqui mesmo.
-import { hear, NoteTracker } from '../src/ear.js';
-import { offsets, diagnose, Holder, TO_MEASURE } from '../src/tuning.js';
-import { shape } from '../src/expression.js';
-import { pitchToMidi, ALTO_TRANSPOSITION } from '../src/notes.js';
+import { hear, NoteTracker } from '../src/audio/ear.ts';
+import { offsets, diagnose, Holder, TO_MEASURE } from '../src/audio/tuning.ts';
+import { shape } from '../src/music/expression.ts';
+import { pitchToMidi, ALTO_TRANSPOSITION } from '../src/core/notes.ts';
 
 let bad = 0;
 const check = (fine, text) => { if (!fine) { bad++; console.log('FALHA', text); } };

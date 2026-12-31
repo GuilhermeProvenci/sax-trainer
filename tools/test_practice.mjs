@@ -1,10 +1,10 @@
 // node tools/test_practice.mjs — músicas com compassos completos, digitações
 // alternativas que abrem o furo certo, sorteio e regras do treino.
-import { FINGERINGS, KEYS, ALTERNATES } from '../src/fingering.js';
-import { openHoles } from '../src/sax-linkage.js';
-import { staffStep, soundingPitch, noteName } from '../src/notes.js';
-import { SONGS } from '../src/songs.js';
-import { NOTES, NOTE_BY_PITCH, LEVELS, noteFor, identify, isMatch, isSlip, record, weight, isMastered, drawRound } from '../src/practice.js';
+import { FINGERINGS, KEYS, ALTERNATES } from '../src/sax/fingering.ts';
+import { openHoles } from '../src/sax/sax-linkage.ts';
+import { staffStep, soundingPitch, noteName } from '../src/core/notes.ts';
+import { SONGS } from '../src/music/songs.ts';
+import { NOTES, NOTE_BY_PITCH, LEVELS, noteFor, identify, isMatch, isSlip, record, weight, isMastered, drawRound } from '../src/music/practice.ts';
 
 let bad = 0;
 const check = (ok, text) => { if (!ok) { bad++; console.log('FALHA', text); } };

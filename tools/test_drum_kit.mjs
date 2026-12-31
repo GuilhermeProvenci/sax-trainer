@@ -1,11 +1,11 @@
 // Timbres da bateria: toda gravação citada existe e nenhum efeito pode aumentar o volume.
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { SLOTS, KNOBS, FX, PRESETS, GROUPS, makeKit, voiceOf, banksOf, driveCurve, driveMakeup, DRIVE_ROOM } from '../src/drum-kit.js';
-import { COUNTS, SIZES, FINISHES, layoutOf, lettersOf, stageFor } from '../src/drum-layout.js';
-import { PIECES } from '../src/drum-score.js';
-import { STEPS, pieceAt, yOf } from '../src/drum-staff.js';
-import { drumNotes, HAND } from '../src/grooves.js';
+import { SLOTS, KNOBS, FX, PRESETS, GROUPS, makeKit, voiceOf, banksOf, driveCurve, driveMakeup, DRIVE_ROOM } from '../src/drums/drum-kit.ts';
+import { COUNTS, SIZES, FINISHES, layoutOf, lettersOf, stageFor } from '../src/drums/drum-layout.ts';
+import { PIECES } from '../src/drums/drum-score.ts';
+import { STEPS, pieceAt, yOf } from '../src/drums/drum-staff.ts';
+import { drumNotes, HAND } from '../src/music/grooves.ts';
 
 const base = new URL('../assets/som/banda/', import.meta.url);
 const { notas } = JSON.parse(readFileSync(new URL('notas.json', base), 'utf8'));

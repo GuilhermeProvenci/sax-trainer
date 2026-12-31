@@ -1,9 +1,9 @@
 // node tools/test_tone.mjs — mudar o tom: altura, armadura, grafia, extensão do sax,
 // vozes que tocam junto e o nome de cada tom, em todas as músicas do site.
-import { TONES, toneOf, inTone, modeOf } from '../src/tone.js';
-import { noteFor } from '../src/practice.js';
-import { pitchToMidi } from '../src/notes.js';
-import { SONGS } from '../src/songs.js';
+import { TONES, toneOf, inTone, modeOf } from '../src/music/tone.ts';
+import { noteFor } from '../src/music/practice.ts';
+import { pitchToMidi } from '../src/core/notes.ts';
+import { SONGS } from '../src/music/songs.ts';
 
 let bad = 0;
 const check = (ok, text) => { if (!ok) { bad++; console.log('FALHA', text); } };

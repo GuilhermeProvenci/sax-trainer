@@ -9,3 +9,4 @@ minhas-partituras/
 __pycache__/
 # modelo antigo da bateria (62 MB): o site não usa, só fica no disco
 assets/bateria.glb
+dist/

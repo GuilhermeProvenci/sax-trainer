@@ -1,10 +1,10 @@
 // As mãos na bateria: em qualquer troca de peça elas não atravessam nada, ficam ao alcance do braço
 // e não correm mais do que uma mão corre.
 import assert from 'node:assert/strict';
-import { layoutOf, aimFor, pieceFor, lettersOf } from '../src/drum-layout.js';
-import { heightAt } from '../src/drum-parts.js';
-import { solidsOf, arcFor, bumps } from '../src/drum-path.js';
-import { gripFor, poseAt, tipOf } from '../src/sticks.js';
+import { layoutOf, aimFor, pieceFor, lettersOf } from '../src/drums/drum-layout.ts';
+import { heightAt } from '../src/drums/drum-parts.ts';
+import { solidsOf, arcFor, bumps } from '../src/drums/drum-path.ts';
+import { gripFor, poseAt, tipOf } from '../src/drums/sticks.ts';
 
 const REACH = 0.308;
 const STAGES = {

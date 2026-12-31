@@ -1,6 +1,6 @@
 // node tools/test_parts.mjs — partituras de PDF com várias partes: instrumentos,
 // páginas achadas pelo texto, transposição, vozes, correções e as guardadas antigas.
-import { INSTRUMENTS, guessInstrument, findPart, adopt, newPart, compose, correct, voicesOf, pagesKey } from '../src/sheet-parts.js';
+import { INSTRUMENTS, guessInstrument, findPart, adopt, newPart, compose, correct, voicesOf, pagesKey } from '../src/score/sheet-parts.ts';
 
 let bad = 0;
 const same = (a, b, text) => { if (JSON.stringify(a) !== JSON.stringify(b)) { bad++; console.log('FALHA', text, JSON.stringify(a), 'esperado', JSON.stringify(b)); } };

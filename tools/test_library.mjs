@@ -1,6 +1,6 @@
 // node tools/test_library.mjs — lê de verdade músicas do TheSession (precisa de internet)
-import { searchSession, fetchScore } from '../src/library.js';
-import { newPart, compose } from '../src/sheet-parts.js';
+import { searchSession, fetchScore } from '../src/music/library.ts';
+import { newPart, compose } from '../src/score/sheet-parts.ts';
 let bad = 0;
 const names = ['greensleeves', 'drowsy maggie', 'the butterfly', 'kesh jig', 'ashokan farewell', 'morrisons'];
 await Promise.all(names.map(async (name) => {

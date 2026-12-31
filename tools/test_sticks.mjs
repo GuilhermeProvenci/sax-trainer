@@ -1,5 +1,5 @@
 // A ponta da baqueta encosta na peça na hora do toque, e o movimento não dá saltos.
-import { gripFor, poseAt, tipOf } from '../src/sticks.js';
+import { gripFor, poseAt, tipOf } from '../src/drums/sticks.ts';
 
 const REACH = 0.3;
 const shoulder = [0.1, 0.9, 0.9];

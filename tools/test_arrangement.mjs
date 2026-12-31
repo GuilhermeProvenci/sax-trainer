@@ -2,11 +2,11 @@
 // alto, linha do tempo das vozes, batidas do metrônomo e, se existir, a pasta
 // minhas-partituras inteira (todas as partes com o mesmo tamanho e com digitação).
 import fs from 'node:fs';
-import { roadmap, arrange, ensemble, transpose, forAlto, timeline, pulse, tempoMap, meterAt } from '../src/arrangement.js';
-import { noteFor } from '../src/practice.js';
-import { pitchToMidi } from '../src/notes.js';
-import { SONGS } from '../src/songs.js';
-import { STAND_IN } from '../src/band.js';
+import { roadmap, arrange, ensemble, transpose, forAlto, timeline, pulse, tempoMap, meterAt } from '../src/music/arrangement.ts';
+import { noteFor } from '../src/music/practice.ts';
+import { pitchToMidi } from '../src/core/notes.ts';
+import { SONGS } from '../src/music/songs.ts';
+import { STAND_IN } from '../src/audio/band.ts';
 
 let bad = 0;
 const check = (ok, text) => { if (!ok) { bad++; console.log('FALHA', text); } };

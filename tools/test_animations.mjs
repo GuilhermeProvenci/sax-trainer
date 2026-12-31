@@ -1,8 +1,8 @@
 // node tools/test_animations.mjs — cada nota tem clipe, chega na pose certa e volta ao repouso?
 import { readFileSync } from 'node:fs';
-import { FINGERINGS } from '../src/fingering.js';
-import { displayToPitch } from '../src/notes.js';
-import { solveLinkage } from '../src/sax-linkage.js';
+import { FINGERINGS } from '../src/sax/fingering.ts';
+import { displayToPitch } from '../src/core/notes.ts';
+import { solveLinkage } from '../src/sax/sax-linkage.ts';
 
 const b = readFileSync(new URL('../assets/sax-mechanism.glb', import.meta.url));
 const n = b.readUInt32LE(12);

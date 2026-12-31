@@ -3,10 +3,10 @@
 // rode sozinho depois de mudar digitações, regras ou tempos:
 //   node tools/build_animations.mjs
 import { readFileSync, writeFileSync } from 'node:fs';
-import { FINGERINGS } from '../src/fingering.js';
-import { displayToPitch } from '../src/notes.js';
-import { solveLinkage } from '../src/sax-linkage.js';
-import { KeyMotion } from '../src/sax-motion.js';
+import { FINGERINGS } from '../src/sax/fingering.ts';
+import { displayToPitch } from '../src/core/notes.ts';
+import { solveLinkage } from '../src/sax/sax-linkage.ts';
+import { KeyMotion } from '../src/sax/sax-motion.ts';
 
 const FPS = 60;
 export const NOTE = { press: 0.1, release: 1.1, end: 1.5 };   // segundos no clipe de uma nota

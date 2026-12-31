@@ -2,10 +2,10 @@
 // Cavallini, Capricho nº 1, Mutopia Project (domínio público). dados/: página em 1 bit, gzip.
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
-import { readPage, linkKeys } from '../src/sheet-reader.js';
-import { songFromPages } from '../src/sheet-song.js';
-import { arrange } from '../src/arrangement.js';
-import { pitchToMidi } from '../src/notes.js';
+import { readPage, linkKeys } from '../src/score/sheet-reader.ts';
+import { songFromPages } from '../src/score/sheet-song.ts';
+import { arrange } from '../src/music/arrangement.ts';
+import { pitchToMidi } from '../src/core/notes.ts';
 
 const W = 2550;
 const bits = gunzipSync(readFileSync(new URL('./dados/cavallini-1.gz', import.meta.url)));

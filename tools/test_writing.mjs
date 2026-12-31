@@ -1,10 +1,10 @@
 // node tools/test_writing.mjs — criar e editar partitura: escrever notas, compassos,
 // dinâmica, copiar qualquer música do site e ler ABC.
-import { rebar, figures, writeNote, addBar, removeBar, setDynamic, dynamicAt, toData, emptyBar } from '../src/writing.js';
-import { parseABC, keyOf, unroll } from '../src/abc.js';
-import { newPart, compose, partOf, undo, canUndo } from '../src/sheet-parts.js';
-import { SONGS } from '../src/songs.js';
-import { inTone } from '../src/tone.js';
+import { rebar, figures, writeNote, addBar, removeBar, setDynamic, dynamicAt, toData, emptyBar } from '../src/music/writing.ts';
+import { parseABC, keyOf, unroll } from '../src/music/abc.ts';
+import { newPart, compose, partOf, undo, canUndo } from '../src/score/sheet-parts.ts';
+import { SONGS } from '../src/music/songs.ts';
+import { inTone } from '../src/music/tone.ts';
 
 let bad = 0;
 const same = (a, b, text) => { if (JSON.stringify(a) !== JSON.stringify(b)) { bad++; console.log('FALHA', text, JSON.stringify(a), 'esperado', JSON.stringify(b)); } };

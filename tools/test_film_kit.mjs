@@ -1,8 +1,8 @@
 // node tools/test_film_kit.mjs — as câmeras do vídeo da bateria em várias montagens e a pauta dela em tira e em página.
 import assert from 'node:assert/strict';
-import { layoutOf } from '../src/drum-layout.js';
-import { KIT, onStage, kitCameras, duoCameras, KIT_CAMERAS, DUO_CAMERAS } from '../src/film-kit.js';
-import { drumRows, shotAt } from '../src/video.js';
+import { layoutOf } from '../src/drums/drum-layout.ts';
+import { KIT, onStage, kitCameras, duoCameras, KIT_CAMERAS, DUO_CAMERAS } from '../src/video/film-kit.ts';
+import { drumRows, shotAt } from '../src/video/video.ts';
 
 const near = (a, b) => a.every((n, i) => Math.abs(n - b[i]) < 1e-9);
 assert.ok(near(onStage([0, 0, 0]), KIT.at) && near(onStage([1, 2, 3]), [KIT.at[0] - 1, KIT.at[1] + 2, KIT.at[2] - 3]), 'a bateria de frente para a plateia');

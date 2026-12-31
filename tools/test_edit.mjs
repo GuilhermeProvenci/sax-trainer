@@ -1,7 +1,7 @@
 // node tools/test_edit.mjs — correções na partitura lida: cada ação, a conta do
 // compasso, repetições, ligaduras, desfazer, e mil correções sorteadas sem quebrar nada.
-import { compose, newPart, undo, canUndo, correct } from '../src/sheet-parts.js';
-import { edit, barState, nextDoubt, canEdit } from '../src/sheet-edit.js';
+import { compose, newPart, undo, canUndo, correct } from '../src/score/sheet-parts.ts';
+import { edit, barState, nextDoubt, canEdit } from '../src/score/sheet-edit.ts';
 
 let bad = 0;
 const same = (a, b, text) => { if (JSON.stringify(a) !== JSON.stringify(b)) { bad++; console.log('FALHA', text, JSON.stringify(a), 'esperado', JSON.stringify(b)); } };

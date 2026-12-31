@@ -1,5 +1,5 @@
 // O juiz do Tocar no tempo, com músicas pequenas e horas escolhidas.
-import { Judge, summary, KINDS } from '../src/timing.js';
+import { Judge, summary, KINDS } from '../src/music/timing.ts';
 
 let bad = 0;
 const check = (fine, text) => { if (!fine) { bad++; console.log('FALHA', text); } };

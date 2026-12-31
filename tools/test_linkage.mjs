@@ -1,7 +1,7 @@
 // node tools/test_linkage.mjs — cada digitação abre o furo da nota certa?
 import { readFileSync } from 'node:fs';
-import { FINGERINGS, KEYS } from '../src/fingering.js';
-import { solveLinkage, openHoles } from '../src/sax-linkage.js';
+import { FINGERINGS, KEYS } from '../src/sax/fingering.ts';
+import { solveLinkage, openHoles } from '../src/sax/sax-linkage.ts';
 
 // Primeiro furo aberto, de cima para baixo, em cada nota (C# solto = tudo aberto).
 const FIRST = {

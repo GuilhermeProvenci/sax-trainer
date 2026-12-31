@@ -1,0 +1,26 @@
+{
+  "name": "sax-trainer",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "types": "node tools/build_page_types.mjs",
+    "typecheck": "node tools/build_page_types.mjs --check && node tools/typecheck.mjs",
+    "test": "node tools/run-tests.mjs",
+    "check": "npm run typecheck && npm test && npm run build"
+  },
+  "dependencies": {
+    "preact": "^11.3.0",
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "@preact/preset-vite": "^2.10.6",
+    "@types/node": "^26.6.12",
+    "@types/three": "^0.170.0",
+    "happy-dom": "^21.0.4",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}
