@@ -13,6 +13,14 @@ import { chooseTone } from './transpose.ts';
 export const DRUM_PART = 'bateria:propria';        // o volume da bateria da tela, guardado com o das outras vozes
 export function drumPart() { state.drums?.setPart(prefs.drumOwn === false ? 0 : prefs.mix[state.drumDesk?.band()?.song]?.[DRUM_PART] ?? 1); }
 
+export function guitarBand(button: HTMLElement) {
+  if (!panel.open) {
+    const { song: id, voices, picked, own } = state.guitarDesk.band();
+    panel.render({ voices, picked, own: prefs.guitarOwn !== false, mix: prefs.mix[id], self: { label: 'A guitarra', mix: own, hint: 'Desmarque para tocar na sua guitarra com a banda acompanhando.' } });
+  }
+  panel.toggle(button);
+}
+
 export function setupBandControls() {
   for (const id of ['song-tone', 'bar-tone']) byId(id).addEventListener('change', (event) => { chooseTone(Number((event.target as HTMLInputElement).value)); (event.target as HTMLElement).blur(); });
   for (const id of ['song-part', 'bar-part']) byId(id).addEventListener('change', (event) => { choosePart((event.target as HTMLInputElement).value); (event.target as HTMLElement).blur(); });
@@ -24,13 +32,6 @@ export function setupBandControls() {
     if (!panel.open) {
       const { song: id, voices, picked } = state.drumDesk.band();
       panel.render({ voices, picked, own: prefs.drumOwn !== false, mix: prefs.mix[id], self: { label: 'A bateria', mix: DRUM_PART, hint: 'Desmarque para tocar na sua bateria com a banda acompanhando.' } });
-    }
-    panel.toggle(event.currentTarget as HTMLElement);
-  });
-  $('guitar-mix').addEventListener('click', (event) => {
-    if (!panel.open) {
-      const { song: id, voices, picked, own } = state.guitarDesk.band();
-      panel.render({ voices, picked, own: prefs.guitarOwn !== false, mix: prefs.mix[id], self: { label: 'A guitarra', mix: own, hint: 'Desmarque para tocar na sua guitarra com a banda acompanhando.' } });
     }
     panel.toggle(event.currentTarget as HTMLElement);
   });

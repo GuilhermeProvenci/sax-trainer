@@ -413,6 +413,14 @@ rect.drum-cursor { fill: #ffd36b; fill-opacity: .6; pointer-events: none; }
 :is(#guitar-views, #guitar-kinds) button[aria-pressed='true'] { background: var(--brass); border-color: var(--brass); color: var(--ink); font-weight: 600; }
 [data-mode='guitar'] #guitar-say:not(:empty) { grid-area: stage; z-index: 3; align-self: center; justify-self: center; display: block; margin: 0 20px; padding: 9px 18px; border: 1px solid var(--brass); border-radius: 99px; background: var(--plush-deep); pointer-events: none; }
 [data-mode='guitar'] #guitar-tray { grid-area: tray; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 24px; padding: 10px 28px 14px; background: linear-gradient(rgb(16 27 74 / .2), rgb(16 27 74 / .85)); border-top: 1px solid rgb(239 191 90 / .35); }
+/* as guitarras da música: madrepérola do braço na que espera, rubi na que está na tela */
+#guitar-parts { flex: 1 1 100%; display: flex; align-items: baseline; gap: 14px; min-width: 0; }
+#guitar-parts > span { flex: none; font-size: 13.5px; font-weight: 600; color: var(--dim); }
+#guitar-parts > div { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+#guitar-parts button { display: flex; align-items: center; gap: 9px; min-height: 36px; padding: 0 14px 0 11px; font-size: 14px; text-align: left; }
+#guitar-parts button::before { content: ''; flex: none; width: 11px; height: 11px; border-radius: 50%; background: radial-gradient(circle at 32% 26%, #fff, #cfdcf6 58%, #e9def0); }
+#guitar-parts button[aria-pressed='true'] { background: var(--brass); border-color: var(--brass); color: var(--ink); font-weight: 600; }
+#guitar-parts button[aria-pressed='true']::before { background: radial-gradient(circle at 34% 28%, #ff8ba3, #e0234f 38%, var(--ruby) 62%, #7c0b26); }
 #guitar-hint { flex: 1 1 260px; font-size: 13.5px; color: var(--dim); }
 #guitar-play { display: grid; grid-auto-flow: column; align-items: center; gap: 8px; }
 #guitar-play[hidden], #guitar-chords[hidden], #guitar-mix[hidden] { display: none; }
@@ -431,6 +439,7 @@ rect.drum-cursor { fill: #ffd36b; fill-opacity: .6; pointer-events: none; }
 #guitar-kinds { display: flex; flex-wrap: wrap; gap: 4px; }
 #guitar-kinds button { min-height: 34px; padding: 0 11px; font-size: 14px; }
 #guitar-strums { display: flex; gap: 8px; margin-left: auto; }
+.chord-drawing { display: contents; }
 #guitar-sheet.chords #guitar-score { align-items: center; gap: 10px; padding: 12px 24px; }
 .chord-title { min-width: 170px; padding-right: 14px; }
 .chord-title h2 { font: 800 38px/1.1 var(--title); letter-spacing: -.02em; }
@@ -1016,7 +1025,8 @@ kbd { font: 600 12px var(--text); padding: 1px 6px; border: 1px solid var(--line
   #guitar-list { max-height: 40dvh; }
   #guitar-score svg.system { width: 720px; }
   [data-mode='guitar'] #guitar-tray { padding: 10px 12px 14px; }
-  #guitar-play { width: 100%; grid-template-columns: 1fr 1fr; }
+  #guitar-parts { flex-direction: column; gap: 6px; }
+  #guitar-play { width: 100%; grid-auto-flow: row; grid-template-columns: 1fr 1fr; }
   #guitar-views { max-width: 100%; }
   #guitar-views button { padding: 0 8px; }
   #score-bar { padding: 8px 12px; gap: 8px; }

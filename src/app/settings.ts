@@ -5,6 +5,7 @@ import { TONES as AMPS } from '../audio/guitar-tones.ts';
 import { $, byId } from '../core/dom.ts';
 import { ALTO_TRANSPOSITION } from '../core/notes.ts';
 import { MODELS as GUITARS, modelFor } from '../guitar/guitar-models.ts';
+import { useGuitar } from '../guitar/guitar-store.ts';
 import { setMode } from './modes.ts';
 import { stage } from './parts.ts';
 import { state } from './state.ts';
@@ -31,12 +32,11 @@ const hands = () => {
 const labels = () => { $('labels-toggle').setAttribute('aria-pressed', String(prefs.labels)); stage.setLabelsVisible(prefs.labels); };
 
 const DRUM_VIEWS = [{ id: 'banco', label: 'Do banco' }, { id: 'frente', label: 'De frente' }, { id: 'pes', label: 'Os pedais' }];
-const GUITAR_VIEWS = [{ id: 'frente', label: 'De frente' }, { id: 'olhos', label: 'De quem toca' }, { id: 'esquerda', label: 'Mão esquerda' }, { id: 'direita', label: 'Mão direita' }];
 export function viewing() {
   renderInto('drum-views', Choices, { mark: 'view', options: DRUM_VIEWS, chosen: state.drums?.view ?? 'banco', onPick(view) { state.drums?.setView(view); setPref('drumView', view); viewing(); } });
 }
 export function guitarViewing() {
-  renderInto('guitar-views', Choices, { mark: 'view', options: GUITAR_VIEWS, chosen: state.guitar?.view, onPick(view) { state.guitar?.setView(view); setPref('guitarView', view); guitarViewing(); } });
+  useGuitar.setState({ view: state.guitar?.view ?? null });
 }
 // a guitarra da tela: a que combina com a parte aberta ou a que a pessoa escolheu
 export function guitarModel() {

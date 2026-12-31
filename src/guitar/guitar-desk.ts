@@ -1,5 +1,6 @@
-// Tela da Guitarra: as partes de guitarra das músicas, as melodias que não têm guitarra e os acordes.
-// Aqui se escolhe, se lê e se manda tocar; a cena 3D fica em guitar3d.ts e o som em band.ts.
+// Mesa da Guitarra: as partes de guitarra das músicas, as melodias que não têm guitarra e os acordes.
+// Aqui se escolhe e se manda tocar. O que aparece vai para guitar-store.ts, e a tela é src/screens/GuitarScreen.tsx;
+// a cena 3D fica em guitar3d.ts e o som em band.ts.
 import { arrangeFrets, chordShapes, fingerings, CHORDS, STANDARD } from './fretboard.ts';
 import { layout, systemMarkup, chordMarkup, chordTag, soundingKey, spell } from './guitar-staff.ts';
 import { lastBefore } from './guitar-motion.ts';
@@ -7,22 +8,25 @@ import { pulse, tempoMap, timeline, isDrums } from '../music/arrangement.ts';
 import { loadBand, startBand, stopBand, setActive, setMix, isPlaying, pluck, hush } from '../audio/band.ts';
 import { studio, unlockAudio } from '../audio/audio.ts';
 import { noteName } from '../core/notes.ts';
-import { $ } from '../core/dom.ts';
-import { Choices } from '../ui/choices.tsx';
-import { Shelf } from '../ui/shelf.tsx';
-import { renderInto } from '../ui/render-into.ts';
+import { flushSync } from 'react-dom';
+import { guitar as page, useGuitar, type GuitarScreenState } from './guitar-store.ts';
 
 const CHORD = 'acordes', OWN = 'guitarra:propria';
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+// a tela já mudou quando isto volta: quem chama pode rolar a folha ou acender uma nota
+const show = (next: Partial<GuitarScreenState>) => flushSync(() => useGuitar.setState(next));
+const now = () => useGuitar.getState();
+const isAcoustic = (v) => /viol[aã]o|doze cordas/i.test(v.name ?? '');
 const isGuitar = (v) => /^guitarra/.test(v.sound ?? '');
 
 // scene: guitar3d.ts; songs(): as músicas, no tom escolhido; tuneOf(id): quantos semitons ela foi mudada
 // companionsOf(id): baterias escritas pela pessoa; pickedOf(song, voices), mixOf(id): quem acompanha e o volume
-// sounds(): { id: 'musica' ou o timbre escolhido }; own(): se a guitarra soa; style(): Dó Ré Mi ou C D E
-export function createGuitarDesk({ scene, songs, tuneOf, companionsOf, pickedOf, mixOf, tone, own, style, onStart, onOpen }) {
+// tone(): 'musica' ou o timbre escolhido; own(): se a guitarra soa; style(): Dó Ré Mi ou C D E
+// partOf(id), onPart(id, voz): a guitarra que se usou por último em cada música; onLeft(song, voz, quem soa): a que saiu da tela
+export function createGuitarDesk({ scene, songs, tuneOf, companionsOf, pickedOf, mixOf, tone, own, style, partOf, onPart, onLeft, onStart, onOpen, onView, onBand }) {
   let chosen = null, shown = null;       // shown: { id, title, by, song, voice, sound, notes, bars, part, sheet, bpm }
   let cursor = 0;                        // evento em que se está
-  let wide = false, playing = null, frame = 0, marked = [], nodes = new Map(), touch = 0;
+  let playing = null, frame = 0, touch = 0, turn = 0;
   const chord = { root: 9, kind: 'm', shape: 0 };
   const cache = new Map();
 
@@ -54,8 +58,9 @@ export function createGuitarDesk({ scene, songs, tuneOf, companionsOf, pickedOf,
     if (id === CHORD) return { id, title: 'Acordes', chords: true, sound: 'guitarra-limpa', tuning: STANDARD };
     const [kind, key, voice] = (id ?? '').split(':'), song = songOf(key);
     if (!song?.items?.length) return null;
-    const v = kind === 'song' ? guitars(song).find((x) => x.id === voice) : null;
+    const v = kind === 'song' ? guitars(song).find((x) => x.id === (voice ?? partOf(key))) ?? guitars(song)[0] : null;
     if (kind === 'song' && !v) return null;
+    id = v ? `song:${key}:${v.id}` : id;
     const source = v?.notes ?? song.items, old = cache.get(id);
     if (old?.source === source) return old;
     const notes = v ? v.notes.filter((n) => n.midi != null) : melodyOf(song);
@@ -69,83 +74,84 @@ export function createGuitarDesk({ scene, songs, tuneOf, companionsOf, pickedOf,
     cache.set(id, doc);
     return doc;
   }
-  // a guitarra desta música: a que já estava na tela, a primeira dela, ou a melodia
+  // a guitarra desta música: a que se usou por último nela, a primeira, ou a melodia
   function guitarOf(id) {
     if (shown?.song === id) return chosen;
-    const song = songOf(id), v = guitars(song)[0];
-    return v ? `song:${id}:${v.id}` : song?.items?.length ? `tune:${id}` : CHORD;
+    const song = songOf(id);
+    return guitars(song).length ? `song:${id}` : song?.items?.length ? `tune:${id}` : CHORD;
   }
 
   // ---------------------------------------------------------------- estante e folha
+  // cada música aparece uma vez; qual das guitarras dela tocar se escolhe na bandeja
+  function makeup(voices) {
+    if (voices.length === 1) return voices[0].name;
+    const acoustic = voices.filter(isAcoustic).length, electric = voices.length - acoustic;
+    return [electric && plural(electric, 'guitarra', 'guitarras'), acoustic && plural(acoustic, 'violão', 'violões')].filter(Boolean).join(' e ');
+  }
   function shelf() {
     const all = songs();
-    renderInto('guitar-list', Shelf, {
-      chosen,
-      onPick(id, button) { choose(id); button.blur(); },
+    return {
+      chosen: shown?.voice ? `song:${shown.song}` : chosen,
       groups: [
         { name: 'Estudo', items: [{ id: CHORD, title: 'Acordes', about: 'Ver a mão e ouvir cada um' }] },
-        { name: 'Das músicas', items: all.flatMap((s) => guitars(s).map((v) => ({ id: `song:${s.id}:${v.id}`, title: s.title, about: v.name }))) },
+        { name: 'Das músicas', items: all.filter((s) => guitars(s).length).map((s) => ({ id: `song:${s.id}`, title: s.title, about: makeup(guitars(s)) })) },
         { name: 'Melodias na guitarra', items: all.filter((s) => s.items?.length && !guitars(s).length).map((s) => ({ id: `tune:${s.id}`, title: s.title, about: `${s.meter ?? '4/4'}, ${Math.round(s.bpm ?? 100)} bpm` })) },
       ],
-    });
-  }
-  function view() {
-    const app = $('app');
-    app.classList.toggle('guitar-wide', wide && !shown.chords);
-    $('guitar-expand').hidden = !!shown.chords;
-    $('guitar-expand').textContent = wide ? 'Recolher partitura' : 'Expandir partitura';
+    };
   }
   const tuned = (tuning) => {
     const names = tuning.map((m) => noteName(spell(m, 1), style())).join(' ');
     const drop = tuning.every((m, i) => m === STANDARD[i] - (i ? 0 : 2)) ? ', a 6ª corda um tom abaixo' : tuning.every((m, i) => m === STANDARD[i]) ? ', a comum' : '';
     return `Afinação, da mais grave: ${names}${drop}.`;
   };
-  function panel() {
-    shelf();
-    view();
-    $('guitar-sheet').classList.toggle('chords', !!shown.chords);
-    $('guitar-chords').hidden = !shown.chords;
-    $('guitar-play').hidden = !!shown.chords;
-    $('guitar-name').textContent = shown.title;
-    $('guitar-by').textContent = shown.chords ? '' : shown.by;
-    $('guitar-hint').textContent = shown.chords ? 'Clique nas cordas para dedilhar. Setas para os lados trocam o acorde; para cima e para baixo, a palhetada.' : `${tuned(shown.tuning)} Clique numa nota para ver a mão.`;
-    bandLabel();
+  // a folha da parte aberta, com o que muda junto dela
+  function draw(more: Partial<GuitarScreenState> = {}) {
+    const { sheet } = shown, parts = shown.voice ? guitars(songOf(shown.song)) : [];
+    const systems = shown.chords ? [] : Array.from({ length: Math.ceil(sheet.bars.length / sheet.per) }, (_, row) => systemMarkup(sheet, row, { style: style(), sections: shown.sections }));
+    show({
+      ...shelf(),
+      page: { id: shown.id, title: shown.title, by: shown.chords ? '' : shown.by, chords: !!shown.chords, systems },
+      parts: parts.map((v) => ({ id: v.id, name: v.name })),
+      part: shown.voice ?? null,
+      chord: shown.chords ? chordPage() : now().chord,
+      hint: shown.chords ? 'Clique nas cordas para dedilhar. Setas para os lados trocam o acorde; para cima e para baixo, a palhetada.' : `${tuned(shown.tuning)} Clique numa nota para ver a mão.`,
+      band: bandCount(),
+      ...more,
+    });
   }
-  function tempoShown(bpm) {
-    $('guitar-tempo').value = bpm;
-    $('guitar-bpm').textContent = String(Math.round(bpm));
-    $('guitar-mark').textContent = shown?.chords ? '' : `♩ = ${Math.round(bpm)}`;
-  }
-  function draw() {
-    const box = $('guitar-score');
-    marked = [];
-    nodes = new Map();
-    if (shown.chords) { drawChords(); return; }
-    const { sheet } = shown, options = { style: style(), sections: shown.sections };
-    box.innerHTML = Array.from({ length: Math.ceil(sheet.bars.length / sheet.per) }, (_, row) => systemMarkup(sheet, row, options)).join('');
-    for (const g of box.querySelectorAll<SVGElement>('.note')) { const i = Number(g.dataset.i); if (nodes.has(i)) nodes.get(i).push(g); else nodes.set(i, [g]); }
-  }
-  // Marca o evento e, com follow, rola até ele.
-  function mark(i, follow = false) {
-    for (const g of marked) g.classList.remove('current');
-    marked = nodes.get(i) ?? [];
-    for (const g of marked) g.classList.add('current');
-    if (!follow || !marked[0]) return;
-    const sheet = $('guitar-sheet'), seen = sheet.getBoundingClientRect(), row = marked[0].closest('svg').getBoundingClientRect(), spot = marked[0].getBoundingClientRect();
-    if (wide) { if (row.top < seen.top || row.bottom > seen.bottom) sheet.scrollTop += row.top - seen.top - 8; } else if (spot.left < seen.left + 40 || spot.right > seen.right - seen.width * 0.25) sheet.scrollLeft += spot.left - seen.left - seen.width * 0.2;
-  }
+  const mark = (i, follow = false) => page.sheet?.mark(i, follow);
 
   function choose(id) {
     stop();
     shown = open(id) ?? open(CHORD);
     chosen = shown.id;
+    if (shown.voice) onPart(shown.song, shown.voice);
     onOpen?.(shown);
     cursor = shown.chords ? 0 : Math.max(0, shown.part.events.findIndex((e) => e.played.length));
-    panel();
-    tempoShown(shown.bpm ?? 100);
+    draw({ tempo: shown.bpm ?? 100 });
+    page.sheet?.top();
+    if (shown.chords) strum(false); else { mark(cursor); touchEvent(cursor, false); }
+  }
+  // Outra guitarra da mesma música, no mesmo ponto; com a música andando, ela não para.
+  function switchPart(voice) {
+    const next = open(`song:${shown.song}:${voice}`);
+    if (!next || next === shown) return;
+    const left = shown, at = playing?.when != null ? timeAt(studio().ctx.currentTime) : null, spot = left.part.events[cursor]?.start ?? 0;
+    const heard = band().picked;
+    shown = next;
+    chosen = next.id;
+    onPart(next.song, voice);
+    onLeft(next.song, left.voice, heard);        // a que saiu da tela continua na banda
+    onOpen?.(next);
+    cursor = Math.max(0, next.part.events.findIndex((e) => e.played.length && e.start >= spot - 1e-4));
     draw();
-    $('guitar-sheet').scrollTop = $('guitar-sheet').scrollLeft = 0;
-    if (shown.chords) { pearls(); show(false); } else { mark(cursor); touchEvent(cursor, false); }
+    mark(cursor, true);
+    if (at == null) { if (playing) play({ only: playing.only }); else touchEvent(cursor, false); return; }
+    const { only, start, when, beat, warp } = playing;
+    if (only != null && !next.bars[only]) { stop(); return; }
+    playing.times = only == null ? next.part.events.map((e) => warp(e.start)) : [];     // até a nova entrar, a folha já segue por ela
+    playing.back = null;
+    play({ only, at: (t) => start + (t - when) / beat, keep: true });
   }
 
   // ---------------------------------------------------------------- toque avulso
@@ -161,7 +167,7 @@ export function createGuitarDesk({ scene, songs, tuneOf, companionsOf, pickedOf,
     const order = [...played].sort((a, b) => (down ? 1 : -1) * (a.string - b.string)), gap = 0.011, half = ((order.length - 1) * gap) / 2;
     pluck(voice, order.map((p, i) => ({ ...p.note, midi: p.note.midi, beats: ring, delay: i * gap - half })), when ?? studio().ctx.currentTime + 0.05);
   }
-  const say = (text) => { $('guitar-hint').textContent = text; };
+  const say = (hint) => show({ hint });
   function touchEvent(i, aloud = true) {
     const event = shown.part.events[i];
     if (!event?.played.length) return;
@@ -187,35 +193,29 @@ export function createGuitarDesk({ scene, songs, tuneOf, companionsOf, pickedOf,
     const frets = new Map(s.frets.flatMap((f, i) => (f == null ? [] : [[i, f]])));
     return { ...s, map: frets, grip: { ...fingerings(frets)[0], frets } };
   });
-  function show(aloud = true, down = true) {
+  function strum(aloud = true, down = true) {
     const { grip, notes, map } = shapes()[chord.shape];
     holding = grip;
     sound(grip, aloud ? notes.map((n) => ({ string: n.string, fret: map.get(n.string), finger: 0, note: { midi: n.midi } })) : [], { down, ring: 3.2 });
   }
-  function drawChords() {
+  function chordPage() {
     const list = shapes(), names = CHORDS[chord.kind].steps.map((s) => noteName(spell(60 + chord.root + s, 0), style()));
     chord.shape = Math.min(chord.shape, list.length - 1);
-    const title = Object.assign(document.createElement('div'), { className: 'chord-title' });
-    title.append(Object.assign(document.createElement('h2'), { textContent: chordTag(chord.root, chord.kind, style()) }), Object.assign(document.createElement('p'), { textContent: `${noteName(spell(60 + chord.root, 0), style())} ${CHORDS[chord.kind].name}` }), Object.assign(document.createElement('p'), { textContent: names.join(', ') }));
-    $('guitar-score').replaceChildren(title, ...list.map((s, i) => {
-      const card = document.createElement('button'), low = Math.min(...s.frets.filter(Boolean));
-      card.className = 'chord-card';
-      card.innerHTML = chordMarkup(s.frets, s.grip.fingers);
-      card.append(s.frets.includes(0) ? 'Com cordas soltas' : `Casa ${low}`);
-      card.setAttribute('aria-pressed', String(i === chord.shape));
-      card.addEventListener('click', () => { chord.shape = i; drawChords(); show(); });
-      return card;
-    }));
+    return {
+      ...chord,
+      name: chordTag(chord.root, chord.kind, style()),
+      about: `${noteName(spell(60 + chord.root, 0), style())} ${CHORDS[chord.kind].name}`,
+      notes: names.join(', '),
+      roots: Array.from({ length: 12 }, (_, id) => ({ id, label: noteName(spell(60 + id, 0), style()) })),
+      kinds: ['', 'm', '7', 'm7', 'maj7', 'sus4', 'sus2', 'dim', '5'].map((id) => ({ id, label: CHORDS[id].name.replace(/^com /, ''), hint: chordTag(chord.root, id, style()) })),
+      shapes: list.map((s) => ({ drawing: chordMarkup(s.frets, s.grip.fingers), label: s.frets.includes(0) ? 'Com cordas soltas' : `Casa ${Math.min(...s.frets.filter(Boolean))}` })),
+    };
   }
-  function pearls() {
-    const pick = (part) => (value, button) => { chord[part] = value; chord.shape = 0; pearls(); drawChords(); show(); button.blur(); };
-    renderInto('guitar-roots', Choices, { chosen: chord.root, onPick: pick('root'), options: Array.from({ length: 12 }, (_, id) => ({ id, label: noteName(spell(60 + id, 0), style()) })) });
-    renderInto('guitar-kinds', Choices, { chosen: chord.kind, onPick: pick('kind'), options: ['', 'm', '7', 'm7', 'maj7', 'sus4', 'sus2', 'dim', '5'].map((id) => ({ id, label: CHORDS[id].name.replace(/^com /, ''), hint: chordTag(chord.root, id, style()) })) });
-  }
-  const nextChord = (by) => { chord.root = (chord.root + by + 12) % 12; chord.shape = 0; pearls(); drawChords(); show(); };
+  function setChord(next) { Object.assign(chord, next); show({ chord: chordPage() }); strum(); }
+  const nextChord = (by) => setChord({ root: (chord.root + by + 12) % 12, shape: 0 });
 
   // ---------------------------------------------------------------- tocar
-  const bpmNow = () => Number($('guitar-tempo').value);
+  const bpmNow = () => now().tempo;
   const ownId = () => shown.voice ?? OWN;
 
   function companions(song) {
@@ -237,11 +237,15 @@ export function createGuitarDesk({ scene, songs, tuneOf, companionsOf, pickedOf,
     return { part: { ...shown.part, events, grips }, notes: Array.from({ length: laps }, (_, k) => shown.notes.filter((n) => inside(n.start)).map((n) => cut(n, k))).flat() };
   }
 
-  // at(t): a música já vem tocando noutra tela; em que tempo dela está a hora t do áudio
-  async function play({ only = null, from = null, at = null } = {}) {
-    stop();
+  // at(t): a música já vem tocando; em que tempo dela está a hora t do áudio
+  // keep: ela vem tocando aqui mesmo, e o que soa só sai quando o novo entrar
+  async function play({ only = null, from = null, at = null, keep = false }: { only?: number | null; from?: number | null; at?: ((t: number) => number) | null; keep?: boolean } = {}) {
+    if (!keep) stop();
     touch++;
-    const token = playing = { only }, doc = shown, song = songOf(doc.song), beat = 60 / bpmNow(), sound = soundOf();
+    const mine = ++turn, token: any = { only };
+    if (!keep) playing = token;
+    const alive = () => mine === turn && !!playing;
+    const doc = shown, song = songOf(doc.song), beat = 60 / bpmNow(), sound = soundOf();
     buttons();
     const bar = only == null ? null : doc.bars[only];
     const warp = bar ? (t) => t : tempoMap(song);
@@ -252,21 +256,22 @@ export function createGuitarDesk({ scene, songs, tuneOf, companionsOf, pickedOf,
     const sounds = [sound, ...others.filter((v) => picked.includes(v.id)).map((v) => v.sound)];
     try { await Promise.all([scene.ready, loadBand(sounds)]); } catch (error) {
       console.warn('guitarra: som', error);
-      if (playing === token) { stop(); say('O som não carregou. Confira a internet e tente de novo.'); }
+      if (alive()) { stop(); say('O som não carregou. Confira a internet e tente de novo.'); }
       return;
     }
-    if (playing !== token) return;
+    if (!alive()) return;
     const start0 = bar ? 0 : from ?? warp(doc.part.events[cursor]?.start ?? 0), at_ = (t) => warp(t) * beat;
     // as primeiras posições da mão ficam prontas antes de a música sair
     if (!at) {
       scene.play({ part: laps.part, at: at_, seconds: start0 * beat - 0.05, when: studio().ctx.currentTime });
       scene.stop();
       await scene.warm();
-      if (playing !== token) return;
+      if (!alive()) return;
     }
     const { ctx } = studio(), when = ctx.currentTime + (at ? 0.12 : 0.25), start = at ? Math.max(0, at(when)) : start0;
     onStart(at ? when : 0);
     hush();
+    playing = token;
     Object.assign(token, { when, start, beat, warp, part: laps.part, times: laps.part.events.map((e) => warp(e.start)), long: bar?.beats, total: warp(doc.bars.at(-1).start + doc.bars.at(-1).beats),
       back: bar && laps.part.events.map((e) => doc.part.events.findIndex((o) => Math.abs(o.start - bar.start - (e.start % bar.beats)) < 1e-4)) });
     scene.play({ part: laps.part, at: at_, seconds: start * beat, when });
@@ -283,9 +288,9 @@ export function createGuitarDesk({ scene, songs, tuneOf, companionsOf, pickedOf,
     let last = -1;
     const tick = () => {
       if (!playing) return;
-      const now = position(), k = lastBefore(playing.times, now + 0.01, (t) => t);
+      const at = position(), k = at == null ? -1 : lastBefore(playing.times, at + 0.01, (t) => t);
       if (k !== last && k >= 0) { last = k; cursor = playing.back ? playing.back[k] : k; mark(cursor, true); }
-      if (playing.only == null && now > playing.total + 1) { cursor = 0; stop(); mark(0, true); return; }
+      if (playing.only == null && at > playing.total + 1) { cursor = 0; stop(); mark(0, true); return; }
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
@@ -294,15 +299,13 @@ export function createGuitarDesk({ scene, songs, tuneOf, companionsOf, pickedOf,
     if (!playing) return;
     const sounding = playing.when != null;
     playing = null;
+    turn++;
     cancelAnimationFrame(frame);
     scene.stop();
     if (sounding) stopBand();
     buttons();
   }
-  function buttons() {
-    $('guitar-start').textContent = playing && playing.only == null ? 'Parar' : 'Tocar';
-    $('guitar-loop').setAttribute('aria-pressed', String(playing?.only != null));
-  }
+  const buttons = () => show({ playing: !playing ? null : playing.only == null ? 'song' : 'bar' });
   const barNow = () => { const at = shown.part.events[cursor]?.start ?? 0; return Math.max(0, lastBefore(shown.bars, at + 1e-4, (b) => b.start)); };
   // mudou o andamento ou o timbre com a música andando: segue do mesmo lugar
   function again() { if (playing?.when == null) return; if (playing.only != null) play({ only: playing.only }); else play({ from: Math.max(0, position()) }); }
@@ -314,46 +317,51 @@ export function createGuitarDesk({ scene, songs, tuneOf, companionsOf, pickedOf,
     const voices = companions(song);
     return { song: song.id, voices, picked: pickedOf(song, voices), own: ownId() };
   }
-  function bandLabel() {
-    const now = band();
-    $('guitar-mix').hidden = !now?.voices.length;
-    if (now) $('guitar-mix').textContent = `Ouvir junto (${now.picked.length} de ${now.voices.length})`;
-    $('guitar-mix').classList.toggle('has-band', !!now?.picked.length);
+  function bandCount() {
+    const all = band();
+    return all && { picked: all.picked.length, total: all.voices.length };
   }
   async function bandChanged() {
-    bandLabel();
-    const now = band();
-    if (playing?.when == null || playing.only != null || !now || !isPlaying()) return;
-    setActive([...own() ? [ownId()] : [], ...now.picked]);
-    await loadBand(now.voices.filter((v) => now.picked.includes(v.id)).map((v) => v.sound)).catch(() => {});
+    show({ band: bandCount() });
+    const all = band();
+    if (playing?.when == null || playing.only != null || !all || !isPlaying()) return;
+    setActive([...own() ? [ownId()] : [], ...all.picked]);
+    await loadBand(all.voices.filter((v) => all.picked.includes(v.id)).map((v) => v.sound)).catch(() => {});
   }
   // Trocando de tela com a música tocando; quem recebe é que a encerra.
   function handOver() {
     if (playing?.when == null || playing.only != null) return null;
-    const { start, when, beat } = playing, now = band();
+    const { start, when, beat } = playing, all = band();
     playing = null;
+    turn++;
     cancelAnimationFrame(frame);
     scene.stop();
     buttons();
-    return { song: shown.song, bpm: 60 / beat, at: (t) => start + (t - when) / beat, heard: [...now.picked, ...own() && shown.voice ? [shown.voice] : []], drums: now.voices.find((v) => isDrums(v.sound) && now.picked.includes(v.id))?.id };
+    return { song: shown.song, bpm: 60 / beat, at: (t) => start + (t - when) / beat, heard: [...all.picked, ...own() && shown.voice ? [shown.voice] : []], drums: all.voices.find((v) => isDrums(v.sound) && all.picked.includes(v.id))?.id };
   }
 
   // ---------------------------------------------------------------- ligações
-  function expand() { wide = !wide; view(); mark(cursor, true); }
-  $('guitar-expand').addEventListener('click', expand);
-  $('guitar-start').addEventListener('click', () => (playing && playing.only == null ? stop() : play()));
-  $('guitar-loop').addEventListener('click', () => (playing?.only != null ? stop() : play({ only: barNow() })));
-  $('guitar-tempo').addEventListener('input', () => tempoShown(bpmNow()));
-  $('guitar-tempo').addEventListener('change', again);
-  $('guitar-down').addEventListener('click', () => show(true, true));
-  $('guitar-up').addEventListener('click', () => show(true, false));
+  function expand() { show({ wide: !now().wide }); mark(cursor, true); }
+  const toggle = () => { if (playing && playing.only == null) stop(); else play(); };
+  Object.assign(page.act, {
+    choose, switchPart, expand, toggle,
+    loop: () => (playing?.only != null ? stop() : play({ only: barNow() })),
+    tempo: (tempo) => show({ tempo }),
+    tempoSet: again,
+    touch: (i) => go(i),
+    strum: (down) => strum(true, down),
+    root: (root) => setChord({ root, shape: 0 }),
+    kind: (kind) => setChord({ kind, shape: 0 }),
+    shape: (shape) => setChord({ shape }),
+    view: onView,
+    band: onBand,
+  });
   const go = (i) => {
     cursor = i;
     mark(i, true);
     holding = shown.part.grips[shown.part.events[i].grip];
     if (playing && playing.only == null) play({ from: tempoMap(songOf(shown.song))(shown.part.events[i].start) }); else { stop(); touchEvent(i); }
   };
-  $('guitar-score').addEventListener('click', (event) => { const g = (event.target as HTMLElement).closest<SVGElement>('.note'); if (g && !shown.chords) go(Number(g.dataset.i)); });
   function step(by) {
     const { events } = shown.part;
     for (let i = cursor + by; i >= 0 && i < events.length; i += by) if (events[i].played.length) { go(i); return; }
@@ -365,11 +373,11 @@ export function createGuitarDesk({ scene, songs, tuneOf, companionsOf, pickedOf,
     const { code, repeat } = event, side = { ArrowRight: 1, ArrowLeft: -1 }[code];
     if (shown.chords) {
       if (side) { nextChord(side); return true; }
-      if (['ArrowDown', 'ArrowUp', 'Space'].includes(code)) { if (!repeat) show(true, code !== 'ArrowUp'); return true; }
+      if (['ArrowDown', 'ArrowUp', 'Space'].includes(code)) { if (!repeat) strum(true, code !== 'ArrowUp'); return true; }
       return false;
     }
     if (side) { step(side); return true; }
-    if (code === 'Space') { if (!repeat) $('guitar-start').click(); return true; }
+    if (code === 'Space') { if (!repeat) toggle(); return true; }
     if (code === 'KeyP') { if (!repeat) expand(); return true; }
     return false;
   }
@@ -380,15 +388,15 @@ export function createGuitarDesk({ scene, songs, tuneOf, companionsOf, pickedOf,
     enter(on, song) {
       choose(on ? guitarOf(on.song) : chosen ?? guitarOf(song));
       if (!on || shown.chords) { if (on) stopBand(); return; }
-      tempoShown(on.bpm);
+      show({ tempo: on.bpm });
       play({ at: on.at });
     },
-    leave() { stop(); hush(); touch++; $('app').classList.remove('guitar-wide'); },
-    refresh() { if (!shown) return; const now = open(chosen); if (now && now !== shown && !playing) choose(chosen); else shelf(); },
+    leave() { stop(); hush(); touch++; show({ wide: false }); },
+    refresh() { if (!shown) return; const fresh = open(chosen); if (fresh && fresh !== shown && !playing) choose(chosen); else show(shelf()); },
     // Ouvir o timbre: um acorde com a mão onde ela estiver servindo de exemplo.
     sample() {
       if (playing || !shown) return;
-      if (shown.chords) { show(); return; }
+      if (shown.chords) { strum(); return; }
       const s = chordShapes(9, 'm')[0], frets = new Map(s.frets.flatMap((f, i) => (f == null ? [] : [[i, f]])));
       holding = { ...fingerings(frets)[0], frets };
       sound(holding, s.notes.map((n) => ({ string: n.string, fret: frets.get(n.string), finger: 0, note: { midi: n.midi } })), { ring: 3 });

@@ -5,11 +5,12 @@ import { createDrumPlugin } from '../drums/drum-plugin.ts';
 import { createDrums } from '../drums/drums.ts';
 import { createGuitarDesk } from '../guitar/guitar-desk.ts';
 import { createGuitar } from '../guitar/guitar3d.ts';
+import { useGuitar } from '../guitar/guitar-store.ts';
 import { isDrums } from '../music/arrangement.ts';
 import { NOTES, isMastered } from '../music/practice.ts';
 import { SONGS } from '../music/songs.ts';
 import { melodyMarkup, scaleMarkup } from '../score/score.ts';
-import { drumPart } from './band-controls.ts';
+import { drumPart, guitarBand } from './band-controls.ts';
 import { editLabel, setEditing } from './correct.ts';
 import { EMPTY, INVITE, drawShelf, layDesk, leafHead } from './desk.ts';
 import { groupLabel, groupStaves } from './group-view.ts';
@@ -191,8 +192,8 @@ function openGuitar() {
   guitarTone();
   state.guitar ??= createGuitar({
     viewport: $('viewport'),
-    onLoading: (text) => { $('guitar-say').textContent = text ?? ''; },
-    onError: (text) => { $('guitar-say').textContent = text; },
+    onLoading: (text) => useGuitar.setState({ say: text ?? '' }),
+    onError: (say) => useGuitar.setState({ say }),
   });
   if (state.guitarDesk) return;
   window.__guitar = state.guitar;
@@ -213,6 +214,12 @@ function openGuitar() {
     // a bateria que vinha tocando sai na hora em que a guitarra entra
     onStart: (when) => state.drums?.stopPattern(when),
     onOpen: (shown) => { state.guitarShown = shown; guitarModel(); },
+    partOf: (id) => prefs.guitarParts?.[id],
+    onPart: (id, voice) => { if (prefs.guitarParts?.[id] !== voice) setPref('guitarParts', { ...prefs.guitarParts, [id]: voice }); },
+    // trocou de guitarra: a que estava na mão passa a tocar com a banda, mesmo onde a pessoa já tinha escolhido quem acompanha
+    onLeft: (id, voice, heard) => { const ids = prefs.guitarBand?.[id] ?? (prefs.band[id]?.length ? heard : null); if (ids && !ids.includes(voice)) setPref('guitarBand', { ...prefs.guitarBand, [id]: [...ids, voice] }); },
+    onView: (view) => { state.guitar.setView(view); setPref('guitarView', view); guitarViewing(); },
+    onBand: guitarBand,
   });
   window.__guitarDesk = state.guitarDesk;
 }
