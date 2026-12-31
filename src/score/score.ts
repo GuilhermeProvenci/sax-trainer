@@ -303,7 +303,10 @@ function tie(x1, x2, step, up) {
 function loudness(dynamics, spots, rows) {
   const out = rows.map(() => '');
   const y = FLOOR + 45;
+  const drawn = [...spots.keys()];
   const place = ({ bar, at }) => {
+    // compasso engolido por uma pausa comprida: vale o lugar do símbolo dela
+    if (!spots.has(bar)) { const { row, notes } = spots.get(drawn.findLast((id) => id < bar) ?? drawn[0]); return { row, x: notes[0][1] }; }
     const { row, end, length, notes } = spots.get(bar);
     const k = notes.findLastIndex(([t]) => t <= at + 1e-6);
     const [t0, x0] = notes[Math.max(0, k)];
@@ -316,10 +319,10 @@ function loudness(dynamics, spots, rows) {
     if (!isHairpin(d.mark)) { out[from.row] += `<text class="loudness" x="${f(from.x)}" y="${y}">${d.mark}</text>`; return; }
     const before = dynamics[i - 1];
     const next = dynamics[i + 1];
-    const to = next && spots.has(next.bar) ? place(next) : { row: rows.length - 1, x: rows.at(-1).right };
+    const to = next ? place(next) : { row: rows.length - 1, x: rows.at(-1).right };
     // não encosta nas letras das pontas
     let x1 = from.x - 4;
-    if (before && !isHairpin(before.mark)) { const b = place(before); if (b.row === from.row) x1 = Math.max(x1, b.x + 7 + 5.5 * before.mark.length); }
+    if (before && spots.has(before.bar) && !isHairpin(before.mark)) { const b = place(before); if (b.row === from.row) x1 = Math.max(x1, b.x + 7 + 5.5 * before.mark.length); }
     const pieces = [];
     for (let row = from.row; row <= to.row; row++) {
       const a = row === from.row ? x1 : rows[row].left;

@@ -23,6 +23,12 @@ const touched = phrase(line, pulse(song).bars, song.dynamics);
 check(touched[0].force < touched[1].force && touched[0].swell.at(-1)[1] > 2, 'a força segue o escrito');
 check(JSON.stringify(phrase(line, []).map((t) => t.force)) === JSON.stringify(shape(line, [])), 'sem dinâmica nada muda');
 check(inTone(song, 3).dynamics === song.dynamics, 'mudar o tom não perde a dinâmica');
+// sinal dentro de uma pausa comprida, que se desenha num símbolo só (M.I.A., 31/12/2026: quebrava, e a folha velha ficava na tela)
+const quiet = arrange({ meter: '4/4', bpm: 100, keys: { 1: 0 }, measures: ['rw', 'rw', 'rw', 'C5w', 'rw', 'rw', 'rw', 'C5w'], dynamics: { 2: 'p@0', 3: '<@0', 4: 'f@0 >@2', 6: 'p@0', 7: '<@0', 8: 'f@0' } });
+for (const lineWidth of [0, 300]) {
+  let svg = ''; try { ({ svg } = melodyMarkup(quiet.items, { meter: '4/4', style: 'solfege', dynamics: quiet.dynamics, lineWidth })); } catch (error) { svg = `undefined ${error.message}`; }
+  check(!/NaN|undefined/.test(svg) && (svg.match(/class="loudness"/g) ?? []).length === 2, `sinal dentro da pausa comprida, linha ${lineWidth}: ${svg.slice(0, 80)}`);
+}
 for (const lineWidth of [0, 300]) {
   const { svg, height } = melodyMarkup(song.items, { meter: '4/4', style: 'solfege', dynamics: song.dynamics, lineWidth });
   check((svg.match(/class="loudness"/g) ?? []).length === 5 && (svg.match(/class="hairpin"/g) ?? []).length >= 2 && !/NaN|undefined/.test(svg), `desenho, linha ${lineWidth}`);
@@ -36,7 +42,8 @@ if (fs.existsSync(new URL('lista.json', FOLDER))) for (const { title, parts = []
   const data = JSON.parse(fs.readFileSync(new URL(part.notes, FOLDER)));
   if (!data.dynamics) continue;
   seen++;
-  const { dynamics } = arrange(data);
+  const whole = arrange(data), { dynamics } = whole;
+  for (const lineWidth of [0, 1100]) check(!throws(() => melodyMarkup(whole.items, { ...whole, style: 'solfege', lineWidth })), `${title}, ${part.name}: a pauta não se desenha (linha ${lineWidth})`);
   let level = 'mf';
   dynamics.forEach((d, i) => {
     const where = `${title}, ${part.name}, compasso ${d.bar + 1}`;
