@@ -45,6 +45,7 @@ export function pickOnScore(i) {
     while (song().items[i].tied) i--;
     if (state.run) { say(); target(i); return; }
     const { pitch } = song().items[i];
+    if (!pitch) { setCurrent(i); say('Pausa'); return; }
     presentNote(noteFor(pitch), undefined, pitch);
     setCurrent(i);
     if (song().auto && song() === base()) state.sign = signOf(pitch);
