@@ -417,8 +417,8 @@ export function melodyMarkup(items, { style, meter = null, key = 0, changes = nu
         if (!n.pitch) {
           const [d, half] = REST[n.value];
           const sign = `<path class="ink" d="${d}" transform="translate(${f(n.x - half * UNIT)} ${FLOOR}) scale(${UNIT})"/>${n.dotted ? `<circle class="ink" cx="${f(n.x + 9)}" cy="${yOf(5)}" r="1.7"/>` : ''}`;
-          // corrigindo, a pausa também se escolhe
-          out += editing ? column(n.i, n.x, Math.min(32, n.space - 1), null, sign, false, style, height, tall) : sign;
+          // a pausa também se escolhe: clique nela para ouvir/recomeçar dali
+          out += column(n.i, n.x, Math.min(32, n.space - 1), null, sign, false, style, height, tall);
           pending = null;
           continue;
         }

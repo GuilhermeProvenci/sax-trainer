@@ -47,6 +47,16 @@ export function listenSong() {
   const over = spot == null && score.current > 0 && score.current >= items.findLastIndex((item) => item.pitch && !item.tied);
   listen(items, { from: over ? 0 : Math.max(0, score.current), beat: songBeat(), spot, countIn: spot == null });
 }
+// Recomeça a música do primeiro compasso.
+export function restartSong() {
+  if (state.listening) { holdSong(); return; }
+  const { items } = song();
+  listen(items, { from: 0, beat: songBeat(), countIn: true });
+}
+// Metade do andamento (½ tempo).
+export function halfTime() { setPref('tempo', 50); }
+// Andamento original da partitura.
+export function originalTempo() { setPref('tempo', 100); }
 // Ver as teclas da nota que se procura.
 export function reveal() {
   state.run.reveal = true;

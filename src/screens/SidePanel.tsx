@@ -1,7 +1,7 @@
 // A coluna da esquerda: a nota, o exercício, a lista de músicas.
 import { useEffect, useRef, useState } from 'react';
 import { openSongBand, setBpm } from '../app/band-controls.ts';
-import { dropPart, dropSong, listenSong, playScale, playSong, reveal, showOriginal, tempoRest } from '../app/buttons.ts';
+import { dropPart, dropSong, listenSong, playScale, playSong, reveal, showOriginal, tempoRest, restartSong, halfTime, originalTempo } from '../app/buttons.ts';
 import { openDesk } from '../app/desk.ts';
 import { useEar } from '../app/ear-store.ts';
 import { presentNote } from '../app/explore.ts';
@@ -188,11 +188,16 @@ function Songs() {
       </div>
       <div id="song-controls">
         <label className="range"><span>Andamento <output id="tempo-value">{`${now.tempo}%`}</output></span><Slider id="tempo" min={50} max={130} step={5} value={now.tempo} title={now.foot} onSlide={(n) => setPref('tempo', n)} onRest={tempoRest} /></label>
+        <div className="pair" id="tempo-quick">
+          <button id="tempo-half" onClick={halfTime}>½ tempo</button>
+          <button id="tempo-original" onClick={originalTempo}>Original</button>
+        </div>
         <label className="number" id="song-bpm-row" hidden={!now.auto}><span>Semínimas por minuto</span><NumberField id="song-bpm" min={30} max={300} step={1} value={now.bpm} onCommit={setBpm} /></label>
         <Tick id="guide" on={now.guide} onToggle={(on) => setPref('guide', on)}>Mostrar as teclas da próxima nota</Tick>
         <Tick id="in-time" title="A música anda sozinha e o site marca na partitura o que saiu no tempo" on={now.inTime} onToggle={(on) => setPref('inTime', on)}>Tocar no tempo da música</Tick>
         <Tick id="metronome" on={now.metronome} onToggle={(on) => { setPref('metronome', on); void bandChanged(); }}>Metrônomo ao ouvir</Tick>
         <div className="pair">
+          <button id="song-restart" onClick={restartSong}>Recomeçar</button>
           <button id="song-play" className="primary" onClick={playSong}>{now.taking ? 'Parar' : 'Tocar'}</button>
           <button id="song-listen" onClick={listenSong}>{now.listen}</button>
         </div>
