@@ -1,5 +1,5 @@
 // Vista e ajustes.
-import { setInstrument, setRoom, setTransposition } from '../audio/audio.ts';
+import { setInstrument, setRoom, setTransposition, setStyle } from '../audio/audio.ts';
 import { setOwnGuitar } from '../audio/band.ts';
 import { TONES as AMPS } from '../audio/guitar-tones.ts';
 import { ALTO_TRANSPOSITION } from '../core/notes.ts';
@@ -74,4 +74,6 @@ export function setupSettings() {
   pitch();
   if (prefs.instrument === 'synth') setInstrument('synth');
   setRoom(prefs.room);
+  // o estilo do sax (flavor, vibrato, brilho, ruído, eco) segue a pessoa em toda parte
+  setStyle({ flavor: prefs.flavor, vibrato: prefs.vibrato, bright: prefs.bright, keys: prefs.keys / 100, echo: prefs.echo / 100 });
 }
