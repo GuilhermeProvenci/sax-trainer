@@ -1,5 +1,5 @@
 // A pauta: a escala inteira do sax ou uma melodia, com notas clicáveis.
-import { drift, hold, rest } from '../ui/drift.ts';
+import { drift, hold, holding, rest } from '../ui/drift.ts';
 import { parsePitch, noteName, staffStep } from '../core/notes.ts';
 import { isHairpin } from '../music/dynamics.ts';
 import { glide, stopGlide } from '../core/glide.ts';
@@ -638,9 +638,11 @@ export class Score {
       return;
     }
     if (box.left < view.left + 40 || box.right > view.left + view.width * 0.7) {
-      hold(this.el);
-      this.el.scrollTo({ left: this.el.scrollLeft + box.left - view.left - view.width * 0.3, behavior });
-    } else if (follow) drift(this.el, box.left);
+      if (!holding(this.el)) {
+        hold(this.el);
+        this.el.scrollTo({ left: this.el.scrollLeft + box.left - view.left - view.width * 0.3, behavior });
+      }
+    } else if (follow && !holding(this.el)) drift(this.el, box.left);
     if (!follow) rest(this.el);
   }
 

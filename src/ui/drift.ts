@@ -36,5 +36,7 @@ export function drift(el: HTMLElement, left: number): void {
   d.frame = requestAnimationFrame(step);
 }
 export function hold(el: HTMLElement, ms = WAIT): void { const d = moving.get(el); if (d) d.until = performance.now() + ms; }
+// A pessoa está com a mão na folha (scrollou ou clicou): o acompanhamento fica travado até este instante.
+export function holding(el: HTMLElement): boolean { const d = moving.get(el); return !!d && d.until > performance.now(); }
 // Parou de tocar: a folha para também.
 export function rest(el: HTMLElement | null): void { const d = el && moving.get(el); if (d) { cancelAnimationFrame(d.frame); d.frame = 0; } }
