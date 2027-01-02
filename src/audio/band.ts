@@ -3,6 +3,7 @@
 // saxofones: as mesmas do sax principal.
 import { perform } from '../music/technique.ts';
 import { createAmp, pitchCurve, shapeAmp } from './guitar-tones.ts';
+import { buildPedalboard, factoryPedals, loadPedalboard, type PedalState } from './guitar-pedals.ts';
 import { studio, recording, ownRecording, humanize, loadSamples, softStart, flavor, SLUR, INSIDE } from './audio.ts';
 import { assetUrl } from '../core/assets.ts';
 
@@ -79,6 +80,25 @@ const isSax = (kind) => kind === 'sax' || kind === 'outro';
 const bankOf = (kind) => SECTION[kind].bank ?? kind;
 
 export const setOwnGuitar = (tone) => { SECTION['guitarra-propria'].amp = shapeAmp(tone); hand = null; };
+
+// Pedais da guitarra e do violão: valem para toda guitarra que soa (limpa, pesada ou a da tela).
+let pedals: PedalState = factoryPedals();
+export function setGuitarPedals(next: PedalState) {
+  pedals = loadPedalboard(next);
+  for (const v of stage?.voices ?? []) v.board?.update(pedals);
+  hand?.board?.update(pedals);
+}
+
+// A guitarra entra na pedalboard e o que sai dela entra no amplificador (quando há um).
+function guitarRig(ctx, amp, withPedals) {
+  const board = withPedals ? buildPedalboard(ctx, pedals) : null;
+  const ampNodes = amp ? createAmp(ctx, amp) : null;
+  if (board && ampNodes) { board.output.connect(ampNodes.input); return { input: board.input, output: ampNodes.output, board }; }
+  if (board) return { input: board.input, output: board.output, board };
+  if (ampNodes) return { input: ampNodes.input, output: ampNodes.output, board: null };
+  return null;
+}
+const isGuitarKind = (kind) => kind.startsWith('guitarra');
 
 export async function loadBand(sounds) {
   const kinds = new Set(sounds.map(kindOf));
@@ -189,8 +209,8 @@ export function startBand(voices, { from = 0, beat, when, transposition = 0, key
     const gain = ctx.createGain();
     const pan = ctx.createStereoPanner?.();
     // o volume fica depois do amplificador: baixar a guitarra não tira a distorção
-    const amp = section.amp && !front ? createAmp(ctx, section.amp) : null;
-    amp?.output.connect(gain);
+    const rig = !front && (section.amp || isGuitarKind(kind)) ? guitarRig(ctx, section.amp, isGuitarKind(kind)) : null;
+    rig?.output.connect(gain);
     const strength = v.lead ? LEAD / FRONT : v.sound === 'click' ? CLICK : section.gain;
     gain.gain.value = strengthOf({ ...v, level: strength });
     const place = v.lead ? sax : front ? all : out;
@@ -200,7 +220,7 @@ export function startBand(voices, { from = 0, beat, when, transposition = 0, key
     } else gain.connect(place);
     let next = v.notes.findIndex((n) => n.start >= from - 1e-6);
     if (next < 0) next = v.notes.length;
-    return { ...v, kind, seat, gain, into: amp?.input ?? gain, level: strength, next, live: new Set() };
+    return { ...v, kind, seat, gain, into: rig?.input ?? gain, board: rig?.board ?? null, level: strength, next, live: new Set() };
   });
   const mine = stage = { voices: rows, all, out, timer: 0 };
   const fill = () => {
@@ -273,7 +293,7 @@ export function stopBand(at = 0) {
   all.gain.setTargetAtTime(0, t, 0.02);
   for (const v of voices) if (v.lead) { v.gain.gain.setTargetAtTime(0, t, 0.02); setTimeout(() => v.gain.disconnect(), over); }
   for (const v of voices) for (const source of v.live) { try { source.stop(t + 0.15); } catch { /* já parou */ } }
-  setTimeout(() => all.disconnect(), over);
+  setTimeout(() => { all.disconnect(); for (const v of voices) v.board?.dispose(); }, over);
 }
 
 // Bateria da cena 3D: as mesmas gravações e o mesmo rodízio de takes do "Ouvir junto".
@@ -291,12 +311,14 @@ export function pluck(sound, notes, when) {
   const { ctx, out: master, reverb } = studio();
   const kind = kindOf(sound), section = SECTION[kind];
   if (hand?.sound !== sound) {
-    const out = ctx.createGain(), amp = section.amp ? createAmp(ctx, section.amp) : null;
+    hand?.board?.dispose();
+    const out = ctx.createGain();
     out.gain.value = section.gain * 0.8;
     out.connect(master);
     out.connect(reverb);
-    amp?.output.connect(out);
-    hand = { sound, input: amp?.input ?? out, env: null };
+    const rig = (section.amp || isGuitarKind(kind)) ? guitarRig(ctx, section.amp, isGuitarKind(kind)) : null;
+    rig?.output.connect(out);
+    hand = { sound, input: rig?.input ?? out, board: rig?.board ?? null, env: null };
   }
   hush(when);
   const env = hand.env = ctx.createGain();

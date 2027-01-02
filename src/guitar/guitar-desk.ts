@@ -127,6 +127,7 @@ export function createGuitarDesk({ scene, songs, tuneOf, companionsOf, pickedOf,
 
   function choose(id) {
     stop();
+    held = null;
     shown = open(id) ?? open(CHORD);
     chosen = shown.id;
     if (shown.voice) onPart(shown.song, shown.voice);
@@ -423,12 +424,25 @@ export function createGuitarDesk({ scene, songs, tuneOf, companionsOf, pickedOf,
     // on: a música da outra tela, { song, spot, bpm } e, tocando, at(t); song: a que está aberta nas Músicas
     enter(on, song) {
       choose(on ? guitarOf(on.song) : chosen ?? guitarOf(song));
-      if (!on || shown.song !== on.song) { if (on?.at) stopBand(); return; }
+      if (!on || !shown || shown.song !== on.song) { if (on?.at) stopBand(); return; }
       show({ tempo: on.bpm });
       if (on.at) { play({ at: on.at, incoming: on }); return; }
-      if (!on.spot) return;
-      const warp = tempoMap(songOf(on.song)), i = shown.part.events.findIndex((e) => e.played.length && warp(e.start) >= on.spot - 1e-3);
-      if (i > 0) { cursor = i; mark(i, true); touchEvent(i, false); }
+      const warp = tempoMap(songOf(on.song));
+      const last = shown.bars.at(-1), total = last ? warp(last.start + last.beats) : 0;
+      const spot = Math.max(0, Math.min(on.spot, total));
+      // fica no mesmo compasso e tempo: o marcador vai para a parada ou nota daquele compasso, nunca para o próximo
+      const bar = shown.bars.findLastIndex((b) => warp(b.start) <= spot + 1e-3);
+      const bounds = bar >= 0 && shown.bars[bar];
+      const inside = bounds ? shown.sheet.stops.filter((s) => { const t = warp(s.at); return t >= warp(bounds.start) - 1e-3 && (bar === shown.bars.length - 1 || t < warp(shown.bars[bar + 1].start) - 1e-3); }) : [];
+      const stop = inside.findLast((s) => warp(s.at) <= spot + 1e-3) ?? inside[0];
+      if (stop) walk(stop);
+      else {
+        const i = shown.part.events.findLastIndex((e) => e.played.length && warp(e.start) <= spot + 1e-3);
+        cursor = i >= 0 ? i : 0;
+        if (shown.part.events[cursor]) mark(cursor, true);
+      }
+      touchEvent(cursor, false);
+      if (shown.part.events[cursor]) held = { at: spot, cursor, id: shown.id, rest: resting };
     },
     place, versionChanged,
     leave() { stop(); hush(); touch++; show({ wide: false }); },

@@ -8,13 +8,14 @@ import { redraw } from '../app/modes.ts';
 import { micDelay } from '../app/play-in-time.ts';
 import { toggleEar } from '../app/sax-ear.ts';
 import { bendOf, pickBend, resetBend } from '../app/bends.ts';
-import { guitarChoice, guitarSound, openSettings, pickGuitar, setGuitarTone, setNames, setPitch } from '../app/settings.ts';
+import { choosePedalPreset, flipPedal, guitarChoice, guitarPedals, guitarSound, movePedal, openSettings, pickGuitar, resetPedals, setGuitarTone, setNames, setPedalParam, setPitch } from '../app/settings.ts';
 import { draw } from '../app/screen.ts';
 import { useSite } from '../app/site.ts';
 import { KNOBS, factorySound, moveBody, resetProgress, setSound, trySound } from '../app/sound-settings.ts';
 import { state } from '../app/state.ts';
 import { prefs, setPref } from '../app/storage.ts';
 import { FLAVORS } from '../audio/flavors.ts';
+import { PEDALS, PEDAL_PRESETS, pedalWords } from '../audio/guitar-pedals.ts';
 import { TONES as AMPS } from '../audio/guitar-tones.ts';
 import { assetUrl } from '../core/assets.ts';
 import { placed } from '../core/places.ts';
@@ -97,6 +98,46 @@ const DIALS: { id: Dial; label: string; min: number; max: number; step: number; 
   { id: 'bright', label: 'Brilho', min: -10, max: 10, step: 1, words: (n) => (n ? `${n > 0 ? 'mais claro' : 'mais escuro'} ${Math.abs(n)}` : 'neutro') },
   { id: 'echo', label: 'Eco', min: 0, max: 100, step: 5, words: (n) => (n ? `${n}%` : 'nenhum') },
 ];
+function PedalBoard() {
+  const pedals = useSite(() => guitarPedals());
+  return (
+    <div className="group">
+      <label className="select wide">
+        <span>Combinação pronta</span>
+        <select id="pedal-preset" defaultValue="" onChange={(event) => { choosePedalPreset(event.currentTarget.value); event.currentTarget.value = ''; }}><option value="">Escolher uma combinação…</option><Options list={PEDAL_PRESETS} /></select>
+      </label>
+      <p className="small">Os pedais ficam antes do amplificador, na ordem em que aparecem. Ligue um para ouvir e ajuste os botões; tudo fica guardado no navegador.</p>
+      <div id="pedal-list">
+        {pedals.order.map((id, at) => {
+          const def = PEDALS[id], on = pedals.on.includes(id), values = pedals.params[id] ?? {};
+          return (
+            <div key={id} className="pedal" data-on={on || undefined}>
+              <div className="pedal-head">
+                <Tick id={`pedal-${id}`} on={on} onToggle={() => flipPedal(id)}>{def.name}</Tick>
+                <span className="pedal-move">
+                  <button type="button" id={`pedal-${id}-up`} disabled={at === 0} title="Tocar antes deste pedal" aria-label={`${def.name}: mover para antes`} onClick={() => movePedal(id, -1)}>↑</button>
+                  <button type="button" id={`pedal-${id}-down`} disabled={at === pedals.order.length - 1} title="Tocar depois deste pedal" aria-label={`${def.name}: mover para depois`} onClick={() => movePedal(id, 1)}>↓</button>
+                </span>
+              </div>
+              {on ? (
+                <div className="pedal-params">
+                  {Object.entries(def.params).map(([key, param]) => (
+                    <label key={key} className="range">
+                      <span>{param.label} <output id={`pedal-${id}-${key}-value`}>{pedalWords(param, values[key] ?? param.value)}</output></span>
+                      <Slider id={`pedal-${id}-${key}`} min={param.min} max={param.max} step={param.step} value={values[key] ?? param.value} onSlide={(value) => setPedalParam(id, key, value)} />
+                    </label>
+                  ))}
+                </div>
+              ) : <p className="small pedal-about">{def.about}</p>}
+            </div>
+          );
+        })}
+      </div>
+      <button id="pedal-reset" className="quiet" onClick={resetPedals}>Voltar aos pedais de fábrica</button>
+    </div>
+  );
+}
+
 function GuitarSettings({ hidden }: { hidden: boolean }) {
   const { chosen, match, amp, clean, plugged, dials, song, bend, ownBend } = useSite(() => {
     const { amp, tone, now } = guitarSound();
@@ -123,6 +164,10 @@ function GuitarSettings({ hidden }: { hidden: boolean }) {
           ))}
           <button id="guitar-try" onClick={() => state.guitarDesk?.sample()}>Ouvir uma amostra</button>
         </div>
+      </details>
+      <details open>
+        <summary>Pedais de efeito</summary>
+        <PedalBoard />
       </details>
       <details open hidden={!song}>
         <summary>Bends nesta música</summary>

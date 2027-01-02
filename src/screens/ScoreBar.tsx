@@ -58,7 +58,7 @@ function Tools() {
         <label id="bar-part-row" hidden={!now.parts}><span>{now.parts?.label ?? 'Parte'}</span><RichSelect id="bar-part" options={now.parts?.options ?? NONE} onPick={choosePart} /></label>
         <label id="bar-tone-row" title="Muda a música toda, com quem toca junto. O nome é o do tom escrito para o sax alto" hidden={!now.tones}><span>{now.tones?.label ?? 'Tom'}</span><RichSelect id="bar-tone" options={now.tones?.options ?? NONE} onPick={(n) => chooseTone(Number(n))} /></label>
       </div>
-      <label className="range"><span>Andamento <output id="bar-tempo-value">{`${now.tempo}%`}</output></span><Slider id="bar-tempo" min={50} max={130} step={5} value={now.tempo} title={now.foot} onSlide={(n) => setPref('tempo', n)} onRest={tempoRest} /></label>
+      <label className="range"><span>Andamento <output id="bar-tempo-value">{`${now.tempo}%`}</output></span><Slider id="bar-tempo" min={Math.min(50, now.tempo)} max={Math.max(130, now.tempo)} step={5} value={now.tempo} title={now.foot} onSlide={(n) => setPref('tempo', n)} onRest={tempoRest} /></label>
       <button id="bar-time" aria-pressed={now.inTime} title="A música anda sozinha e o site marca na partitura o que saiu no tempo" onClick={flipInTime}>No tempo</button>
       <button id="bar-play" className="primary" onClick={playSong}>{now.playing ? 'Parar' : 'Tocar'}</button>
       <button id="bar-listen" onClick={listenSong}>{now.listen}</button>

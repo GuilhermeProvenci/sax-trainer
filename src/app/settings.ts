@@ -1,6 +1,7 @@
 // Vista e ajustes.
 import { setInstrument, setRoom, setTransposition, setStyle } from '../audio/audio.ts';
-import { setOwnGuitar } from '../audio/band.ts';
+import { setGuitarPedals, setOwnGuitar } from '../audio/band.ts';
+import { loadPedalboard, pedalPreset, type PedalState } from '../audio/guitar-pedals.ts';
 import { TONES as AMPS } from '../audio/guitar-tones.ts';
 import { ALTO_TRANSPOSITION } from '../core/notes.ts';
 import { MODELS as GUITARS, modelFor } from '../guitar/guitar-models.ts';
@@ -51,6 +52,34 @@ export function guitarSound() {
   return { amp, tone, now: { drive, bright, echo: echo ?? tone.echo ?? 0 } };
 }
 export function setGuitarTone(change: object) { setPref('guitarTone', change); guitarTone(); }
+// Pedais de efeito da guitarra e do violão: o que a pessoa escolhe fica guardado e vale na hora.
+export function guitarPedals(): PedalState {
+  return loadPedalboard(prefs.guitarPedals);
+}
+function keepGuitarPedals(next: PedalState) {
+  setPref('guitarPedals', next);
+  setGuitarPedals(next);
+}
+export function flipPedal(id: string) {
+  const now = guitarPedals();
+  keepGuitarPedals({ ...now, on: now.on.includes(id) ? now.on.filter((item) => item !== id) : [...now.on, id] });
+}
+export function setPedalParam(id: string, key: string, value: number) {
+  const now = guitarPedals();
+  keepGuitarPedals({ ...now, params: { ...now.params, [id]: { ...now.params[id], [key]: value } } });
+}
+export function choosePedalPreset(name: string) {
+  const preset = pedalPreset(name);
+  if (preset) keepGuitarPedals(preset);
+}
+export function movePedal(id: string, by: number) {
+  const now = guitarPedals(), at = now.order.indexOf(id), to = at + by;
+  if (at < 0 || to < 0 || to >= now.order.length) return;
+  const order = [...now.order];
+  [order[at], order[to]] = [order[to], order[at]];
+  keepGuitarPedals({ ...now, order });
+}
+export function resetPedals() { keepGuitarPedals(loadPedalboard(null)); }
 
 // Ajustes vale para o instrumento que está na tela
 export function settingsFor() {
@@ -71,6 +100,7 @@ export function setupSettings() {
   stage.setLabelsVisible(prefs.labels);
   guitarViewing();
   guitarModel();
+  setGuitarPedals(guitarPedals());
   pitch();
   if (prefs.instrument === 'synth') setInstrument('synth');
   setRoom(prefs.room);
