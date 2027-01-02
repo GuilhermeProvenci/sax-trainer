@@ -187,7 +187,7 @@ function Songs() {
         <button id="song-video" onClick={openSongVideo}>Gerar vídeo</button>
       </div>
       <div id="song-controls">
-        <label className="range"><span>Andamento <output id="tempo-value">{`${now.tempo}%`}</output></span><Slider id="tempo" min={50} max={130} step={5} value={now.tempo} title={now.foot} onSlide={(n) => setPref('tempo', n)} onRest={tempoRest} /></label>
+        <label className="range"><span>Andamento <output id="tempo-value">{`${now.tempo}%`}</output></span><Slider id="tempo" min={Math.min(50, now.tempo)} max={Math.max(130, now.tempo)} step={5} value={now.tempo} title={now.foot} onSlide={(n) => setPref('tempo', n)} onRest={tempoRest} /></label>
         <div className="pair" id="tempo-quick">
           <button id="tempo-half" onClick={halfTime}>½ tempo</button>
           <button id="tempo-original" onClick={originalTempo}>Original</button>

@@ -8,7 +8,7 @@ export function load(name: string, fallback) {
 export function save(name: string, value) { try { localStorage.setItem(name, JSON.stringify(value)); } catch { /* modo privado */ } }
 
 export const usePrefs = create<Record<string, any>>(() => load('sax-trainer.settings.v1', {
-  names: 'solfege', pitch: 'alto', instrument: 'recorded', volume: 70, latch: false, hands: 'on', labels: true, tempo: 100, guide: true, hideNames: false, level: 'first', song: 'ode', original: false,
+  names: 'solfege', pitch: 'alto', instrument: 'recorded', volume: 70, latch: false, hands: 'on', labels: true, tempo: 100, guide: true, hideNames: false, level: 'first', song: 'ode', original: false, guitarPedals: null,
   parts: {}, tones: {}, band: {}, own: true, group: {}, groupAlto: false, groupHear: true, flavor: 'natural', mix: {}, vibrato: 'natural', bright: 0, air: 0, keys: 0, echo: 100, scoreNames: true, scoreSize: 'normal', depth: 1, countIn: false, bandVolume: 70, metronome: false, faster: false, video: {}, mechanismSound: true, room: 'palco', mic: '', a4: 440, inTime: false, micDelay: 0,
 }));
 export const prefs = open(usePrefs);

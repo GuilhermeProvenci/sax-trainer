@@ -4,7 +4,7 @@ import { useSite } from '../app/site.ts';
 import { state } from '../app/state.ts';
 import { guitar, useGuitar, type GuitarPage, type SheetHandle } from '../guitar/guitar-store.ts';
 import { Choices } from '../ui/choices.tsx';
-import { drift, hold, rest } from '../ui/drift.ts';
+import { drift, hold, holding, rest, watch } from '../ui/drift.ts';
 import { Slider } from '../ui/range.tsx';
 import { Shelf } from '../ui/shelf.tsx';
 import { VersionPick } from './VersionPick.tsx';
@@ -56,12 +56,14 @@ function Sheet({ page }: { page: GuitarPage | null }) {
       const [first] = marked.current;
       if (!follow || !first) return;
       const seen = sheet.getBoundingClientRect(), row = first.closest('svg')!.getBoundingClientRect(), place = first.getBoundingClientRect();
-      if (useGuitar.getState().wide) { if (row.top < seen.top || row.bottom > seen.bottom) sheet.scrollTop += row.top - seen.top - 8; } else if (place.left < seen.left + 40 || place.right > seen.right - seen.width * 0.25) { hold(sheet); sheet.scrollLeft += place.left - seen.left - seen.width * 0.2; } else if (useGuitar.getState().playing) drift(sheet, place.left);
+      if (holding(sheet)) return;
+      if (useGuitar.getState().wide) { if (row.top < seen.top || row.bottom > seen.bottom) { hold(sheet); sheet.scrollTop += row.top - seen.top - 8; } } else { if (place.left < seen.left + 40 || place.right > seen.right - seen.width * 0.25) { hold(sheet); sheet.scrollLeft += place.left - seen.left - seen.width * 0.2; } else if (useGuitar.getState().playing) drift(sheet, place.left); }
     },
     top() { if (box.current) box.current.scrollTop = box.current.scrollLeft = 0; },
   }), []);
   const pick = (event: MouseEvent) => { const note = (event.target as Element).closest<SVGElement>('.note'); if (note) guitar.act.touch?.(Number(note.dataset.i)); };
   const playing = useGuitar((s) => s.playing);
+  useEffect(() => { watch(box.current); }, []);
   useEffect(() => { if (!playing) rest(box.current); }, [playing]);
   return (
     <>

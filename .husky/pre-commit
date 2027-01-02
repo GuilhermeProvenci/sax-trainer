@@ -1,0 +1,4 @@
+# Before every commit: strict types, tests and production build.
+echo "pre-commit: typecheck + testes + build"
+npm run check || { echo "FALHA: npm run check (typecheck, testes ou build)"; exit 1; }
+echo "OK: verificacoes passaram"

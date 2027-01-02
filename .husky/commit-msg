@@ -1,0 +1,17 @@
+# Conventional Commits: <tipo>(<area>): <descricao>
+# Merges, reverts e fixups passam direto.
+msg=$(head -n 1 "$1")
+case "$msg" in
+  "Merge "*|"Revert "*|"fixup! "*|"squash! "*) exit 0 ;;
+esac
+pattern='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-z0-9-]+\))?(!)?: .{1,100}$'
+if ! printf '%s\n' "$msg" | grep -qE "$pattern"; then
+  echo ""
+  echo "Commit recusado: use Conventional Commits."
+  echo "  <tipo>(<area>): <descricao>"
+  echo "  tipos: feat fix docs style refactor perf test build ci chore revert"
+  echo "  exemplo: feat(guitarra): adiciona pedais de efeito"
+  echo ""
+  echo "Recebido: $msg"
+  exit 1
+fi

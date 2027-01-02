@@ -7,15 +7,22 @@ const WAIT = 450;                  // depois de um salto ou da mão da pessoa, e
 interface Drift { to: number; at: number; last: number; frame: number; until: number }
 const moving = new WeakMap<HTMLElement, Drift>();
 
-// left: onde está o marcador, na mesma medida de getBoundingClientRect
-export function drift(el: HTMLElement, left: number): void {
-  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+// A folha ganha os ouvidos uma vez: rolar com a mão trava o acompanhamento por 1,5 s.
+function attach(el: HTMLElement): Drift {
   let d = moving.get(el);
   if (!d) {
     d = { to: 0, at: el.scrollLeft, last: 0, frame: 0, until: 0 };
     moving.set(el, d);
     for (const type of ['wheel', 'pointerdown', 'touchmove']) el.addEventListener(type, () => hold(el, 1500), { passive: true });
   }
+  return d;
+}
+export function watch(el: HTMLElement | null): void { if (el) attach(el); }
+
+// left: onde está o marcador, na mesma medida de getBoundingClientRect
+export function drift(el: HTMLElement, left: number): void {
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  const d = attach(el);
   const view = el.getBoundingClientRect();
   d.to = el.scrollLeft + left - view.left - view.width * HOME;
   if (d.frame) return;
@@ -35,7 +42,7 @@ export function drift(el: HTMLElement, left: number): void {
   };
   d.frame = requestAnimationFrame(step);
 }
-export function hold(el: HTMLElement, ms = WAIT): void { const d = moving.get(el); if (d) d.until = performance.now() + ms; }
+export function hold(el: HTMLElement, ms = WAIT): void { attach(el).until = performance.now() + ms; }
 // A pessoa está com a mão na folha (scrollou ou clicou): o acompanhamento fica travado até este instante.
 export function holding(el: HTMLElement): boolean { const d = moving.get(el); return !!d && d.until > performance.now(); }
 // Parou de tocar: a folha para também.

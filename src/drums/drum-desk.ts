@@ -10,7 +10,7 @@ import { loadBand, startBand, stopBand, setActive, setMix, isPlaying } from '../
 import { studio } from '../audio/audio.ts';
 import { flushSync } from 'react-dom';
 import { drums, useDrums } from './drum-store.ts';
-import { drift, hold, rest } from '../ui/drift.ts';
+import { drift, hold, holding, rest, watch } from '../ui/drift.ts';
 
 const STORE = 'sax-trainer.drums.v1';
 const NAMES = { rock: 'Rock', metal: 'Metal, com dois bumbos', jazz: 'Jazz', pop: 'Pop' };
@@ -119,6 +119,7 @@ export function createDrumDesk({ kit, songs, mixOf, pickedOf, onLink, onOpen = (
 
   function choose(id) {
     stop();
+    held = null;
     shown = open(id) ?? open('groove:rock');
     chosen = shown.id;
     onOpen(shown);
@@ -159,8 +160,10 @@ export function createDrumDesk({ kit, songs, mixOf, pickedOf, onLink, onOpen = (
     rect.setAttribute('x', xOf(Math.floor(bar / per), per, bar % per, at, shown.bars[bar].beats) - 10);
     if (!follow) return;
     const { sheet } = drums;
+    watch(sheet);
+    if (holding(sheet)) return;
     const seen = sheet.getBoundingClientRect(), now = row.getBoundingClientRect();
-    if (now.top < seen.top || now.bottom > seen.bottom) sheet.scrollTop += now.top - seen.top - 8;
+    if (now.top < seen.top || now.bottom > seen.bottom) { hold(sheet); sheet.scrollTop += now.top - seen.top - 8; }
     // na faixa as linhas ficam lado a lado: acompanha o compasso para o lado
     const spot = rect.getBoundingClientRect();
     if (spot.left < seen.left + 40 || spot.right > seen.right - seen.width * 0.25) { hold(sheet); sheet.scrollLeft += spot.left - seen.left - seen.width * 0.2; } else if (playing && !shown.mine && !wide) drift(sheet, spot.left);
@@ -543,15 +546,17 @@ export function createDrumDesk({ kit, songs, mixOf, pickedOf, onLink, onOpen = (
     key,
     // on: a música da outra tela, { song, spot, bpm } e, tocando, at(t)
     enter(on = null) {
-      // parada e sem bateria escrita, fica a folha que já estava aqui
-      const known = on && (on.at || own.some((o) => o.song === on.song) || drumVoices(songOf(on.song)).length || open(chosen)?.song === on.song);
-      choose(known ? drumsOf(on.song) : chosen);
-      if (!on || shown.song !== on.song) { if (on?.at) stopBand(); return; }
+      // a mesma música em todas as telas, tocando ou parada (sem bateria escrita, a folha dela fica em branco)
+      choose(on ? drumsOf(on.song) : chosen ?? 'groove:rock');
+      if (!on || !shown || shown.song !== on.song) { if (on?.at) stopBand(); return; }
       tempoShown(on.bpm);
       if (on.at) { play({ at: on.at, incoming: on }); return; }
-      sequence(null);
-      const spot = on.spot > 0 && played.findLast((p) => p.t <= on.spot + 1e-3);
-      if (spot) { cursor = { bar: spot.bar, at: Math.floor(spot.at / figure) * figure }; mark(cursor.bar, cursor.at, true); }
+      const { total } = sequence(null);
+      const spot = Math.max(0, Math.min(on.spot, total));
+      const stop = played.findLast((p) => p.t <= spot + 1e-3);
+      cursor = stop ? { bar: stop.bar, at: Math.floor(stop.at / figure + 1e-6) * figure } : { bar: 0, at: 0 };
+      mark(cursor.bar, cursor.at, true);
+      if (stop || shown.bars.length) held = { at: spot, cursor, id: chosen };
     },
     place, versionChanged,
     handOver,

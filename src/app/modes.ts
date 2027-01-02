@@ -132,14 +132,15 @@ function leaving(next: string): Flow | null {
   }
   const desk = deskOf(from), place = desk?.place(), live = place && SHARED.includes(next) ? desk.handOver() : null;
   const still = place && arrived && place.song === arrived.song && Math.abs(place.spot - arrived.spot) < 1e-6;
-  if (!live && state.place && (still || desk?.chosen === kept)) return { ...state.place, bpm: still ? place.bpm : state.place.bpm };       // só passou por ali: vale a música de antes
+  if (!live && state.place && (still || desk?.chosen === kept)) return { ...state.place, from, bpm: still ? place.bpm : state.place.bpm };       // só passou por ali: vale a música de antes
   return place ? { from, ...place, ...live } : null;
 }
 // Chegou de outra tela: a mesma música e o mesmo andamento.
 function takeOver({ song: id, bpm }: Flow) {
   if (id !== prefs.song) setPref('song', id);
   state.tempoFor = id;
-  setPref('tempo', Math.min(130, Math.max(50, Math.round((bpm / (song().bpm ?? 100)) * 100))));
+  // sem prender ao controle das Músicas (50 a 130%): a Guitarra e a Bateria vão de 40 a 220 bpm
+  setPref('tempo', Math.max(1, Math.round((bpm / (song().bpm ?? 100)) * 100)));
   refresh();
 }
 
@@ -215,7 +216,8 @@ export function setMode(next, { carry = false, on: same = null }: { carry?: bool
   const from = state.mode, left = carry && from !== next && SHARED.includes(from) ? leaving(next) : null;
   if (carry && from !== next && SHARED.includes(from)) state.place = left && { ...left, at: undefined };
   const on = same ?? (left?.at ? left : null);
-  const place: Flow | null = on ?? (carry && SHARED.includes(next) ? state.place : null);
+  // só entre as três telas da mesma música: clicar na aba em que já está ou vir de outra tela não usa o ponto antigo
+  const place: Flow | null = on ?? (carry && from !== next && SHARED.includes(from) && SHARED.includes(next) ? state.place : null);
   if (on && !same) setHeard(on.song, (on.heard ?? []).filter((id) => !isSax(songOf(on.song) ?? {}, id)));
   closeBand();
   dropPiece();
@@ -280,10 +282,17 @@ export function setMode(next, { carry = false, on: same = null }: { carry?: bool
     state.guitarDesk.enter(place, song().id);
     kept = place && state.deskSong !== place.song ? state.guitarDesk.chosen : null;
   } else if (on) listen(song().items, { at: on.at, beat: songBeat(), countIn: false });
-  else if (next === 'songs' && place?.spot > 0 && place.song === song().id && playable()) {
-    // parada, a música abre no mesmo ponto
-    const { starts } = timing(song().items), i = song().items.findIndex((item, k) => item.pitch && !item.tied && starts[k] >= place.spot - 1e-3);
-    if (i > 0) setCurrent(i);
+  else if (next === 'songs' && place && place.song === song().id && playable()) {
+    // parada, a música abre no mesmo ponto: a nota ou pausa daquele instante (não a próxima, que pode ser noutro compasso)
+    const items = song().items, { starts, lengths } = timing(items);
+    const end = starts.length ? starts.at(-1) + lengths.at(-1) : 0;
+    const spot = Math.max(0, Math.min(place.spot, end));
+    let i = items.findLastIndex((_, k) => starts[k] <= spot + 1e-3);
+    if (i < 0) i = 0;
+    if (items[i]) {
+      setCurrent(i);
+      if (spot > 1e-3 && spot < end - 1e-3) state.held = { song: song().id, spot, current: i };
+    }
   }
   arrived = !on && place ? deskOf(next)?.place() ?? null : null;
   settingsFor();
