@@ -72,7 +72,11 @@ function fakeCtx() {
       createDelay: () => make('delay', { delayTime: param(0) }),
       createOscillator: () => make('osc', { type: 'sine', frequency: param(440) }),
       createConvolver: () => make('convolver', { buffer: null }),
-      createBuffer: () => ({ duration: 0, length: 44100 }),
+      createBuffer: (channels = 1, length = 44100) => {
+        const data = Array.from({ length: channels }, () => new Float32Array(length));
+        return { duration: length / 44100, length, sampleRate: 44100, getChannelData: (ch) => data[ch] };
+      },
+      sampleRate: 44100,
     },
   };
 }
@@ -97,7 +101,8 @@ const reaches = (from, to) => { const seen = new Set(); const walk = (n) => { if
   state.params.overdrive = { ...state.params.overdrive, drive: 24 };
   board.update(state);
   assert.equal(nodes.length, before, 'ajustar ganho não refaz a cadeia');
-  assert.equal(nodes.filter((n) => n.kind === 'shaper').length, 1);
+  assert.equal(nodes.filter((n) => n.kind === 'shaper').length, 2, 'o modelador do overdrive e o limitador da pedalboard');
+  assert.equal(nodes.find((n) => n.kind === 'shaper'), shaper);
 
   // segundo pedal entra depois; a ordem muda as ligações
   state.on = ['overdrive', 'delay'];
@@ -132,4 +137,93 @@ const reaches = (from, to) => { const seen = new Set(); const walk = (n) => { if
   assert.ok(oscs.at(-1).stopped, 'desligar o chorus para o LFO');
   one.dispose();
 }
-console.log('pedais: catálogo, valores guardados, combinações e cadeia de áudio');
+// níveis: nenhum pedal pode jogar o sinal no teto do WaveShaper (que corta em ±1) nem estourar.
+// A curva é lida como o Web Audio lê (interpolação linear, entrada limitada a -1..1).
+const through = (curve, x) => {
+  const at = (Math.min(1, Math.max(-1, x)) + 1) * 0.5 * (curve.length - 1);
+  const i = Math.floor(at), f = at - i;
+  return curve[i] * (1 - f) + curve[Math.min(curve.length - 1, i + 1)] * f;
+};
+// acorde/corda com pico no máximo que chega à pedalboard (0,9)
+const raw = Float32Array.from({ length: 2400 }, (_, i) => {
+  const t = i / 8000;
+  return Math.sin(2 * Math.PI * 110 * t) + Math.sin(2 * Math.PI * 220 * t) + Math.sin(2 * Math.PI * 330 * t);
+});
+const input = raw.map((value) => (value / Math.max(...raw.map(Math.abs))) * 0.9);
+assert.equal(Math.max(...input.map(Math.abs)).toFixed(3), '0.900');
+const driven = [
+  ['overdrive', {}],
+  ['overdrive', { drive: 48, shape: 12, level: 1.5, tone: 0 }],
+  ['distortion', {}],
+  ['distortion', { drive: 48, shape: 12, level: 1.5, tone: 0 }],
+  ['fuzz', {}],
+  ['fuzz', { drive: 48, threshold: 0.05, level: 1.5, tone: 0 }],
+  ['overdrive', pedalPreset('metal').params.overdrive],
+  ['overdrive', pedalPreset('blues').params.overdrive],
+];
+for (const [id, changes] of driven) {
+  const { ctx, nodes } = fakeCtx(), params = { ...factoryPedals().params[id], ...changes };
+  const pedal = PEDALS[id].build(ctx, params);
+  const curves = nodes.filter((n) => n.kind === 'shaper');
+  assert.equal(curves.length, 1, `${id}: uma curva de saturação`);
+  const gain = nodes.filter((n) => n.kind === 'gain').at(-1).gain.value;
+  const peak = Math.max(...input.map((x) => Math.abs(through(curves[0].wave, x) * gain)));
+  assert.ok(peak <= 0.7, `${id} ${JSON.stringify(changes)}: pico ${peak.toFixed(3)} precisa caber antes do limitador`);
+  assert.ok(Math.max(...curves[0].wave.map(Math.abs)) <= 0.95, `${id}: a curva inteira cabe dentro de ±1`);
+  assert.ok(!nodes.some((n) => n.kind === 'gain' && n !== pedal.input && n !== pedal.output && n.gain.value > 1.5), `${id}: sem ganho escondido`);
+  assert.equal(reaches(pedal.input, curves[0]), true, `${id}: o sinal entra direto na curva, sem pré-ganho`);
+}
+
+// limitador no fim da pedalboard: transparente abaixo do joelho, nunca passa do teto
+{
+  const { ctx, nodes } = fakeCtx(), board = buildPedalboard(ctx, { ...factoryPedals(), on: ['overdrive', 'distortion', 'fuzz', 'eq3', 'wah', 'chorus', 'delay', 'reverb'] });
+  const shapes = nodes.filter((n) => n.kind === 'shaper');
+  const guard = shapes.at(-1);
+  assert.equal(shapes.length, 4, 'overdrive, distorção, fuzz e o limitador');
+  assert.ok(guard.edges.includes(board.output), 'o limitador é a última coisa antes da saída');
+  assert.ok(Math.abs(through(guard.wave, 0.5) - 0.5) < 1e-6, 'abaixo de 0,7 o limitador não mexe no som');
+  assert.ok(Math.abs(through(guard.wave, 0.69) - 0.69) < 1e-3, 'o joelho começa em 0,7');
+  for (const x of [0.8, 1, 2, 8]) assert.ok(Math.abs(through(guard.wave, x)) <= 0.89, `em ${x} o limitador segura o pico`);
+  board.dispose();
+}
+
+// efeitos com mistura: seco + molhado nunca passa do sinal que entrou; delay tem filtro e teto de repetição
+{
+  const { ctx, nodes } = fakeCtx(), pedal = PEDALS.chorus.build(ctx, factoryPedals().params.chorus);
+  const lfo = nodes.find((n) => n.kind === 'osc'), delay = nodes.find((n) => n.kind === 'delay');
+  const swing = nodes.find((n) => n.kind === 'gain' && n.edges.includes(delay.delayTime));
+  assert.ok(pedal && lfo?.started, 'o chorus monta e liga o LFO');
+  assert.ok(swing && swing.gain.value > 0 && swing.gain.value < 0.01, 'a modulação do chorus é pequena');
+  assert.ok(delay.delayTime.value > swing.gain.value * 2, 'o atraso do chorus nunca fica negativo');
+}
+for (const id of ['chorus', 'delay', 'reverb']) {
+  for (const mix of [0, 0.35, 0.7, 1]) {
+    const { ctx, nodes } = fakeCtx();
+    const params = { ...factoryPedals().params[id], mix };
+    const pedal = PEDALS[id].build(ctx, params);
+    const dryWet = nodes.filter((n) => n.kind === 'gain' && n.edges.includes(pedal.output));
+    assert.equal(dryWet.length, 2, `${id}: seco e molhado separados`);
+    const total = dryWet.reduce((sum, n) => sum + n.gain.value, 0);
+    assert.ok(Math.abs(total - 1) < 1e-9, `${id} mix ${mix}: seco + molhado = 1 (deu ${total})`);
+    assert.ok(dryWet.every((n) => n.gain.value >= 0 && n.gain.value <= 1), `${id}: nenhum dos dois passa de 1`);
+  }
+}
+{
+  const { ctx, nodes } = fakeCtx(), pedal = PEDALS.delay.build(ctx, { ...factoryPedals().params.delay, feedback: 0.99 });
+  const line = nodes.find((n) => n.kind === 'delay');
+  const loop = nodes.find((n) => n.kind === 'filter' && n.type === 'lowpass');
+  const again = nodes.find((n) => n.kind === 'gain' && n.edges.includes(line) && n !== pedal.input);
+  assert.ok(loop, 'o delay escurece cada repetição');
+  assert.ok(loop.edges.includes(again) && line.edges.includes(loop), 'o filtro fica no laço das repetições');
+  assert.equal(again.gain.value, 0.8, 'a repetição para em 80%, sem realimentação infinita');
+}
+{
+  const { ctx } = fakeCtx(), p = PEDALS.compressor.build(ctx, factoryPedals().params.compressor);
+  assert.ok(p, 'compressor monta');
+  const clean = loadPedalboard({ params: { eq3: { low: 99, mid: -99, high: 99 } } });
+  assert.deepEqual([clean.params.eq3.low, clean.params.eq3.mid, clean.params.eq3.high], [12, -12, 12], 'o equalizador respeita o limite de ±12 dB');
+  const { ctx: c2, nodes } = fakeCtx();
+  PEDALS.eq3.build(c2, clean.params.eq3);
+  assert.deepEqual(nodes.filter((n) => n.kind === 'filter').map((n) => n.gain.value), [12, -12, 12]);
+}
+console.log('pedais: catálogo, valores guardados, combinações, cadeia de áudio e headroom');

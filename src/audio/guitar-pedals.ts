@@ -1,6 +1,12 @@
 // Pedais de efeito da guitarra e do violão. Ficam antes do amplificador, como numa pedalboard:
 // a guitarra passa por cada pedal ligado, na ordem, e só então entra no amplificador (guitar-tones.ts).
 // O que a pessoa escolhe fica em prefs.guitarPedals (localStorage); aqui não se guarda nada.
+//
+// Ganho em cima de ganho era o que fazia estourar: o sinal da guitarra já chega com picos perto
+// de 0,5–0,9 e ia multiplicado por 4 a 250 antes de um WaveShaper que só aceita -1..1 (tudo o
+// que passa vira um quadrado duro no teto da curva). Agora o ganho mexe na curva, a própria
+// curva já sai mais baixa quando satura, os efeitos secos/molhados somam no máximo o sinal
+// original e a pedalboard termina num limitador macio, para nunca bater no teto digital.
 
 export interface PedalParam {
   min: number;
@@ -41,10 +47,28 @@ function drawn(shape: (x: number) => number): Float32Array<ArrayBuffer> {
   return data;
 }
 const db = (value: number) => 10 ** (value / 20);
+const between = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+
+// Tamanho da saída de uma curva saturada: perto de 0,9 no limpo, perto de 0,42 no saturado. É o que
+// mantém a curva inteira dentro de ±1 e o volume do pedal mais ou menos o mesmo em qualquer ganho.
+const settled = (k: number) => 0.42 + 0.48 / (1 + 0.5 * k);
+
+// Curvas de transferência (x de -1 a 1; a saída máxima fica em ±settled, com folga até o teto do
+// WaveShaper). A do overdrive é uma válvula macia; a da distorção dobra mais cedo; a do fuzz ceifa
+// em degrau, com uma leve assimetria para o timbre rasgado (o passa-altas tira a contínua que sobra).
+const soft = (k: number, gain: number) => drawn((x) => gain * Math.tanh(k * x) / Math.tanh(k));
+const hard = (k: number, gain: number) => drawn((x) => {
+  const edge = 1 - Math.exp(-k);
+  return gain * Math.sign(x) * (1 - Math.exp(-k * Math.abs(x))) / edge;
+});
+const rasp = (k: number, gain: number) => drawn((x) => gain * between(k * x + 0.1, -1, 1));
+
+// Quanto a curva dobra o sinal: ~4 já é overdrive de verdade num pico de guitarra; 10 em diante é quadrado.
+const bent = (drive: number, shape: number) => between(db(drive) * shape / 4, 0.2, 30);
 
 const DRIVE: Record<string, PedalParam> = {
   drive: { min: 0, max: 48, step: 1, value: 12, label: 'Ganho', unit: 'dB' },
-  tone: { min: -15, max: 15, step: 1, value: 0, label: 'Tom', unit: 'dB' },
+  tone: { min: -12, max: 12, step: 1, value: 0, label: 'Tom', unit: 'dB' },
   level: { min: 0, max: 1.5, step: 0.05, value: 1, label: 'Nível', unit: '%', scale: 100 },
 };
 
@@ -57,13 +81,14 @@ const overdrive: PedalDef = {
     tone: DRIVE.tone!, level: DRIVE.level!,
   },
   build(ctx, p) {
-    const input = ctx.createGain(), pre = ctx.createGain(), shaper = ctx.createWaveShaper(), tone = ctx.createBiquadFilter(), output = ctx.createGain();
+    const input = ctx.createGain(), shaper = ctx.createWaveShaper(), cut = ctx.createBiquadFilter(), tone = ctx.createBiquadFilter(), output = ctx.createGain();
     shaper.oversample = '4x';
+    cut.type = 'lowpass'; cut.frequency.value = 5500; cut.Q.value = 0.7;       // tira o chiado que a saturação cria
     tone.type = 'highshelf'; tone.frequency.value = 1400;
-    input.connect(pre).connect(shaper).connect(tone).connect(output);
+    input.connect(shaper).connect(cut).connect(tone).connect(output);
     const update = (q: Record<string, number>) => {
-      pre.gain.value = db(q.drive);
-      shaper.curve = drawn((x) => Math.tanh(q.shape * x));
+      const k = bent(q.drive, q.shape);
+      shaper.curve = soft(k, settled(k));
       tone.gain.value = q.tone;
       output.gain.value = q.level;
     };
@@ -77,17 +102,18 @@ const distortion: PedalDef = {
   id: 'distortion', name: 'Distorção', about: 'Ganho alto e sustentação, para riffs e acordes pesados.',
   params: {
     drive: { ...DRIVE.drive!, value: 24 },
-    shape: { min: 1, max: 30, step: 1, value: 12, label: 'Distorção' },
-    tone: DRIVE.tone!, level: DRIVE.level!,
+    shape: { min: 1, max: 12, step: 1, value: 12, label: 'Distorção' },
+    tone: { ...DRIVE.tone!, value: -2 }, level: DRIVE.level!,
   },
   build(ctx, p) {
-    const input = ctx.createGain(), pre = ctx.createGain(), shaper = ctx.createWaveShaper(), tone = ctx.createBiquadFilter(), output = ctx.createGain();
+    const input = ctx.createGain(), shaper = ctx.createWaveShaper(), cut = ctx.createBiquadFilter(), tone = ctx.createBiquadFilter(), output = ctx.createGain();
     shaper.oversample = '4x';
+    cut.type = 'lowpass'; cut.frequency.value = 4800; cut.Q.value = 0.7;       // sem o fizz do corte duro
     tone.type = 'highshelf'; tone.frequency.value = 1800;
-    input.connect(pre).connect(shaper).connect(tone).connect(output);
+    input.connect(shaper).connect(cut).connect(tone).connect(output);
     const update = (q: Record<string, number>) => {
-      pre.gain.value = db(q.drive);
-      shaper.curve = drawn((x) => Math.tanh(q.shape * x));
+      const k = bent(q.drive, q.shape);
+      shaper.curve = hard(k, settled(k));
       tone.gain.value = q.tone;
       output.gain.value = q.level;
     };
@@ -105,13 +131,15 @@ const fuzz: PedalDef = {
     tone: DRIVE.tone!, level: DRIVE.level!,
   },
   build(ctx, p) {
-    const input = ctx.createGain(), pre = ctx.createGain(), shaper = ctx.createWaveShaper(), tone = ctx.createBiquadFilter(), output = ctx.createGain();
+    const input = ctx.createGain(), shaper = ctx.createWaveShaper(), blocker = ctx.createBiquadFilter(), cut = ctx.createBiquadFilter(), tone = ctx.createBiquadFilter(), output = ctx.createGain();
     shaper.oversample = '4x';
+    blocker.type = 'highpass'; blocker.frequency.value = 30; blocker.Q.value = 0.7;
+    cut.type = 'lowpass'; cut.frequency.value = 4200; cut.Q.value = 0.7;
     tone.type = 'highshelf'; tone.frequency.value = 1500;
-    input.connect(pre).connect(shaper).connect(tone).connect(output);
+    input.connect(shaper).connect(blocker).connect(cut).connect(tone).connect(output);
     const update = (q: Record<string, number>) => {
-      pre.gain.value = db(q.drive);
-      shaper.curve = drawn((x) => Math.max(-1, Math.min(1, x / q.threshold)));
+      const k = between(db(q.drive) / q.threshold * 0.2, 1, 40);
+      shaper.curve = rasp(k, settled(k));
       tone.gain.value = q.tone;
       output.gain.value = q.level;
     };
@@ -128,7 +156,7 @@ const compressor: PedalDef = {
     ratio: { min: 1, max: 20, step: 0.5, value: 4, label: 'Razão' },
     attack: { min: 0.001, max: 0.1, step: 0.001, value: 0.01, label: 'Ataque', unit: 'ms', scale: 1000 },
     release: { min: 0.02, max: 1, step: 0.01, value: 0.25, label: 'Liberação', unit: 'ms', scale: 1000 },
-    makeup: { min: 0, max: 1.5, step: 0.05, value: 1.1, label: 'Ganho', unit: '%', scale: 100 },
+    makeup: { min: 0, max: 1.5, step: 0.05, value: 1, label: 'Ganho', unit: '%', scale: 100 },
   },
   build(ctx, p) {
     const input = ctx.createGain(), comp = ctx.createDynamicsCompressor(), output = ctx.createGain();
@@ -149,9 +177,9 @@ const compressor: PedalDef = {
 const eq3: PedalDef = {
   id: 'eq3', name: 'Equalizador', about: 'Três bandas: graves (120 Hz), médios (800 Hz) e agudos (3,2 kHz).',
   params: {
-    low: { min: -15, max: 15, step: 1, value: 0, label: 'Graves', unit: 'dB' },
-    mid: { min: -15, max: 15, step: 1, value: 0, label: 'Médios', unit: 'dB' },
-    high: { min: -15, max: 15, step: 1, value: 0, label: 'Agudos', unit: 'dB' },
+    low: { min: -12, max: 12, step: 1, value: 0, label: 'Graves', unit: 'dB' },
+    mid: { min: -12, max: 12, step: 1, value: 0, label: 'Médios', unit: 'dB' },
+    high: { min: -12, max: 12, step: 1, value: 0, label: 'Agudos', unit: 'dB' },
   },
   build(ctx, p) {
     const input = ctx.createGain(), low = ctx.createBiquadFilter(), mid = ctx.createBiquadFilter(), high = ctx.createBiquadFilter(), output = ctx.createGain();
@@ -189,7 +217,8 @@ const wah: PedalDef = {
   },
 };
 
-// Chorus: cópia levemente atrasada e desafinada, modulada por um LFO.
+// Chorus: cópia levemente atrasada e desafinada, modulada por um LFO. Seco e molhado se dividem
+// (sec. + molh. = 1): a soma nunca passa do sinal que entrou.
 const chorus: PedalDef = {
   id: 'chorus', name: 'Chorus', about: 'Duas vozes levemente desafinadas: som largo, de guitarra limpa.',
   params: {
@@ -198,16 +227,17 @@ const chorus: PedalDef = {
     mix: { min: 0, max: 1, step: 0.01, value: 0.35, label: 'Mix', unit: '%', scale: 100 },
   },
   build(ctx, p) {
-    const input = ctx.createGain(), delay = ctx.createDelay(0.1), lfo = ctx.createOscillator(), swing = ctx.createGain(), wet = ctx.createGain(), output = ctx.createGain();
-    delay.delayTime.value = 0.015;
+    const input = ctx.createGain(), delay = ctx.createDelay(0.1), lfo = ctx.createOscillator(), swing = ctx.createGain(), dry = ctx.createGain(), wet = ctx.createGain(), output = ctx.createGain();
+    delay.delayTime.value = 0.016;
     lfo.type = 'sine';
     lfo.connect(swing).connect(delay.delayTime);
-    input.connect(output);
+    input.connect(dry).connect(output);
     input.connect(delay).connect(wet).connect(output);
     lfo.start();
     const update = (q: Record<string, number>) => {
       lfo.frequency.value = q.rate;
-      swing.gain.value = q.depth * 0.008;
+      swing.gain.value = q.depth * 0.006;
+      dry.gain.value = 1 - q.mix;
       wet.gain.value = q.mix;
     };
     update(p);
@@ -215,22 +245,26 @@ const chorus: PedalDef = {
   },
 };
 
-// Delay: repetições que vão ficando mais fracas.
+// Delay: repetições que vão ficando mais fracas e mais escuras (o filtro no laço tira o agudo
+// que, repetido, virava estridência). Seco e molhado dividem o nível; a repetição tem teto em 80%
+// para não entrar em realimentação infinita.
 const delay: PedalDef = {
   id: 'delay', name: 'Delay', about: 'Eco com repetições: cada volta sai mais baixa.',
   params: {
     time: { min: 0.05, max: 2, step: 0.01, value: 0.36, label: 'Tempo', unit: 'ms', scale: 1000 },
-    feedback: { min: 0, max: 0.9, step: 0.01, value: 0.35, label: 'Repetição', unit: '%', scale: 100 },
+    feedback: { min: 0, max: 0.8, step: 0.01, value: 0.35, label: 'Repetição', unit: '%', scale: 100 },
     mix: { min: 0, max: 1, step: 0.01, value: 0.25, label: 'Mix', unit: '%', scale: 100 },
   },
   build(ctx, p) {
-    const input = ctx.createGain(), line = ctx.createDelay(2), again = ctx.createGain(), wet = ctx.createGain(), output = ctx.createGain();
-    input.connect(output);
+    const input = ctx.createGain(), line = ctx.createDelay(2), dark = ctx.createBiquadFilter(), again = ctx.createGain(), dry = ctx.createGain(), wet = ctx.createGain(), output = ctx.createGain();
+    dark.type = 'lowpass'; dark.frequency.value = 4500; dark.Q.value = 0.7;
+    input.connect(dry).connect(output);
     input.connect(line).connect(wet).connect(output);
-    line.connect(again).connect(line);
+    line.connect(dark).connect(again).connect(line);
     const update = (q: Record<string, number>) => {
       line.delayTime.value = q.time;
-      again.gain.value = q.feedback;
+      again.gain.value = between(q.feedback, 0, 0.8);
+      dry.gain.value = 1 - q.mix;
       wet.gain.value = q.mix;
     };
     update(p);
@@ -268,13 +302,14 @@ const reverb: PedalDef = {
     mix: { min: 0, max: 1, step: 0.01, value: 0.2, label: 'Mix', unit: '%', scale: 100 },
   },
   build(ctx, p) {
-    const input = ctx.createGain(), room = ctx.createConvolver(), wet = ctx.createGain(), output = ctx.createGain();
-    input.connect(output);
+    const input = ctx.createGain(), room = ctx.createConvolver(), dry = ctx.createGain(), wet = ctx.createGain(), output = ctx.createGain();
+    input.connect(dry).connect(output);
     input.connect(room).connect(wet).connect(output);
     let made = -1;
     const update = (q: Record<string, number>) => {
       const decay = Math.round(q.decay * 10) / 10;
       if (decay !== made) { room.buffer = impulse(ctx, decay); made = decay; }
+      dry.gain.value = 1 - q.mix;
       wet.gain.value = q.mix;
     };
     update(p);
@@ -329,8 +364,8 @@ export function pedalPreset(name: string): PedalState | null {
   const set = (id: string, changes: Record<string, number>) => { Object.assign(state.params[id]!, changes); if (!state.on.includes(id)) state.on.push(id); };
   if (name === 'metal') {
     // riff distorcido e apertado, com um resto de ambiente (Bat Country / Synyster Gates)
-    set('compressor', { threshold: -20, ratio: 3, attack: 0.005, release: 0.15, makeup: 1.2 });
-    set('overdrive', { drive: 8, shape: 3, tone: 2, level: 1 });
+    set('compressor', { threshold: -20, ratio: 3, attack: 0.005, release: 0.15, makeup: 1.05 });
+    set('overdrive', { drive: 18, shape: 8, tone: 2, level: 1 });
     set('eq3', { low: 2, mid: 1, high: 2 });
     set('delay', { time: 0.32, feedback: 0.25, mix: 0.12 });
     set('reverb', { decay: 1.8, mix: 0.15 });
@@ -338,7 +373,7 @@ export function pedalPreset(name: string): PedalState | null {
     return state;
   }
   if (name === 'clean') {
-    set('compressor', { threshold: -22, ratio: 2.5, attack: 0.02, release: 0.2, makeup: 1.1 });
+    set('compressor', { threshold: -22, ratio: 2.5, attack: 0.02, release: 0.2, makeup: 1.05 });
     set('eq3', { low: 0, mid: 0, high: 2 });
     set('chorus', { rate: 1, depth: 0.3, mix: 0.25 });
     set('reverb', { decay: 2, mix: 0.2 });
@@ -346,8 +381,8 @@ export function pedalPreset(name: string): PedalState | null {
     return state;
   }
   if (name === 'blues') {
-    set('compressor', { threshold: -24, ratio: 3, attack: 0.01, release: 0.2, makeup: 1.1 });
-    set('overdrive', { drive: 16, shape: 5, tone: 1, level: 1 });
+    set('compressor', { threshold: -24, ratio: 3, attack: 0.01, release: 0.2, makeup: 1.05 });
+    set('overdrive', { drive: 14, shape: 4, tone: 1, level: 1 });
     set('delay', { time: 0.42, feedback: 0.3, mix: 0.18 });
     set('reverb', { decay: 1.4, mix: 0.15 });
     state.order = ['compressor', 'overdrive', 'delay', 'reverb', ...PEDAL_ORDER.filter((id) => !state.on.includes(id))];
@@ -363,6 +398,16 @@ export const PEDAL_PRESETS: { id: string; name: string }[] = [
   { id: 'clean', name: 'Limpo e cristalino' },
 ];
 
+// Limitador macio no fim da pedalboard: abaixo de 0,7 passa igual; acima, arredonda até 0,88 (o
+// teto do WaveShaper é 1, então nunca encosta no corte digital, por mais pedais que estejam ligados).
+const LIMIT_KNEE = 0.7;
+const LIMIT_CEIL = 0.9;
+const headroom = (x: number) => {
+  const amount = Math.abs(x);
+  if (amount <= LIMIT_KNEE) return x;
+  return Math.sign(x) * (LIMIT_KNEE + (LIMIT_CEIL - LIMIT_KNEE) * Math.tanh((amount - LIMIT_KNEE) / (LIMIT_CEIL - LIMIT_KNEE)));
+};
+
 export interface Pedalboard {
   input: AudioNode;
   output: AudioNode;
@@ -376,6 +421,7 @@ export function buildPedalboard(ctx: AudioContext, initial: PedalState): Pedalbo
   const built = new Map<string, PedalNodes>();
   const links: [AudioNode, AudioNode][] = [];
   let wired = '\u0000';
+  let limiter: WaveShaperNode | null = null;
 
   const unwire = () => {
     for (const [from, to] of links) { try { from.disconnect(to); } catch { /* já solto */ } }
@@ -383,6 +429,12 @@ export function buildPedalboard(ctx: AudioContext, initial: PedalState): Pedalbo
   };
   const wire = (ids: string[]) => {
     unwire();
+    if (!ids.length) { input.connect(output); links.push([input, output]); return; }
+    if (!limiter) {
+      limiter = ctx.createWaveShaper();
+      limiter.curve = drawn(headroom);
+      limiter.oversample = '4x';
+    }
     let prev: AudioNode = input;
     for (const id of ids) {
       const pedal = built.get(id)!;
@@ -390,8 +442,10 @@ export function buildPedalboard(ctx: AudioContext, initial: PedalState): Pedalbo
       links.push([prev, pedal.input]);
       prev = pedal.output;
     }
-    prev.connect(output);
-    links.push([prev, output]);
+    prev.connect(limiter);
+    links.push([prev, limiter]);
+    limiter.connect(output);
+    links.push([limiter, output]);
   };
   const apply = (next: PedalState) => {
     const state = loadPedalboard(next);
