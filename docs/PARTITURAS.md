@@ -23,10 +23,11 @@ Cada nota é `altura + figura`, separada por espaço: `C5q. re D5e~ | D5h`.
 
 No fim da nota, depois do `~`: `D5q:st`, `E5h~:tr,ac`. Som e lista em `src/music/technique.ts`, desenho em `technique()` (`src/score/score.ts`), teste em `tools/test_technique.mjs`.
 
-`st` staccato, `tn` tenuto, `ac` acento, `mc` marcato, `sl`…`el` ligadura, `tr` trinado, `mo` mordente, `gr` grupeto, `ap` apojatura, `gl` glissando, `tm` trêmulo, `sf` sforzando, `fe` fermata, `rt` "rit.", `at` "a tempo".
+`st` staccato, `tn` tenuto, `ac` acento, `mc` marcato, `sl`…`el` ligadura, `tr` trinado, `mo` mordente, `gr` grupeto, `ap` apojatura, `gl` glissando, `tm` trêmulo, `sf` sforzando, `fe` fermata, `rt` "rit.", `at` "a tempo", `vb` vibrato forte (notas de um tempo e meio para cima; nas cordas da banda é `:vf`).
 
 - Só nas partes de ler. Ritardando, acelerando, fermata e rubato mudam o tempo por `tempos: [[tempo da música, bpm], …]`; `rt` e `fe` só desenham.
 - Havendo marcas, o sax só liga o que está entre `sl` e `el`.
+- As marcas só soam pelo "Ouvir junto" (com banda, contagem ou metrônomo); o sax sozinho toca sem elas.
 - Não há harmônicos. 8va/8vb: escrever a altura direto.
 - Música para ele tocar deve usar essas técnicas, e não perder os agudos ao facilitar.
 

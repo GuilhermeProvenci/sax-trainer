@@ -1,7 +1,7 @@
 // Articulação, ornamentos e efeitos. Na partitura vão no fim da nota: "D5q:st", "E5h~:tr,ac".
 //   st staccato   tn tenuto   ac acento   mc marcato   sl começa ligadura   el termina ligadura
 //   tr trinado    mo mordente   gr grupeto   ap apojatura   gl glissando   tm trêmulo
-//   sf sforzando  fe fermata    rt "rit."    at "a tempo"
+//   sf sforzando  fe fermata    rt "rit."    at "a tempo"   vb vibrato forte
 // perform() transforma as notas escritas no que se ouve. Fermata e ritardando mudam o
 // andamento: vão em data.tempos, aqui é só o desenho.
 
@@ -28,7 +28,7 @@ export function perform(notes, key = 0) {
     if (has('mc')) { loud *= 1.42; beats *= 0.7; }
     if (has('st')) beats *= 0.45;
     if (has('sf')) { loud *= 1.6; swell = [[Math.min(0.35, beats), 0.55], [beats, 0.7]]; }
-    const base = { ...note, beats, loud, swell, slur, full: has('tn') };
+    const base = { ...note, beats, loud, swell, slur, full: has('tn') || has('vb'), ...(has('vb') && { fx: ['vf'] }) };
 
     // pedaços seguidos: ligados entre si, o último segue o que a nota faria
     const pieces = (list) => {

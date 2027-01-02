@@ -2,6 +2,7 @@
 import { parseScore } from '../src/music/songs.ts';
 import { arrange, timeline } from '../src/music/arrangement.ts';
 import { perform, neighbor } from '../src/music/technique.ts';
+import { pitchCurve } from '../src/audio/guitar-tones.ts';
 import { read, show, toData } from '../src/music/writing.ts';
 import { melodyMarkup } from '../src/score/score.ts';
 
@@ -24,6 +25,11 @@ const plain = timeline(parseScore('C5q D5q'));
 check(perform(plain) === plain, 'sem marcas, nada muda');
 const short = perform(timeline(parseScore('C5q:st D5q:mc')));
 check(short[0].beats < 0.5 && short[1].loud > 1.3, 'staccato encurta, marcato pesa');
+const shaken = perform(timeline(parseScore('C5h:vb D5h:sl,vb')));
+check(shaken.length === 2 && shaken.every((n) => n.fx?.[0] === 'vf' && n.full) && !short[0].fx, 'vibrato vai com a nota inteira');
+const sway = pitchCurve(['vf'], 1), soft = pitchCurve(['vb'], 1);
+check(Math.max(...sway) > Math.max(...soft) && Math.max(...sway) < 0.5 && Math.min(...sway) > -0.5, 'vibrato forte, sem sair da nota');
+check(/class="art" d="M[\d.]+ [\d.]+q1\.5/.test(melodyMarkup(parseScore('C5h:vb D5h'), { style: 'letter', meter: '4/4' }).svg), 'desenha o vibrato');
 const { svg } = melodyMarkup(items, { style: 'letter', meter: '4/4' });
 check(svg.includes('class="art"') && !svg.includes('NaN') && !svg.includes('undefined'), 'desenha os sinais');
 console.log(`técnica: ${bad} falha(s)`);

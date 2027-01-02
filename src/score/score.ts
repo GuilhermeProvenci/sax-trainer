@@ -253,6 +253,7 @@ function technique(n) {
     if (m === 'mc') { out += `<path class="art" d="M${f(x - 4)} ${f(top)}L${f(x)} ${f(top - 8)}L${f(x + 4)} ${f(top)}"/>`; top -= 13; }
     if (m === 'fe') { out += `<path class="art" d="M${f(x - 8)} ${f(top)}Q${f(x)} ${f(top - 15)} ${f(x + 8)} ${f(top)}"/><circle class="ink" cx="${f(x)}" cy="${f(top - 2)}" r="1.8"/>`; top -= 14; }
     if (WORDS[m]) { out += `<text class="tech" x="${f(x)}" y="${f(top)}">${WORDS[m]}</text>`; top -= 12; }
+    if (m === 'vb') { const waves = Math.max(3, Math.min(10, Math.round((n.space - 12) / 6))); out += `<path class="art" d="M${f(x - 6)} ${f(top)}q1.5 -4 3 0${'t3 0'.repeat(waves * 2 - 1)}"/>`; top -= 9; }
     if (m === 'ap') out += `<ellipse class="ink" cx="${f(x - 15)}" cy="${f(head - 5)}" rx="3.2" ry="2.4"/><path class="art" d="M${f(x - 12)} ${f(head - 5)}v-18q6 3 6 9M${f(x - 17)} ${f(head - 12)}l10 -7"/>`;
     if (m === 'gl') { const w = Math.max(8, n.space - 16); out += `<path class="art" d="M${f(x + 8)} ${f(head)}l${f(w)} -6"/><text class="tech" x="${f(x + 8 + w / 2)}" y="${f(head - 9)}">gliss.</text>`; }
     if (m === 'tm') { const at = n.value === 'w' ? head - 14 : (head + (n.end ?? head - 30)) / 2; out += [-5, 0, 5].map((d) => `<path class="art" d="M${f((n.sx ?? x) - 5)} ${f(at + d + 2)}l10 -4"/>`).join(''); }

@@ -263,7 +263,8 @@ export function startBand(voices, { from = 0, beat, when, transposition = 0, key
             env.gain.setTargetAtTime(loud, start, slurred ? SLUR : softStart((note.loud ?? 1) * 0.6));
           } else env.gain.setValueAtTime(loud, start);
           env.gain.setTargetAtTime(0, Math.max(start + 0.03, end), joins(note, after) ? SLUR : tail);
-          const voiced = v.lead ? humanize(source, start, { force: (note.loud ?? 1) * 0.6, seconds: long, from: slurred ? note.midi - before.midi : 0, swell: note.swell?.map(([at, times]) => [at * beat, times]), hushed: take.hushed, gain: take.gain, moved: before?.midi !== note.midi, out: v.gain }) : source;
+          // com vibrato escrito, o de costume fica quieto: dois juntos batem um no outro
+          const voiced = v.lead ? humanize(source, start, { force: (note.loud ?? 1) * 0.6, seconds: note.fx?.includes('vf') ? 0.3 : long, from: slurred ? note.midi - before.midi : 0, swell: note.swell?.map(([at, times]) => [at * beat, times]), hushed: take.hushed, gain: take.gain, moved: before?.midi !== note.midi, out: v.gain }) : source;
           voiced.connect(env).connect(v.into);
           source.start(start, slurred ? INSIDE : 0);
           source.stop(Math.max(start + 0.03, end) + tail * 8);
